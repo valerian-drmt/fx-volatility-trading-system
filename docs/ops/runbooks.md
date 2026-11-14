@@ -16,10 +16,10 @@ scripts and has not been exercised yet.
 
 | Procedure | Walked |
 |---|---|
-| [Orientation](#0-orientation) | not yet |
+| [Orientation](#0-orientation) | 2026-11-14 |
 | [Reboot](#1-reboot) | not yet |
 | [Rollback](#2-rollback) | not yet |
-| [Restore](#3-restore-from-backup) | not yet (`restore_drill.sh` exists, the log in `RESTORE.md` is empty) |
+| [Restore](#3-restore-from-backup) | 2026-11-14: test restore only (3.1); the real restore (3.2) has not been run |
 | [IB session recovery](#4-ib-session-recovery) | partly: the gateway volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
 ## 0. Orientation
@@ -46,7 +46,12 @@ Alerts reach the SNS topic `fxvol-alarms` by email (Alertmanager rules in
 `obs/alerts.yml`, the host disk guard, the backup-age metric). Each alert's
 description names the command to run; [`alerting.md`](alerting.md) lists them.
 
-**Walked:** not yet.
+**Walked:** 2026-11-14. All three commands answered; 21 containers up, 6
+heartbeats. `inventory` found the unattended-upgrades config missing and a
+reboot pending since 2026-11-13; `setup.sh` ran clean and installed the
+config. One defect: the "newest backups" listing failed with AccessDenied
+(the instance role may read and write objects of `fxvol-backups`, not list
+it). `inventory` now reads the backup stamp instead.
 
 ## 1. Reboot
 
@@ -148,8 +153,10 @@ Monthly, and before relying on a dump:
 sudo sh /opt/fxvol/infrastructure/ec2/restore_drill.sh
 ```
 
-It restores the newest dump into a scratch container, prints table count,
-alembic head and row counts, then removes everything. Paste its last line into
+It restores the dump of the last successful backup (named by the backup
+stamp; pass another key as an argument) into a scratch container, prints
+table count, alembic head, row counts and the restore time, then removes
+everything. Paste its last line into
 the log table at the bottom of `RESTORE.md`; the restore duration it prints is
 the RTO of 3.2.
 
@@ -165,7 +172,15 @@ What a restore does not bring back: anything the db-writer had not written
 API Trusted IPs), `/etc/letsencrypt`, and the obs volumes. See
 [`redis-durability.md`](redis-durability.md).
 
-**Walked:** not yet.
+**Walked:** 2026-11-14, section 3.1 only. The pre-deploy dump of that day
+(56 MB) restored into the scratch container: 34 tables, alembic
+`071_order_state_one_writer` (the head before that deploy), 104 trades, 132
+orders. Two defects found and fixed: the script listed the bucket to find
+the newest dump, which the instance role may not do (the dump was named by
+hand; the script now reads the stamp), and three of the tables it counts had
+been renamed and read "absent". The restore was not timed: no RTO figure
+yet, the script times it from the next run. Section 3.2 (a real restore over
+the live database) has never been run.
 
 ## 4. IB session recovery
 

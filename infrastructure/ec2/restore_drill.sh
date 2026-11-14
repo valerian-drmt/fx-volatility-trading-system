@@ -43,6 +43,7 @@ aws s3 cp "s3://${BUCKET}/${key}" "$tmp" --region "$REGION" --only-show-errors
 size="$(wc -c < "$tmp")"
 echo "restore_drill: dump ${size} bytes, TOC entries: $(pg_restore --list "$tmp" 2>/dev/null | grep -c '^[0-9]' || echo 'n/a (pg_restore not on host, checked in-container)')"
 
+started="$(date +%s)"   # the restore itself is timed: it is the RTO of a real restore
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 # No network: the scratch DB must not be reachable by anything on the host.
 docker run --rm -d --name "$NAME" --network none --memory "$MEM" \
@@ -62,13 +63,16 @@ docker exec "$NAME" sh -c '
 q() { docker exec "$NAME" psql -U postgres -d fxvol -At -c "$1"; }
 tables="$(q "SELECT count(*) FROM pg_tables WHERE schemaname='public'")"
 alembic="$(q "SELECT version_num FROM alembic_version" 2>/dev/null || echo 'n/a')"
-echo "restore_drill: ${tables} tables, alembic head ${alembic}"
+took="$(( $(date +%s) - started ))"
+echo "restore_drill: ${tables} tables, alembic head ${alembic}, restored in ${took}s"
 echo "restore_drill: row counts"
-for t in vol_config trade_structure trade_order open_position open_position_history \
-         pca_surface_snapshot vol_surface_snapshot; do
+# Today's table names: three of this list had been renamed since the script
+# was written and read "absent" on the first walk (2026-11-14).
+for t in config_vol_engine trade_structure trade_order trade_fill open_position \
+         open_position_history pca_surface_snapshot_history vol_surface_history; do
   n="$(q "SELECT count(*) FROM ${t}" 2>/dev/null || echo 'absent')"
   printf '  %-26s %s\n' "$t" "$n"
 done
 
 echo
-echo "| $(date -u +%Y-%m-%d) | ${key##*/} (${size} bytes) | OK: ${tables} tables, alembic ${alembic}, scratch container, host $(hostname) |"
+echo "| $(date -u +%Y-%m-%d) | ${key##*/} (${size} bytes) | OK: ${tables} tables, alembic ${alembic}, restored in ${took}s, scratch container, host $(hostname) |"
