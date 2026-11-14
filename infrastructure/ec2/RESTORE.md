@@ -87,7 +87,7 @@ Cron health on the host: `cat /opt/fxvol/state/postgres-backup.last`,
 ## 6. Restore drill (automated §3)
 
 ```bash
-sh /opt/fxvol/infrastructure/ec2/restore_drill.sh                 # newest nightly dump
+sh /opt/fxvol/infrastructure/ec2/restore_drill.sh                 # the dump of the last successful backup (the stamp)
 sh /opt/fxvol/infrastructure/ec2/restore_drill.sh postgres/pre-deploy/<name>.dump
 ```
 

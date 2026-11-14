@@ -19,13 +19,17 @@ IMAGE="${POSTGRES_IMAGE:-postgres:16.15-alpine3.24@sha256:aa6cb33cf4c19c765cefcf
 # The prod host has 3.8 GB and already runs the stack: keep the scratch DB small.
 MEM="${DRILL_MEM:-256m}"
 
+# Which dump: the argument, else the one the last successful backup stamped
+# (/opt/fxvol/state/postgres-backup.last, "key=<s3 key>"). The instance role
+# may read and write objects of the bucket and may NOT list it, so listing
+# for "the newest" failed with AccessDenied (found on the first walk,
+# 2026-11-14). The stamp is the newest dump by construction.
+STAMP="${BACKUP_STAMP:-/opt/fxvol/state/postgres-backup.last}"
 key="${1:-}"
-if [ -z "$key" ]; then
-  key="$(aws s3 ls "s3://${BUCKET}/postgres/" --region "$REGION" \
-        | awk '$4 ~ /\.dump$/ {print $4}' | sort | tail -1)"
-  key="postgres/${key}"
+if [ -z "$key" ] && [ -r "$STAMP" ]; then
+  key="$(sed -n 's/.*key=\([^ ]*\).*/\1/p' "$STAMP" | tail -1)"
 fi
-[ -n "$key" ] && [ "$key" != "postgres/" ] || { echo "restore_drill: no dump found" >&2; exit 1; }
+[ -n "$key" ] || { echo "restore_drill: no dump named and no backup stamp at $STAMP" >&2; exit 1; }
 
 tmp="/tmp/restore-drill.dump"
 cleanup() {

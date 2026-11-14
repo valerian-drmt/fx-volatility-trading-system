@@ -328,9 +328,9 @@ echo "== host"
 uptime -p; df -hP / | tail -1; free -m | awk 'NR==2{print "memory used/total MB " $3 "/" $2}'
 echo "== containers"
 cd /opt/fxvol && sudo docker compose ps --format '{{.Name}} {{.Status}}' | sort
-echo "== backups (newest)"
-aws s3 ls s3://fxvol-backups/postgres/ --region eu-west-1 | grep -v PRE | tail -2
-aws s3 ls s3://fxvol-backups/postgres/pre-deploy/ --region eu-west-1 | tail -1
+echo "== newest backup (from the stamp: the instance role may not list the bucket)"
+k=$(sed -n 's/.*key=\([^ ]*\).*/\1/p' /opt/fxvol/state/postgres-backup.last 2>/dev/null | tail -1)
+[ -n "$k" ] && aws s3api head-object --bucket fxvol-backups --key "$k" --region eu-west-1 --query '[LastModified,ContentLength]' --output text || echo "no stamp"
 echo "== ib watchdog"
 echo "last_recovery=$(date -u -d @$(cat /run/fxvol-ib-watchdog.last 2>/dev/null || echo 0) +%FT%TZ)"
 '@
