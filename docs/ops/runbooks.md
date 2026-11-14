@@ -18,7 +18,7 @@ scripts and has not been exercised yet.
 |---|---|
 | [Orientation](#0-orientation) | 2026-11-14 |
 | [Reboot](#1-reboot) | 2026-11-14 |
-| [Rollback](#2-rollback) | not yet |
+| [Rollback](#2-rollback) | 2026-11-14 |
 | [Restore](#3-restore-from-backup) | 2026-11-14: test restore only (3.1); the real restore (3.2) has not been run |
 | [IB session recovery](#4-ib-session-recovery) | partly: the gateway volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
@@ -140,7 +140,29 @@ If the deploy job fails on its 5-minute poll while the host keeps going
 **Drill (exit criterion of iteration 14):** on a weekend, roll back one
 release that has no migration, verify, roll forward. Then, on a release that
 has one, run the gated path once against the same pair.
-**Walked:** not yet.
+
+`deploy` only launches the job and returns. Wait for each run to end
+(`gh run watch --repo valerian-drmt/fx-volatility-trading-system`) before
+launching the next: GitHub keeps one waiting deploy and cancels the others,
+and a `health` taken before the run ends shows the release still running.
+
+**Walked:** 2026-11-14, the gated path, on the pair `45ac929f` (schema head
+071) and `9e0e449f` (head 074).
+
+1. Without the switch the deploy failed with "this is a rollback past a
+   migration" and changed nothing.
+2. With `-AllowSchemaDowngrade`: pre-deploy dump uploaded, schema downgraded
+   074 to 071 by the running image, the previous release live in 2 min 5 s
+   (`/health` reported `45ac929f`, ready 200). Both releases' images stayed
+   on the host.
+3. Roll forward to `9e0e449f` in 2 min 0 s: head back at 074, ready 200. The
+   rows corrected by migration 073 were unchanged across the round trip.
+
+The first attempt launched the three commands back to back: the second run
+was cancelled by the third and the health checks proved nothing. Hence the
+paragraph above. Not walked: a rollback with no migration in between (the
+plain path), and a downgrade that loses data that matters (this one dropped
+an empty table).
 
 ## 3. Restore from backup
 
