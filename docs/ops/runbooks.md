@@ -17,7 +17,7 @@ scripts and has not been exercised yet.
 | Procedure | Walked |
 |---|---|
 | [Orientation](#0-orientation) | 2026-11-14 |
-| [Reboot](#1-reboot) | not yet |
+| [Reboot](#1-reboot) | 2026-11-14 |
 | [Rollback](#2-rollback) | not yet |
 | [Restore](#3-restore-from-backup) | 2026-11-14: test restore only (3.1); the real restore (3.2) has not been run |
 | [IB session recovery](#4-ib-session-recovery) | partly: the gateway volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
@@ -91,7 +91,12 @@ If nginx stays down: `sudo docker compose up -d --force-recreate nginx`
 (it resolves the upstreams once at config load).
 
 **Record:** time from `reboot` to all healthy, nginx restarts, any manual step.
-**Walked:** not yet.
+**Walked:** 2026-11-14, with a pending kernel reboot (13 days of uptime).
+`fxvol-compose.service` was active at 14:52:08 UTC and, checked 73 seconds
+later, every container with a health check was healthy; the five without one
+(alloy, docker-socket-proxy, loki, otel-collector, tempo) were up. No manual
+step, nginx did not need a recreate. Not measured: the time from the
+`reboot` command itself, and how many times nginx restarted on the way.
 
 ## 2. Rollback
 
