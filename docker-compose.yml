@@ -542,7 +542,11 @@ services:
       # Bind IB Gateway API port and VNC to 127.0.0.1 only — a local tool
       # app on the host still needs to reach the gateway on localhost:4002,
       # but we do NOT want to expose either port to the LAN.
-      - "127.0.0.1:4002:4002"
+      # The host port goes to the container's 4004, the image's socat relay
+      # (4004 -> 127.0.0.1:4002), like the engines. The gateway itself
+      # listens on the container's own loopback only, so mapping to 4002
+      # answered "connection refused" from the host (paper suite, 2026-11-14).
+      - "127.0.0.1:4002:4004"
       - "127.0.0.1:5900:5900"
     networks:
       - fxvol-internal

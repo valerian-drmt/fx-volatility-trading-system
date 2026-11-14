@@ -20,7 +20,7 @@ scripts and has not been exercised yet.
 | [Reboot](#1-reboot) | 2026-11-14 |
 | [Rollback](#2-rollback) | 2026-11-14 |
 | [Restore](#3-restore-from-backup) | 2026-11-14: test restore only (3.1); the real restore (3.2) has not been run |
-| [IB session recovery](#4-ib-session-recovery) | partly: the gateway volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
+| [IB session recovery](#4-ib-session-recovery) | 2026-11-14 (manual recovery 4.3); the volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
 ## 0. Orientation
 
@@ -267,7 +267,15 @@ One paper account, one session, owned by prod. Stop `ib-gateway` before any
 portal or mobile login, and never run a local stack with the `ib` profile
 while prod holds the session.
 
-**Walked:** partly (see the table at the top).
+**Walked:** 2026-11-14, section 4.3, after the gateway had been stopped on
+purpose for the paper suite (watchdog cron moved aside, then restored).
+`docker start fxvol-ib-gateway`, 75 s, restart of the four engines: the
+gateway was healthy within about a minute, the engines within 25 s of their
+restart, `/health/extended` reported every engine OK and all six heartbeats
+were present. Sections 4.2 (triage of a real failure) and 4.4 (Trusted IPs
+after a rebuild) were not exercised that day; the volume-drift recovery
+(2026-07-31) and the competing-session diagnosis (2026-10-10) were done
+live earlier.
 
 ## 5. Read-only analysis access to the prod database
 
