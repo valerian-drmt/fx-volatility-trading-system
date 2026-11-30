@@ -10,7 +10,7 @@
 
 services:
   postgres:
-    image: postgres:16.15-alpine3.24@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+    image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     container_name: fxvol-postgres
     mem_limit: 512m
     cpu_shares: 256
@@ -506,7 +506,7 @@ services:
     # IBC dies "version X not installed". Bump this pin deliberately + refresh
     # the volume install (infrastructure/ib-gateway/README.md). Prod pins the
     # same tag via remote-deploy.sh's IB_GATEWAY_IMAGE.
-    image: ${IB_GATEWAY_IMAGE:-ghcr.io/gnzsnz/ib-gateway:10.51.1e@sha256:85975f493bcacc8341cb42e6946c460868d165e5f64d9924b1958c8f03e7bee4}
+    image: ${IB_GATEWAY_IMAGE:-ghcr.io/gnzsnz/ib-gateway:10.53.1a@sha256:3a2fe376a1bb8c77026e41246ec5655f766d58e33404a5df28ba31964198963d}
     container_name: fxvol-ib-gateway
     mem_limit: 1500m
     cpu_shares: 1024
@@ -582,7 +582,7 @@ services:
       start_period: 90s
 
   nginx:
-    image: nginx:1.31.8-alpine@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11
+    image: nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
     container_name: fxvol-nginx
     mem_limit: 64m
     cpu_shares: 1024
@@ -673,7 +673,7 @@ services:
   # (email). Signs with the EC2 instance role through IMDS; locally the send
   # fails harmlessly and the UI on :9093 still shows the alerts.
   alertmanager:
-    image: prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
     container_name: fxvol-alertmanager
     profiles: ["obs", "metrics"]
     mem_limit: 64m
@@ -746,7 +746,7 @@ services:
       start_period: 20s
 
   loki:
-    image: grafana/loki:3.7.9@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
+    image: grafana/loki:3.7.10@sha256:b43c257ccfc925d4a50b8717cac61a3b51df8c48d01847936057e5c4075a24a7
     container_name: fxvol-loki
     profiles: ["obs"]
     # Memory cap (#293). 2026-11-02 : the obs profile ran uncapped on the
@@ -773,7 +773,7 @@ services:
   # successor (promtail is end-of-life upstream). Same pipeline, converted
   # with `alloy convert`; see obs/alloy.alloy.
   alloy:
-    image: grafana/alloy:v1.21.3@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
     container_name: fxvol-alloy
     profiles: ["obs"]
     mem_limit: 128m   # #415: ~40 MB idle with the obs set; same cap as otel-collector
@@ -827,7 +827,7 @@ services:
     # signal; nothing waits on this service being healthy.
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.165.0@sha256:e40d61f10c9a617cca1ffd1be4d7e2b3a4b0f0001798ff07e58cabe82e618cea
+    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
     container_name: fxvol-otel-collector
     profiles: ["obs"]
     mem_limit: 128m   # #293 ; memory_limiter processor at 96 MiB in obs/otel-collector.yml
