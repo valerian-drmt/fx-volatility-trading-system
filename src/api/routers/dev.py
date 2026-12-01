@@ -1598,7 +1598,7 @@ async def container_metrics(minutes: int = 15, step_s: int = 0) -> dict[str, Any
     if step_s > 0:
         step = max(1, min(60, step_s))
     else:
-        step = max(5, minutes * 60 // 720)  # ~720 points; 5s at ≤1h, 120s at 24h
+        step = max(15, minutes * 60 // 720)  # ~720 points, never finer than the 15 s scrape; 120s at 24h
     base = {
         "start": start.isoformat().replace("+00:00", "Z"),
         "end": end.isoformat().replace("+00:00", "Z"),

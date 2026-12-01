@@ -17,13 +17,15 @@ price and Savings Plan APIs for the rates quoted.
   has been flat at $46 to $48 a month before tax since August.
 - The only line that is waste is the **CPU overage: $6.28** before tax. The
   server runs above its included CPU allowance 24 hours a day, weekends
-  included.
+  included. Most of it is not the engines' work: it is their **health
+  checks**, each one a new Python process loading libraries it does not
+  need (section 3).
 - The largest saving needs no engineering: a **one-year commitment on the
   server** takes about $12 a month off, before tax.
 
 | | Today | After the two recommended actions |
 |---|---|---|
-| Monthly bill, with VAT | $57.59 | about $38 to $40 |
+| Monthly bill, with VAT | $57.59 | about $36 to $38 |
 
 ## 1. The bill, line by line
 
@@ -113,11 +115,35 @@ the host itself (kernel, Docker, the SSM agent) accounts for the remaining
 The four first lines are 66 % of the load. The whole observability stack,
 cAdvisor included, is 6 % of a core: it is not what causes the overage.
 
-**Open question: the db-writer.** It uses 7.4 % of a core and the database
-shows about 850 rows written per hour (708 account rows, 104 position rows,
-19 surfaces). That is far too much CPU for that volume. Its write loop
-batches every 5 seconds and does not spin, so the cost is somewhere else,
-probably in what it receives and discards. It has not been profiled.
+**The db-writer, and what it revealed.** It uses 7.4 % of a core and the
+database shows about 850 rows written per hour (708 account rows, 104
+position rows, 19 surfaces). That is far too much CPU for that volume, and
+its write loop batches every 5 seconds and does not spin.
+
+The cost is not in the engine. It is in its **health check**. Docker runs
+each engine's check as a new Python process, and that process loaded the
+Redis client and the settings classes before reading one key: 0.56 s of CPU
+per run, measured on a development PC, more on the server's slower shared
+cores. The db-writer is checked every 15 seconds: 0.56 / 15 is 3.7 % of a
+core on the PC, about twice that on the host, which is the 7.4 % observed.
+The db-writer does almost nothing else, so its figure is the price of the
+check alone.
+
+Five engines carry the same check:
+
+| Engine | Check every | Estimated cost of the check | Measured total |
+|---|---|---|---|
+| db-writer | 15 s | about 7 % of a core | 7.4 % |
+| risk | 15 s | about 7 % | 8.2 % |
+| market-data | 30 s | about 3.5 % | 6.7 % |
+| analytics | 30 s | about 3.5 % | 3.9 % |
+| vol-engine | 60 s | about 2 % | 3.5 % |
+
+About 0.23 vCPU in total, against an overage of 0.27 on weekdays and 0.08
+at weekends. It also explains the two observations of the previous section:
+the load is flat because a health check runs around the clock, and it does
+not stop at weekends. The per-engine split is an estimate scaled from the
+db-writer; the db-writer's own figure is a measurement.
 
 ### Memory, for the sizing question
 
@@ -148,28 +174,39 @@ address. Bought in the console: Billing, Savings Plans, Purchase.
 
 ### B. Bring the CPU under the allowance: up to $6.28 a month
 
-Removing the whole overage means taking 0.27 vCPU off the weekday load, 40 %
-of it. Realistic steps, with the CPU each consumer uses today:
+Done on 2026-12-01 (not deployed at the time of writing):
 
-| Step | Today | Expected effect |
-|---|---|---|
-| Risk engine: re-price every 5 seconds instead of 2 | 0.082 vCPU | about -0.05, if the cost follows the number of cycles |
-| Market data: publish a tick when it changes, at most 4 times a second | 0.067 vCPU | about -0.03 to -0.04 |
-| db-writer: find what it spends its CPU on | 0.074 vCPU | unknown until profiled; -0.05 if most of it is waste |
-| cAdvisor: measure every 15 seconds instead of 5 | 0.019 vCPU | about -0.012 |
+| Change | Before | After | Expected effect |
+|---|---|---|---|
+| Health check of the five engines: standard library and a plain socket to Redis, no client library | 0.56 s of CPU per run | 0.10 s (measured, same PC) | about -0.19 vCPU |
+| Risk engine pace, market open (owner decision) | every 2 s | every 5 s | a part of the 1 % of a core the engine itself uses |
+| Risk and market-data engines, market closed | full pace | idle: every 15 s and every 5 s | weekend load of both engines close to zero |
+| Market data: publish a tick when it changes, keepalive once a second | the same tick 10 times a second | 4 polls a second, publish on change | a part of the 3 % the engine itself uses |
+| Container metrics (cAdvisor and its scrape) | every 5 s | every 15 s | about -0.012 vCPU |
 
-Together about -0.15 vCPU: the weekend overage disappears and the weekday
-one is roughly halved, about $3.50 a month. These are estimates from how
-each loop works, not measurements; the real figure is known after a week
-on the CloudWatch metric `CPUSurplusCreditsCharged`.
+Expected: about -0.20 to -0.22 vCPU. Weekdays go from 0.67 to about 0.46
+vCPU, close to the 0.40 allowance; weekends from 0.48 to under 0.30, below
+it. The overage should fall from about $6.30 to about $1 a month. These are
+estimates; the proof is one week of the CloudWatch metric
+`CPUSurplusCreditsCharged` after the deploy (it reads about 390 a day on
+weekdays and 110 at weekends today).
 
-The IB Gateway is the largest consumer and the least tunable: it is IB's
-own application. What can be tried is holding fewer option market-data
-lines open, which the vol engine controls.
+What the desk sees: the risk panel refreshes every 5 seconds instead of 2;
+the top-bar quote moves when the price moves, at most 4 times a second; the
+Hardware tab's curves have a point every 15 seconds.
 
-What each step costs the desk: the risk panel refreshes every 5 seconds
-instead of 2; the top-bar quote moves at most 4 times a second, which the
-eye does not distinguish from 10; the Hardware tab's curves are coarser.
+**Closed market.** The engines are not stopped, they idle: the containers
+stay up and in memory and each loop wakes just often enough to keep its
+heartbeat and its last published values alive. Stopping the containers would
+turn every health check red, fire the engine alerts and make the IB watchdog
+restart the gateway every 15 minutes. A visitor at the weekend sees the last
+state of the market: the quote and the greeks from the values the idle loops
+keep alive, the vol surface from its last row in the database (the API falls
+back to it, flagged stale), positions, trades and P&L from the database.
+
+Not done: the IB Gateway (18 % of a core) is IB's own application. What
+could be tried is holding fewer option market-data lines open, which the
+vol engine controls.
 
 ### C. Move the server to ARM (t4g.medium): $6.40 a month, more with a plan
 
@@ -208,17 +245,16 @@ a week. If the server is under a Savings Plan, stopping it saves nothing.
 
 ## 5. Recommendation
 
-1. **Now, an afternoon of work:** option B, the four CPU steps, starting
-   with the db-writer since nobody knows what it is doing. Measure for a
-   week.
+1. **Option B, done:** the health check, the paces and the closed-market
+   idle. Deploy, then measure for a week.
 2. **Then, five minutes in the console:** option A, the one-year EC2
    Instance plan for t3.medium at $0.0287 an hour.
 
 | | Before tax | With VAT |
 |---|---|---|
 | Today | $47.99 | $57.59 |
-| After B (estimate) | about $44.50 | about $53.40 |
-| After B and A | about $32.20 | about $38.60 |
+| After B (estimate) | about $42.70 | about $51.20 |
+| After B and A | about $30.40 | about $36.40 |
 
 Not recommended now: the ARM migration (C). It is worth about $4 a month
 more than A, against a real risk on the IB session. If it is ever wanted,
@@ -242,6 +278,7 @@ curl -s "https://valeriandarmente.dev/fx-volatility-trading-system/api/v1/dev/co
 ```
 
 Limits of this report: the per-container figures cover one weekday, not a
-weekend; the CPU effects in section 4.B are estimates; the db-writer's cost
-is unexplained; September's lower instance line on the console's service
+weekend; the CPU effects in section 4.B are estimates until a week of
+`CPUSurplusCreditsCharged` confirms them; the split of the health check's
+cost between engines is scaled from the db-writer; September's lower instance line on the console's service
 view ($12.93) is that month's credits applied to it, not lower usage.

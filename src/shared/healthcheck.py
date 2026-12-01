@@ -17,14 +17,93 @@ whenever a heartbeat existed; only the compose override worked.
   Outside market hours only the heartbeat counts (weekend-aware).
 
 Exit 0 = healthy, 1 = unhealthy, with one line of reason on stdout so
-``docker inspect`` shows why. Standard library + redis only.
+``docker inspect`` shows why.
+
+**Standard library only, on purpose.** Docker starts this as a NEW Python
+process on every check. It used to import the Redis client and the settings
+classes: about half a second of CPU each time, every 15 to 60 seconds, in
+five containers. Measured on prod on 2026-12-01 that was the largest single
+consumer of the host: the db-writer, which writes some 850 rows an hour,
+used 7.4 % of a core, all of it this check; the whole host sat above its
+CPU allowance day and night and AWS billed the difference. The check now
+speaks to Redis over a plain socket (three commands) and imports nothing
+outside the standard library and ``core.market_hours``.
 """
 from __future__ import annotations
 
-import argparse
+import os
+import socket
 import sys
 from datetime import UTC, datetime
-from typing import cast
+from urllib.parse import unquote, urlparse
+
+HEARTBEAT_KEY = "heartbeat:{engine_name}"      # bus.keys.HEARTBEAT
+LATEST_SPOT_KEY = "latest_spot:{symbol}"       # bus.keys.LATEST_SPOT
+TTL_SPOT_S = 30                                # bus.keys.TTL_SPOT
+DEFAULT_REDIS_URL = "redis://localhost:6379/0"  # shared.config.Settings.REDIS_URL
+
+
+class RedisProbe:
+    """The three Redis commands the check needs (GET, EXISTS, TTL), over a
+    socket. Not a client: no pooling, no pub/sub, one short-lived connection."""
+
+    def __init__(self, url: str, timeout: float = 3.0) -> None:
+        u = urlparse(url)
+        if u.scheme not in ("redis", ""):
+            raise ValueError(f"unsupported REDIS_URL scheme {u.scheme!r}")
+        self._sock = socket.create_connection((u.hostname or "localhost", u.port or 6379), timeout=timeout)
+        self._buf = b""
+        if u.password:
+            user = unquote(u.username) if u.username else None
+            self.command("AUTH", *([user] if user else []), unquote(u.password))
+        db = (u.path or "").lstrip("/")
+        if db and db != "0":
+            self.command("SELECT", db)
+
+    def close(self) -> None:
+        try:
+            self._sock.close()
+        except OSError:
+            pass
+
+    def command(self, *args: str) -> str | int | None:
+        parts = [f"*{len(args)}\r\n".encode()]
+        for a in args:
+            raw = str(a).encode()
+            parts.append(f"${len(raw)}\r\n".encode() + raw + b"\r\n")
+        self._sock.sendall(b"".join(parts))
+        return self._reply()
+
+    def _line(self) -> bytes:
+        while b"\r\n" not in self._buf:
+            chunk = self._sock.recv(4096)
+            if not chunk:
+                raise ConnectionError("redis closed the connection")
+            self._buf += chunk
+        line, self._buf = self._buf.split(b"\r\n", 1)
+        return line
+
+    def _reply(self) -> str | int | None:
+        line = self._line()
+        kind, rest = line[:1], line[1:]
+        if kind == b"+":
+            return rest.decode()
+        if kind == b"-":
+            raise RuntimeError(f"redis error: {rest.decode(errors='replace')}")
+        if kind == b":":
+            return int(rest)
+        if kind == b"$":
+            n = int(rest)
+            if n < 0:
+                return None
+            while len(self._buf) < n + 2:
+                chunk = self._sock.recv(4096)
+                if not chunk:
+                    raise ConnectionError("redis closed the connection")
+                self._buf += chunk
+            data, self._buf = self._buf[:n], self._buf[n + 2:]
+            return data.decode(errors="replace")
+        raise RuntimeError(f"unexpected redis reply {line[:40]!r}")
 
 
 def parse_heartbeat(raw: str | bytes | None) -> datetime | None:
@@ -83,41 +162,52 @@ def evaluate(
 
 
 def _main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="shared.healthcheck")
-    sub = parser.add_subparsers(dest="cmd", required=True)
-    hb = sub.add_parser("heartbeat", help="heartbeat age check (+ optional tick presence)")
-    hb.add_argument("engine")
-    hb.add_argument("max_age_s", type=float)
-    hb.add_argument("--tick", nargs=2, metavar=("SYMBOL", "MAX_AGE_S"), default=None)
-    args = parser.parse_args(argv)
+    """``heartbeat <engine> <max_age_s> [--tick SYMBOL MAX_AGE_S]``. Parsed by
+    hand: even argparse is an import the check does not need."""
+    usage = "usage: python -m shared.healthcheck heartbeat <engine> <max_age_s> [--tick SYMBOL MAX_AGE_S]"
+    if len(argv) not in (3, 6) or argv[0] != "heartbeat" or (len(argv) == 6 and argv[3] != "--tick"):
+        print(usage, file=sys.stderr)
+        return 2
+    try:
+        engine, max_age_s = argv[1], float(argv[2])
+        tick = (argv[4], float(argv[5])) if len(argv) == 6 else None
+    except ValueError:
+        print(usage, file=sys.stderr)
+        return 2
 
-    import redis  # local import: keeps module import cheap for the pure helpers
+    from core.market_hours import is_fx_market_open  # pure, standard library only
 
-    from bus import keys
-    from shared.config import get_settings
-    from shared.market_hours import is_fx_market_open
-
-    client = redis.Redis.from_url(get_settings().REDIS_URL, socket_timeout=3)
     now = datetime.now(UTC)
-    heartbeat_raw = client.get(keys.HEARTBEAT.format(engine_name=args.engine))
-
-    tick_kwargs: dict[str, object] = {}
-    if args.tick is not None:
-        symbol, tick_max = args.tick
-        tick_key = keys.LATEST_SPOT.format(symbol=symbol)
-        tick_kwargs = {
-            "tick_required": True,
-            "market_open": is_fx_market_open(now),
-            "tick_present": bool(client.exists(tick_key)),
-            "tick_ttl_s": keys.TTL_SPOT,
-            "tick_key_ttl_s": int(cast("int", client.ttl(tick_key))),
-            "tick_max_age_s": float(tick_max),
-        }
+    try:
+        probe = RedisProbe(os.environ.get("REDIS_URL") or DEFAULT_REDIS_URL)
+    except (OSError, ValueError, RuntimeError) as e:
+        print(f"{engine}: UNHEALTHY - redis unreachable ({type(e).__name__})")
+        return 1
+    try:
+        heartbeat_raw = probe.command("GET", HEARTBEAT_KEY.format(engine_name=engine))
+        tick_kwargs: dict[str, object] = {}
+        if tick is not None:
+            symbol, tick_max = tick
+            tick_key = LATEST_SPOT_KEY.format(symbol=symbol)
+            tick_kwargs = {
+                "tick_required": True,
+                "market_open": is_fx_market_open(now),
+                "tick_present": bool(probe.command("EXISTS", tick_key)),
+                "tick_ttl_s": TTL_SPOT_S,
+                "tick_key_ttl_s": int(probe.command("TTL", tick_key) or 0),
+                "tick_max_age_s": tick_max,
+            }
+    except (OSError, RuntimeError) as e:
+        print(f"{engine}: UNHEALTHY - redis read failed ({type(e).__name__})")
+        return 1
+    finally:
+        probe.close()
 
     healthy, reason = evaluate(
-        heartbeat_raw=heartbeat_raw, now=now, max_age_s=args.max_age_s, **tick_kwargs,  # type: ignore[arg-type]
+        heartbeat_raw=heartbeat_raw if isinstance(heartbeat_raw, str) else None,
+        now=now, max_age_s=max_age_s, **tick_kwargs,  # type: ignore[arg-type]
     )
-    print(f"{args.engine}: {'healthy' if healthy else 'UNHEALTHY'} - {reason}")
+    print(f"{engine}: {'healthy' if healthy else 'UNHEALTHY'} - {reason}")
     return 0 if healthy else 1
 
 

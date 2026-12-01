@@ -1,6 +1,7 @@
 """Async RiskEngine — standalone service.
 
-One cycle every two seconds (configurable via ``LIVE_LOOP_INTERVAL_S``) :
+One cycle every ``CYCLE_SECONDS`` (5 s) while the FX market trades, every
+``CLOSED_CYCLE_SECONDS`` (15 s) when it is closed :
 
 1. ``GET latest_spot:<symbol>`` on Redis. Skip if missing (market-data down).
 2. ``GET latest_vol_surface:<symbol>``. Skip if missing (vol-engine cold).
@@ -41,6 +42,7 @@ from core.risk.history_policy import GreeksPoint, snapshot_due
 from core.vol.iv_lookup import iv_at_strike
 from persistence.models import OpenPosition, OpenPositionHistory
 from persistence.retention import next_retention_run
+from shared.market_hours import loop_interval
 
 
 def _days_to_tenor_bucket(days: int) -> str:
@@ -59,7 +61,13 @@ def _days_to_tenor_bucket(days: int) -> str:
 
 logger = logging.getLogger(__name__)
 
-CYCLE_SECONDS = 2.0
+# The whole book is re-priced on each pass. Every 5 s while the market
+# trades (owner decision, 2026-12-01; it was 2 s): the risk panel is read by
+# a person, and the pre-trade gate needs a heartbeat younger than 30 s.
+# Closed market: 15 s, which keeps the heartbeat (30 s) and the published
+# greeks (TTL 30 s) alive with almost no work, the book being unchanged.
+CYCLE_SECONDS = 5.0
+CLOSED_CYCLE_SECONDS = 15.0
 PNL_CHART_POINTS = 120
 PNL_CHART_RANGE_PCT = 0.02  # ±2% around spot
 FALLBACK_IV = 0.08          # fallback when the surface has no matching tenor
@@ -70,7 +78,7 @@ FALLBACK_IV = 0.08          # fallback when the surface has no matching tenor
 # older than its heartbeat floor. The live row on ``open_position`` is still
 # updated on every pass and the live greeks still publish to Redis every
 # CYCLE_SECONDS. Retention prunes past the window once a night (02:30 UTC).
-HISTORY_PERSIST_CYCLES = 30   # 30 × CYCLE_SECONDS = 60 s
+HISTORY_PERSIST_CYCLES = 12   # 12 × CYCLE_SECONDS = 60 s (3 min on a closed market)
 HISTORY_RETENTION_DAYS = 90
 
 
@@ -155,7 +163,8 @@ class RiskEngine:
                 with observed_cycle("risk_engine"):
                     await self.run_cycle()
                 try:
-                    await asyncio.wait_for(self._stop.wait(), timeout=CYCLE_SECONDS)
+                    await asyncio.wait_for(
+                        self._stop.wait(), timeout=loop_interval(CYCLE_SECONDS, CLOSED_CYCLE_SECONDS))
                     break
                 except TimeoutError:
                     continue
@@ -213,12 +222,12 @@ class RiskEngine:
             span.set_attribute("iv_fallback_legs", greeks["iv_fallback_legs"])
 
         # Persist per-position greeks to DB — THROTTLED: history is read only at
-        # daily resolution, so snapshot every HISTORY_PERSIST_CYCLES (~30s), not
+        # daily resolution, so snapshot every HISTORY_PERSIST_CYCLES (60 s), not
         # every 2s. The live greeks still publish to Redis below each cycle.
         if (
             positions
             and self._sessionmaker is not None
-            and (self._cycle - 1) % HISTORY_PERSIST_CYCLES == 0  # 1st cycle, then every ~30s
+            and (self._cycle - 1) % HISTORY_PERSIST_CYCLES == 0  # 1st cycle, then every 60 s
         ):
             with tracer.start_as_current_span("risk_persist_snapshots") as span:
                 try:
