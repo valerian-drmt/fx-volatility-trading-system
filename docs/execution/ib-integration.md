@@ -96,7 +96,7 @@ a delayed type via `reqMarketDataType`:
 - **market-data** and **vol-engine chain fetcher** request type **3** (delayed).
 - **execution-engine** requests type **4** (delayed-frozen: delayed during hours,
   frozen after) on connect, so option tickers still populate a bid/ask and the
-  marketable limit prices at the touch (see
+  marketable limit prices off the touch (see
   [order-lifecycle.md](order-lifecycle.md)).
 
 On connect the execution engine also subscribes to positions
