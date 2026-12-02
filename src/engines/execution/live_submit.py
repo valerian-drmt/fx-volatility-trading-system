@@ -52,6 +52,7 @@ from persistence.models import (
     TradeStructure,
 )
 from persistence.order_state import mark_submitted
+from shared.config import get_settings
 from shared.trace import current_request_start
 
 logger = logging.getLogger(__name__)
@@ -160,6 +161,23 @@ def marketable_from_quote(
     return round(lp, 6) if lp > 0 else fallback
 
 
+def crossing_limit(side: str, touch: float, room: float, tick: float = _OPT_TICK) -> float:
+    """Pure: the limit actually sent, ``room`` beyond the live touch (BUY above,
+    SELL below), snapped to the tick.
+
+    It is the cap of a market order, not a price target: the exchange still
+    fills at the best price in the book, the limit only bounds how far the fill
+    may go. A limit AT the touch (what was sent before) rests as soon as the
+    quote moves one tick, or when IB only gave a last/mid price and no ask:
+    order 136 on 2026-12-02 waited at 0.0239 with nobody to sell there. A
+    plain market order is not the answer on these options: IB caps its price
+    and it dribbles partial fills (commit 4329ff83, July 2026)."""
+    if side.upper() == "BUY":
+        return round(math.ceil(touch * (1 + room) / tick - 1e-9) * tick, 6)
+    lp = math.floor(touch * (1 - room) / tick + 1e-9) * tick
+    return round(lp, 6) if lp > 0 else tick
+
+
 async def _live_quote(
     ib: Any, contract: Any, *, attempts: int = 3, gap_s: float = 0.3, timeout_s: float = 2.0,
 ) -> tuple[float | None, float | None, float | None]:
@@ -190,18 +208,22 @@ async def _live_quote(
     return None, None, None
 
 
-async def _marketable_limit(ib: Any, contract: Any, side: str, fallback: float) -> float:
-    """Price a marketable limit off IB's LIVE quote so the order fills at the touch
-    (BUY → ask, SELL → bid), snapped to the tick. The theoretical preview premium
-    misprices real options (esp. OTM), so a limit at it never crosses. Warms the
-    quote with retries first (see ``_live_quote``) before falling back to it."""
+async def _marketable_limit(ib: Any, contract: Any, side: str, fallback: float) -> tuple[float, float]:
+    """``(touch, limit)`` for an option order: the live touch (BUY → ask, SELL →
+    bid), which the collar compares with the preview, and the limit to send,
+    ``MARKETABLE_LIMIT_BUFFER`` beyond it (see ``crossing_limit``). With no live
+    quote both are ``fallback``, the preview premium the API already pushed
+    through by the same buffer. Warms the quote with retries first."""
     bid, ask, mkt = await _live_quote(ib, contract)
     if ask is None and bid is None and mkt is None:
         logger.warning(
             "live_submit_no_quote side=%s localSymbol=%s -> resting at theoretical "
             "limit (may fill slowly)", side, getattr(contract, "localSymbol", "?"),
         )
-    return marketable_from_quote(side, bid, ask, mkt, fallback)
+    touch = marketable_from_quote(side, bid, ask, mkt, 0.0)
+    if not touch:
+        return fallback, fallback
+    return touch, crossing_limit(side, touch, float(get_settings().MARKETABLE_LIMIT_BUFFER))
 
 
 async def submit_structure_live(
@@ -470,11 +492,11 @@ async def submit_structure_live(
                 if sym not in _allowed_symbols():
                     raise LiveSubmitError(f"symbol {sym!r} not in the allow-list {_allowed_symbols()}")
                 if not is_market:
-                    lp = await _marketable_limit(ib, contract, order.side, float(order.limit_price))
+                    touch, lp = await _marketable_limit(ib, contract, order.side, float(order.limit_price))
                     ref = float(order.preview_price or order.limit_price or 0.0)
-                    if not collar_ok(lp, ref, _collar_pct()):
+                    if not collar_ok(touch, ref, _collar_pct()):
                         raise LiveSubmitError(
-                            f"price collar: leg {order.leg_idx} live limit {lp} vs preview {ref} "
+                            f"price collar: leg {order.leg_idx} live quote {touch} vs preview {ref} "
                             f"beyond {_collar_pct():.0%}"
                         )
                     limits[order.id] = lp

@@ -173,4 +173,15 @@ The theoretical `fallback` is used *only* when the relevant quote side is absent
 and a fallback BUY sits below the ask / SELL above the bid, so it does not cross:
 that non-marketable rest is exactly why a leg with no live quote hangs `submitted`.
 `_live_quote` warms a cold market-data line with a few retries first (the common
-case for the 2nd+ leg of a strangle/spread) so it prices at the touch and fills.
+case for the 2nd+ leg of a strangle/spread) so it prices off the touch and fills.
+
+**The limit sent is not the touch, it is `MARKETABLE_LIMIT_BUFFER` (25 %) beyond
+it** (`crossing_limit`: BUY above the ask, SELL below the bid). It is the cap of a
+market order, not a price target: the exchange fills at the best price in the
+book and the limit only bounds how far the fill may go. A limit exactly at the
+touch rested as soon as the quote moved a tick, and the quote the engine reads
+is delayed (market data type 4) or only a last price on the paper account:
+order 136 on 2026-12-02 waited at 0.0239 with nobody to sell there. A plain
+market order is not used on options: IB caps its price and it dribbles partial
+fills (July 2026). The price collar compares the touch, not the limit sent,
+with the preview premium.
