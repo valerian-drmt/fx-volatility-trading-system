@@ -185,13 +185,20 @@ function assignLegWing(legs: SubmittedLeg[], leg: SubmittedLeg, wings: string[])
   return wings[Math.min(idx < 0 ? 0 : idx, wings.length - 1)]!;
 }
 
-function legBlotterLabel(s: SubmittedTrade, leg: SubmittedLeg): string {
+// Exported for its test only.
+// eslint-disable-next-line react-refresh/only-export-components
+export function legBlotterLabel(s: SubmittedTrade, leg: SubmittedLeg): string {
   // Multi-expiry structures (calendar / diagonal) put their legs on DIFFERENT
   // contract months, so the single structure tenor ("Calendar 2M") mislabels both
   // legs as one tenor. When the legs span >1 month, tag each row with its OWN
   // expiry month (near vs far); single-expiry structures (RR, straddle, butterfly)
   // keep the shared reference tenor, which is correct for them.
-  const legTenors = (s.legs ?? []).map((l) => legTenor(l.contract, s.created_at)).filter(Boolean);
+  // Only the OPTION legs decide: a future hedge sits on its own quarterly month
+  // (6EM7 = June against a May option) and is not a second tenor of the trade.
+  // Counting it relabelled a hedged "6M" call as "5M" on its option row.
+  const legTenors = (s.legs ?? [])
+    .filter((l) => ["call", "put"].includes((l.contract_type ?? "").toLowerCase()))
+    .map((l) => legTenor(l.contract, s.created_at)).filter(Boolean);
   const multiExpiry = new Set(legTenors).size > 1;
   const tenorPart = multiExpiry
     ? (legTenor(leg.contract, s.created_at) ?? s.reference_tenor ?? "")
