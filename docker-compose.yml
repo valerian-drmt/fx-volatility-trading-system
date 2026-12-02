@@ -542,7 +542,11 @@ services:
       # Bind IB Gateway API port and VNC to 127.0.0.1 only — a local tool
       # app on the host still needs to reach the gateway on localhost:4002,
       # but we do NOT want to expose either port to the LAN.
-      - "127.0.0.1:4002:4002"
+      # The host port goes to the container's 4004, the image's socat relay
+      # (4004 -> 127.0.0.1:4002), like the engines. The gateway itself
+      # listens on the container's own loopback only, so mapping to 4002
+      # answered "connection refused" from the host (paper suite, 2026-11-14).
+      - "127.0.0.1:4002:4004"
       - "127.0.0.1:5900:5900"
     networks:
       - fxvol-internal
@@ -717,9 +721,10 @@ services:
     # What it loses without privilege: host OOM events from /dev/kmsg, which the
     # Hardware tab never showed.
     command:
-      # 5s housekeeping so cAdvisor actually produces 5s-fresh samples for the
-      # Hardware tab's 5s Prometheus scrape (else Prometheus reads duplicates).
-      - '--housekeeping_interval=5s'
+      # 15 s housekeeping, the same pace as the Prometheus scrape. It was 5 s
+      # for finer curves on the Hardware tab; measuring 21 containers three
+      # times as often cost CPU around the clock (AWS bill, November 2026).
+      - '--housekeeping_interval=15s'
       - '--docker_only=true'
       - '--store_container_labels=false'
     # NOTE: per-container metrics require the host's Docker to use the CLASSIC

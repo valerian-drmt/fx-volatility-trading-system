@@ -40,12 +40,10 @@ scrape_configs:
           - 'analytics-engine:9106'
 
   # Per-container CPU/RAM/net/fs (cAdvisor) → the dev Hardware tab graphs these.
-  # 5s scrape (overrides the 15s global) so the Hardware time-series can resolve
-  # sub-minute events for zoom-in diagnosis; pairs with cAdvisor's 5s
-  # housekeeping (docker-compose.yml). Only this job is fine-grained — the
-  # engines / self / loki jobs stay at the 15s global.
+  # 15 s, like the global default and cAdvisor's housekeeping
+  # (docker-compose.yml). It was 5 s; see the comment there.
   - job_name: 'cadvisor'
-    scrape_interval: 5s
+    scrape_interval: 15s
     static_configs:
       - targets: ['cadvisor:8080']
 

@@ -20,14 +20,22 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 from bus import keys, publisher
-from shared.market_hours import is_fx_market_open
+from shared.market_hours import is_fx_market_open, loop_interval
 
 logger = logging.getLogger(__name__)
 
-# Default tick-poll cadence. Ticks arrive asynchronously from IB, the poll
-# just drains whatever accumulated since the last iteration.
-POLL_INTERVAL_S = 0.1
-HEARTBEAT_EVERY_N_POLLS = 10  # ~1s at default cadence
+# Tick-poll cadence. Ticks arrive asynchronously from IB, the poll reads the
+# latest one. Four times a second while the market trades (it was ten: the
+# eye does not tell the difference and each pass costs CPU around the clock),
+# every 5 s when it is closed.
+POLL_INTERVAL_S = 0.25
+CLOSED_POLL_INTERVAL_S = 5.0
+# A tick is published when it CHANGED, and at least this often so that
+# ``latest_spot`` (TTL 30 s) and the desk's quote stay alive on a quiet or
+# closed market. The engine used to publish the same tick ten times a second.
+KEEPALIVE_S = 1.0
+CLOSED_KEEPALIVE_S = 5.0
+HEARTBEAT_S = 1.0
 # Historical bars change slowly and IB paces reqHistoricalData — refresh the
 # cache every 15 min (well under IB's ~60-req/10-min budget for 3 timeframes).
 BARS_REFRESH_S = 15 * 60
@@ -78,6 +86,8 @@ class MarketDataEngine:
         self._bars_refresh_s = bars_refresh_s
         self._last_bars = 0.0
         self._stop = asyncio.Event()
+        self._last_quote: tuple[Any, Any, Any] | None = None   # the last tick published
+        self._last_publish = 0.0
 
     def request_stop(self) -> None:
         """Signal the main loop to exit at the next iteration."""
@@ -92,7 +102,7 @@ class MarketDataEngine:
         logger.info("market_data_engine_started", extra={"symbol": self.symbol})
 
         try:
-            poll = 0
+            last_heartbeat = 0.0
             while not self._stop.is_set():
                 # Reconnect check : a no-op while the session is up. After
                 # the nightly IB Gateway restart ``isConnected()`` flips
@@ -100,13 +110,12 @@ class MarketDataEngine:
                 # back, then the hook re-subscribes the tick feed so a fresh
                 # ticker object replaces the dead one.
                 await self._ensure_ib_connected()
-                # P0 obs : each 100 ms poll = one cycle. Prometheus counters
-                # handle the rate fine. cycle_id rotates per poll keeping logs
-                # cleanly segmented.
+                # P0 obs : each poll = one cycle. cycle_id rotates per poll
+                # keeping logs cleanly segmented.
                 with observed_cycle("market_data"):
                     await self._poll_once()
-                poll += 1
-                if poll % HEARTBEAT_EVERY_N_POLLS == 0:
+                if time.monotonic() - last_heartbeat >= HEARTBEAT_S:
+                    last_heartbeat = time.monotonic()
                     await publisher.set_heartbeat(self.redis, keys.ENGINE_MARKET_DATA)
                     # market_status:{symbol} had readers and a TTL but no writer (#327).
                     try:
@@ -115,7 +124,8 @@ class MarketDataEngine:
                         logger.debug("market_status_publish_failed", exc_info=True)
                 await self._maybe_refresh_bars()
                 try:
-                    await asyncio.wait_for(self._stop.wait(), timeout=POLL_INTERVAL_S)
+                    await asyncio.wait_for(
+                        self._stop.wait(), timeout=loop_interval(POLL_INTERVAL_S, CLOSED_POLL_INTERVAL_S))
                     break  # stop requested during sleep
                 except TimeoutError:
                     continue  # normal — no stop requested, loop
@@ -161,6 +171,14 @@ class MarketDataEngine:
         tick = self._fetch_latest_tick()
         if not tick:
             return
+        # Only a tick that moved is news. The same one is sent again as a
+        # keepalive, so the cached quote does not expire while nothing trades.
+        quote = (tick.get("bid"), tick.get("ask"), tick.get("mid"))
+        now = time.monotonic()
+        keepalive = loop_interval(KEEPALIVE_S, CLOSED_KEEPALIVE_S)
+        if quote == self._last_quote and now - self._last_publish < keepalive:
+            return
+        self._last_quote, self._last_publish = quote, now
         try:
             await publisher.publish_tick(
                 self.redis,

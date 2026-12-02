@@ -16,11 +16,11 @@ scripts and has not been exercised yet.
 
 | Procedure | Walked |
 |---|---|
-| [Orientation](#0-orientation) | not yet |
-| [Reboot](#1-reboot) | not yet |
-| [Rollback](#2-rollback) | not yet |
-| [Restore](#3-restore-from-backup) | not yet (`restore_drill.sh` exists, the log in `RESTORE.md` is empty) |
-| [IB session recovery](#4-ib-session-recovery) | partly: the gateway volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
+| [Orientation](#0-orientation) | 2026-11-14 |
+| [Reboot](#1-reboot) | 2026-11-14 |
+| [Rollback](#2-rollback) | 2026-11-14 |
+| [Restore](#3-restore-from-backup) | 2026-11-14: test restore only (3.1); the real restore (3.2) has not been run |
+| [IB session recovery](#4-ib-session-recovery) | 2026-11-14 (manual recovery 4.3); the volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
 ## 0. Orientation
 
@@ -46,7 +46,12 @@ Alerts reach the SNS topic `fxvol-alarms` by email (Alertmanager rules in
 `obs/alerts.yml`, the host disk guard, the backup-age metric). Each alert's
 description names the command to run; [`alerting.md`](alerting.md) lists them.
 
-**Walked:** not yet.
+**Walked:** 2026-11-14. All three commands answered; 21 containers up, 6
+heartbeats. `inventory` found the unattended-upgrades config missing and a
+reboot pending since 2026-11-13; `setup.sh` ran clean and installed the
+config. One defect: the "newest backups" listing failed with AccessDenied
+(the instance role may read and write objects of `fxvol-backups`, not list
+it). `inventory` now reads the backup stamp instead.
 
 ## 1. Reboot
 
@@ -86,7 +91,12 @@ If nginx stays down: `sudo docker compose up -d --force-recreate nginx`
 (it resolves the upstreams once at config load).
 
 **Record:** time from `reboot` to all healthy, nginx restarts, any manual step.
-**Walked:** not yet.
+**Walked:** 2026-11-14, with a pending kernel reboot (13 days of uptime).
+`fxvol-compose.service` was active at 14:52:08 UTC and, checked 73 seconds
+later, every container with a health check was healthy; the five without one
+(alloy, docker-socket-proxy, loki, otel-collector, tempo) were up. No manual
+step, nginx did not need a recreate. Not measured: the time from the
+`reboot` command itself, and how many times nginx restarted on the way.
 
 ## 2. Rollback
 
@@ -130,7 +140,29 @@ If the deploy job fails on its 5-minute poll while the host keeps going
 **Drill (exit criterion of iteration 14):** on a weekend, roll back one
 release that has no migration, verify, roll forward. Then, on a release that
 has one, run the gated path once against the same pair.
-**Walked:** not yet.
+
+`deploy` only launches the job and returns. Wait for each run to end
+(`gh run watch --repo valerian-drmt/fx-volatility-trading-system`) before
+launching the next: GitHub keeps one waiting deploy and cancels the others,
+and a `health` taken before the run ends shows the release still running.
+
+**Walked:** 2026-11-14, the gated path, on the pair `45ac929f` (schema head
+071) and `9e0e449f` (head 074).
+
+1. Without the switch the deploy failed with "this is a rollback past a
+   migration" and changed nothing.
+2. With `-AllowSchemaDowngrade`: pre-deploy dump uploaded, schema downgraded
+   074 to 071 by the running image, the previous release live in 2 min 5 s
+   (`/health` reported `45ac929f`, ready 200). Both releases' images stayed
+   on the host.
+3. Roll forward to `9e0e449f` in 2 min 0 s: head back at 074, ready 200. The
+   rows corrected by migration 073 were unchanged across the round trip.
+
+The first attempt launched the three commands back to back: the second run
+was cancelled by the third and the health checks proved nothing. Hence the
+paragraph above. Not walked: a rollback with no migration in between (the
+plain path), and a downgrade that loses data that matters (this one dropped
+an empty table).
 
 ## 3. Restore from backup
 
@@ -148,8 +180,10 @@ Monthly, and before relying on a dump:
 sudo sh /opt/fxvol/infrastructure/ec2/restore_drill.sh
 ```
 
-It restores the newest dump into a scratch container, prints table count,
-alembic head and row counts, then removes everything. Paste its last line into
+It restores the dump of the last successful backup (named by the backup
+stamp; pass another key as an argument) into a scratch container, prints
+table count, alembic head, row counts and the restore time, then removes
+everything. Paste its last line into
 the log table at the bottom of `RESTORE.md`; the restore duration it prints is
 the RTO of 3.2.
 
@@ -165,7 +199,15 @@ What a restore does not bring back: anything the db-writer had not written
 API Trusted IPs), `/etc/letsencrypt`, and the obs volumes. See
 [`redis-durability.md`](redis-durability.md).
 
-**Walked:** not yet.
+**Walked:** 2026-11-14, section 3.1 only. The pre-deploy dump of that day
+(56 MB) restored into the scratch container: 34 tables, alembic
+`071_order_state_one_writer` (the head before that deploy), 104 trades, 132
+orders. Two defects found and fixed: the script listed the bucket to find
+the newest dump, which the instance role may not do (the dump was named by
+hand; the script now reads the stamp), and three of the tables it counts had
+been renamed and read "absent". The restore was not timed: no RTO figure
+yet, the script times it from the next run. Section 3.2 (a real restore over
+the live database) has never been run.
 
 ## 4. IB session recovery
 
@@ -225,7 +267,15 @@ One paper account, one session, owned by prod. Stop `ib-gateway` before any
 portal or mobile login, and never run a local stack with the `ib` profile
 while prod holds the session.
 
-**Walked:** partly (see the table at the top).
+**Walked:** 2026-11-14, section 4.3, after the gateway had been stopped on
+purpose for the paper suite (watchdog cron moved aside, then restored).
+`docker start fxvol-ib-gateway`, 75 s, restart of the four engines: the
+gateway was healthy within about a minute, the engines within 25 s of their
+restart, `/health/extended` reported every engine OK and all six heartbeats
+were present. Sections 4.2 (triage of a real failure) and 4.4 (Trusted IPs
+after a rebuild) were not exercised that day; the volume-drift recovery
+(2026-07-31) and the competing-session diagnosis (2026-10-10) were done
+live earlier.
 
 ## 5. Read-only analysis access to the prod database
 

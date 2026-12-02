@@ -109,7 +109,7 @@ def test_engines_schedule_the_prune_off_peak_and_the_risk_engine_writes_every_60
     vol = (ROOT / "src" / "engines" / "vol" / "engine.py").read_text(encoding="utf-8")
     for src in (risk, vol):
         assert "next_retention_run" in src and "PRUNE_EVERY_CYCLES" not in src
-    assert "HISTORY_PERSIST_CYCLES = 30" in risk and "snapshot_due(" in risk
+    assert "HISTORY_PERSIST_CYCLES = 12" in risk and "snapshot_due(" in risk
 
 
 def test_postgres_is_sized_for_the_host_and_history_tables_get_autovacuum() -> None:

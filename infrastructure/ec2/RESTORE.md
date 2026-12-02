@@ -87,7 +87,7 @@ Cron health on the host: `cat /opt/fxvol/state/postgres-backup.last`,
 ## 6. Restore drill (automated §3)
 
 ```bash
-sh /opt/fxvol/infrastructure/ec2/restore_drill.sh                 # newest nightly dump
+sh /opt/fxvol/infrastructure/ec2/restore_drill.sh                 # the dump of the last successful backup (the stamp)
 sh /opt/fxvol/infrastructure/ec2/restore_drill.sh postgres/pre-deploy/<name>.dump
 ```
 
@@ -101,4 +101,4 @@ paste below. Run it once after this lands, then monthly.
 
 | Date | Dump | Result |
 |---|---|---|
-| _none yet — run `restore_drill.sh` once before go-live_ | | |
+| 2026-11-14 | fxvol-pre-sha-9e0e449f97ec5d339e12f139a3b259f5f0ca3f1a-20261114T143441Z.dump (56290650 bytes) | OK: 34 tables, alembic 071_order_state_one_writer, scratch container, host ip-172-31-45-105. 104 trades, 132 orders, 8 open positions, 239676 history rows. Duration not measured (the script did not time it yet). The dump was named by hand: listing the bucket is denied to the instance role. |

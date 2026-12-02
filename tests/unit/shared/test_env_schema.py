@@ -17,6 +17,11 @@ SETTINGS_MODULES = {
     "engines/execution/settings.py",
     "engines/vol/settings.py",
     "persistence/migrations/env.py",   # alembic's own process, reads DATABASE_URL before any Settings exists
+    # Docker starts the health check as a new process every 15 to 60 s in five
+    # containers: importing the Settings classes there cost half a second of CPU
+    # each time (AWS bill, November 2026). It reads REDIS_URL itself, and a test
+    # keeps its default equal to Settings.REDIS_URL.
+    "shared/healthcheck.py",
 }
 _RAW = re.compile(r"\bos\.(getenv|environ)\b")
 
