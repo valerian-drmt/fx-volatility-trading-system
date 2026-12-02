@@ -8,7 +8,7 @@
 
 # Pinned by tag and digest (#305); Node 22 LTS (Node 20 is end-of-life).
 ARG NODE_IMAGE=node:22.23.4-alpine3.24@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
-ARG NGINX_IMAGE=nginx:1.31.8-alpine@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11
+ARG NGINX_IMAGE=nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
 
 FROM ${NODE_IMAGE} AS build
 
