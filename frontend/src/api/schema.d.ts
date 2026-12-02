@@ -948,10 +948,14 @@ export interface paths {
          * Equity Curve
          * @description Net liq time series, server-side downsampled to ~1–2k points.
          *
-         *     Implementation : SQL ``DISTINCT ON (bucket)`` keeps the latest snap per
-         *     bucket without ever loading the full row set into Python. EOD = the
-         *     last point of each calendar day (UTC) when its bucketed timestamp
-         *     falls before 22:00 UTC.
+         *     Implementation : one index probe per bucket (the latest snap of each
+         *     bucket, read through ``ix_account_history_ts``). The previous ``DISTINCT
+         *     ON`` read and sorted every row of the window: 763k rows on the 1y and
+         *     all windows, 4 s alone and 9 s when the dashboard asked for its five
+         *     windows at once, close enough to the 20 s statement timeout that those
+         *     two rows came back empty (2026-12-02). The probes take about 50 ms.
+         *     EOD = the last point of each calendar day (UTC) when its bucketed
+         *     timestamp falls before 22:00 UTC.
          */
         get: operations["equity_curve_api_v1_portfolio_equity_curve_get"];
         put?: never;

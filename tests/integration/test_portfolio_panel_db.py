@@ -52,7 +52,7 @@ async def _snap(db, ts: datetime, net_liq: float) -> None:
 
 
 async def test_equity_curve_distinct_on_keeps_latest_per_bucket():
-    """DISTINCT ON collapses each 60s bucket (window=1d) to its latest snap."""
+    """Each 60s bucket (window=1d) is collapsed to its latest snap."""
     from api.routers.portfolio_panel import equity_curve
 
     async with _live_session() as db:
