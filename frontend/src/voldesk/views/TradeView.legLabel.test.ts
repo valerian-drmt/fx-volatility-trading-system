@@ -27,3 +27,20 @@ describe("the tenor on an order row", () => {
     expect(legBlotterLabel(t, far)).toContain("Calendar 4M");
   });
 });
+
+// Trade 109 on prod, 2026-12-02: a 25Δ risk reversal whose call row read "10Δc".
+describe("the delta wing on an order row", () => {
+  const call = leg({ contract: "EUUH7 C1115", contract_type: "call", strike: 1.1143 });
+  const put = leg({ leg_idx: 1, contract: "EUUH7 P1065", contract_type: "put", strike: 1.0668, side: "SELL" });
+
+  it("comes from the booked type when the displayed name carries none", () => {
+    const t = { ...trade([call, put], "3M", "Risk Reversal"), structure_type: "risk reversal 25d" } as SubmittedTrade;
+    expect(legBlotterLabel(t, call)).toBe("Risk Reversal 3M · Buy Call 25Δc");
+    expect(legBlotterLabel(t, put)).toBe("Risk Reversal 3M · Sell Put 25Δp");
+  });
+
+  it("is left out when the trade declares none, never guessed from the strike", () => {
+    const t = { ...trade([call, put], "3M", "Butterfly"), structure_type: "butterfly" } as SubmittedTrade;
+    expect(legBlotterLabel(t, call)).toBe("Butterfly 3M · Buy Call");
+  });
+});

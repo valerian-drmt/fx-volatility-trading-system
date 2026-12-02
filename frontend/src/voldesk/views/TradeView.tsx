@@ -17,7 +17,7 @@ import { adaptIdent } from "../components/lineIdent";
 import { refusalLine, refusalText } from "../components/refusal";
 import { OrderBuilder } from "../components/OrderBuilder";
 import { TickerChart } from "../components/TickerChart";
-import { DATA, EMPTY_ACCOUNT, EMPTY_GREEKS, fmt } from "../data";
+import { EMPTY_ACCOUNT, EMPTY_GREEKS, fmt } from "../data";
 import type { AccountState, Cash, Greeks, Position } from "../data";
 import { useDeskData, useTicks } from "../data/deskData";
 import { WRITE_ENABLED } from "../data/writeEnabled";
@@ -170,7 +170,13 @@ function legTenor(contract: string | null | undefined, refIso: string | null | u
 // the order was built against — unlike bucketing a live strike against the mock
 // smile (spot 1.0842) which snaps every live strike to the outermost pillar.
 function structureWings(s: SubmittedTrade): string[] {
-  return prettyProduct(s).match(/\d+Δ|ATM/g) ?? [];
+  const shown = prettyProduct(s).match(/\d+Δ|ATM/g);
+  if (shown) return shown;
+  // The displayed name may carry no wing ("Risk Reversal") while the booked
+  // type does ("risk reversal 25d"): read it there. Trade 109 (2026-12-02), a
+  // 25Δ risk reversal, showed "10Δc" on its call from the guess below.
+  const booked = (s.structure_type ?? "").match(/\d+(?=d\b)|atm/gi);
+  return (booked ?? []).map((w) => (/atm/i.test(w) ? "ATM" : `${w}Δ`));
 }
 
 // Assign a two-wing structure's declared wings to a leg by strike rank. Tokens
@@ -208,13 +214,14 @@ export function legBlotterLabel(s: SubmittedTrade, leg: SubmittedLeg): string {
   const verb = leg.side === "SELL" ? "Sell" : "Buy";
   const ct = (leg.contract_type ?? "").toLowerCase();
   const kind = ct === "call" ? "Call" : ct === "put" ? "Put" : "Fut";
-  // Prefer the structure's declared wing; fall back to strike-bucketing only when
-  // it declares none — so a "25Δ" strangle never shows 10Δ legs.
+  // The wing is the one the structure declares. When it declares none, the row
+  // shows no wing: the old fallback bucketed the strike against a fixed sample
+  // smile, not the live surface, and printed a delta the trade never had.
   const wings = structureWings(s);
   let wing: string | null;
   if (wings.length === 1) wing = wings[0]!;
   else if (wings.length >= 2 && s.legs) wing = assignLegWing(s.legs, leg, wings);
-  else wing = DATA.strikeToWing(leg.strike, s.reference_tenor ?? "");
+  else wing = null;
   // Tag the leg's Δ with its wing (c/p): a RR's two legs sit on OPPOSITE wings
   // even at the same |Δ|, so the structure reads "25Δ" but the legs read
   // "25Δc" (call) / "25Δp" (put). ATM has no wing → left as-is.
