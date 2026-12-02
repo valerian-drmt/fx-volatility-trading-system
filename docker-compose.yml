@@ -506,7 +506,7 @@ services:
     # IBC dies "version X not installed". Bump this pin deliberately + refresh
     # the volume install (infrastructure/ib-gateway/README.md). Prod pins the
     # same tag via remote-deploy.sh's IB_GATEWAY_IMAGE.
-    image: ${IB_GATEWAY_IMAGE:-ghcr.io/gnzsnz/ib-gateway:10.51.1e@sha256:85975f493bcacc8341cb42e6946c460868d165e5f64d9924b1958c8f03e7bee4}
+    image: ${IB_GATEWAY_IMAGE:-ghcr.io/gnzsnz/ib-gateway:10.53.1a@sha256:3a2fe376a1bb8c77026e41246ec5655f766d58e33404a5df28ba31964198963d}
     container_name: fxvol-ib-gateway
     mem_limit: 1500m
     cpu_shares: 1024

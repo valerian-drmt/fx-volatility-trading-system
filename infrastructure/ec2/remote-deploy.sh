@@ -112,7 +112,7 @@ ANALYTICS_ENGINE_IMAGE=${reg}/fx-options-analytics-engine:${IMAGE_TAG}
 # volume: IBC then dies with "version X not installed: can't find jars folder"
 # and the engines stall unhealthy. Bumping this pin is deliberate and MUST be
 # paired with refreshing the volume's install: ensure_ib_gateway_build below does it (#415).
-IB_GATEWAY_IMAGE=ghcr.io/gnzsnz/ib-gateway:10.51.1e@sha256:85975f493bcacc8341cb42e6946c460868d165e5f64d9924b1958c8f03e7bee4
+IB_GATEWAY_IMAGE=ghcr.io/gnzsnz/ib-gateway:10.53.1a@sha256:3a2fe376a1bb8c77026e41246ec5655f766d58e33404a5df28ba31964198963d
 ENVEOF
 
 # Broker credentials: fetched + rendered ONLY when the ib profile is armed, so
