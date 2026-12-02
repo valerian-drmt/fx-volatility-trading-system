@@ -247,29 +247,41 @@ async def equity_curve(
 ) -> list[dict[str, Any]]:
     """Net liq time series, server-side downsampled to ~1–2k points.
 
-    Implementation : SQL ``DISTINCT ON (bucket)`` keeps the latest snap per
-    bucket without ever loading the full row set into Python. EOD = the
-    last point of each calendar day (UTC) when its bucketed timestamp
-    falls before 22:00 UTC.
+    Implementation : one index probe per bucket (the latest snap of each
+    bucket, read through ``ix_account_history_ts``). The previous ``DISTINCT
+    ON`` read and sorted every row of the window: 763k rows on the 1y and
+    all windows, 4 s alone and 9 s when the dashboard asked for its five
+    windows at once, close enough to the 20 s statement timeout that those
+    two rows came back empty (2026-12-02). The probes take about 50 ms.
+    EOD = the last point of each calendar day (UTC) when its bucketed
+    timestamp falls before 22:00 UTC.
     """
     lookback, bucket_secs = _WINDOW_SPECS[window]
-    cutoff = datetime.now(UTC) - lookback
+    now = datetime.now(UTC)
+    cutoff = now - lookback
 
     sql = text("""
-        SELECT bucket_ts, net_liq_usd
-          FROM (
-            SELECT DISTINCT ON (bucket_ts)
-                   to_timestamp(floor(extract(epoch FROM timestamp) / :bucket) * :bucket)
-                       AT TIME ZONE 'UTC' AS bucket_ts,
-                   net_liq_usd,
-                   timestamp
-              FROM account_history
-             WHERE timestamp >= :cutoff
-             ORDER BY bucket_ts, timestamp DESC
-          ) sub
-         ORDER BY bucket_ts
+        WITH bounds AS (
+            SELECT GREATEST(CAST(:cutoff AS timestamptz),
+                            (SELECT min(timestamp) FROM account_history)) AS lo
+        )
+        SELECT to_timestamp(b) AT TIME ZONE 'UTC' AS bucket_ts, h.net_liq_usd
+          FROM bounds
+         CROSS JOIN LATERAL generate_series(
+                floor(extract(epoch FROM lo) / CAST(:bucket AS bigint))::bigint * CAST(:bucket AS bigint),
+                floor(extract(epoch FROM CAST(:now AS timestamptz)) / CAST(:bucket AS bigint))::bigint
+                    * CAST(:bucket AS bigint),
+                CAST(:bucket AS bigint)) AS b
+         CROSS JOIN LATERAL (
+                SELECT net_liq_usd
+                  FROM account_history
+                 WHERE timestamp >= GREATEST(to_timestamp(b), CAST(:cutoff AS timestamptz))
+                   AND timestamp < to_timestamp(b + CAST(:bucket AS bigint))
+                 ORDER BY timestamp DESC
+                 LIMIT 1) h
+         ORDER BY b
     """)
-    rs = (await db.execute(sql, {"bucket": bucket_secs, "cutoff": cutoff})).all()
+    rs = (await db.execute(sql, {"bucket": bucket_secs, "cutoff": cutoff, "now": now})).all()
     if not rs:
         return []
 
