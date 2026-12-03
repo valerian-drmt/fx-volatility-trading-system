@@ -63,7 +63,7 @@ deployed when this file was written).
 | OPS-06 | Closed 2026-12-03 as an accepted, guarded over-commit: budget written in `docs/ops/deployment.md`, a test on the sums, alert `HostMemoryHigh`. The limits were not lowered: several would fall under their observed peak | done |
 | OPS-08 | IB watchdog cron, certbot cron, systemd unit, swap and firewall come only from the manual `setup.sh` | engineering and the owner on the host |
 | OPS-10 | Only Postgres is backed up; a host rebuild has never been walked | the owner |
-| D-10 | Only the capacity knobs of `VolConfig` are read by the engines; four settings have no reader | engineering |
+| D-10 | Closed 2026-12-03 (owner decision): the count was 38 of 47 settings with no reader, not four. The eight unread sections were removed from the config; the Settings screen shows the capacity dial, which acts. Stored versions still load | done |
 | D-11, D-14 | Closed 2026-12-03: the comments point at current documents, the greek-limits brief is at `docs/strategy/greek-limits.md`, a test fails on a citation of a missing file. Migrations are left as written | done |
 | EX-10 (residue) | Close and manual tickets have no price collar; the collar default is 50 % | owner decision |
 | G4.8 | Closed: the owner confirmed on 2026-12-03 that `REDIS_PASSWORD` was rotated (not checkable from the repo) | done |

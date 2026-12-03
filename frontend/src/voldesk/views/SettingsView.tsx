@@ -22,13 +22,12 @@ import { useAuthStore } from "../../store/authStore";
 interface SettingParam { name: string; value: number; default: number; unit: string; description: string; isDefault: boolean; }
 interface DomainSettings { title: string; params: SettingParam[]; }
 
-/** VolConfig top-level sections rendered inside each domain panel. */
-const DOMAIN_CONFIG_SECTIONS: Record<string, string[]> = {
-  trade: ["structures", "delta_hedge"],
-  signal: ["signal", "regime"],
-  risk: ["sizing", "exit_rules"],
-  portfolio: ["surface", "calibration"],
-};
+/** VolConfig top-level sections rendered inside each domain panel. Empty
+ * today: the versioned config holds only `capacity`, which has its own panel.
+ * The eight sections once mapped here were read by no engine and were removed
+ * from the backend schema (2026-12-03); a section an engine starts to read
+ * is added back to its domain here. */
+const DOMAIN_CONFIG_SECTIONS: Record<string, string[]> = {};
 
 function adaptDomainSettings(raw: unknown): DomainSettings {
   const o = (raw ?? {}) as {

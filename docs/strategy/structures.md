@@ -74,9 +74,8 @@ skew       -> RiskReversal25d
 ```
 
 `direction="EXPENSIVE"` flips `side` to `SELL` (short the structure); the default
-`"CHEAP"` buys it. The mapping's canonical structure per PC is also configurable
-in [`core/config/vol_params.py`](../../src/core/config/vol_params.py)
-(`TradeStructuresConfig`).
+`"CHEAP"` buys it. The canonical structure per PC is fixed in
+`signal_to_structure()`; it is not a setting.
 
 ## Frontend order builder
 
