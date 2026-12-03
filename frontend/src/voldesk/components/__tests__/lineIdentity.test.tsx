@@ -98,4 +98,38 @@ describe("identity columns shared by the position panels", () => {
     render(<PositionBreakdown positions={adaptPositions([row(41, {}, ident({ closing }))], Date.now())} />);
     expect(screen.getByText("closing · waiting at IB · 2 orders")).toHaveClass("tag-warn");
   });
+
+  it("splits a trade into its legs, one line each, on every panel, and groups it again", () => {
+    // The desk's Split button: the butterfly header goes, its three calls
+    // become three plain lines that keep the trade number.
+    const grouped = adaptPositions(RAW, Date.now());
+    const onLegsApart = vi.fn();
+    const before = render(<OpenPositionsTable positions={grouped} showNet={false} onLegsApart={onLegsApart} />);
+    fireEvent.click(screen.getByText("Split"));
+    expect(onLegsApart).toHaveBeenCalledWith("79", true);
+    before.unmount();
+
+    const apart = RAW.map((r) => (r.identity.trade_id === 79 ? { ...r, identity: { ...r.identity, legs_apart: true } } : r));
+    const positions = adaptPositions(apart, Date.now());
+    const trade = render(<OpenPositionsTable positions={positions} showNet={false} onLegsApart={onLegsApart} />);
+    const tradeCols = identityColumns(trade.container);
+    expect(screen.queryByText("Split")).toBeNull();
+    fireEvent.click(screen.getAllByText("Group")[0]!);
+    expect(onLegsApart).toHaveBeenLastCalledWith("79", false);
+    trade.unmount();
+    const risk = render(<PositionBreakdown positions={positions} />);
+    expect(identityColumns(risk.container)).toEqual(tradeCols);
+    expect(tradeCols).toEqual([
+      ["#88", "550123082", "Future", "6EH7", "BUY", "7", "4M"],
+      ["#79", "853091580", "Vanilla Call", "EUUG7 C1110", "BUY", "10", "3M"],
+      ["#79", "853091540", "Vanilla Call", "EUUG7 C1130", "SELL", "20", "3M"],
+      ["#79", "853091586", "Vanilla Call", "EUUG7 C1155", "BUY", "10", "3M"],
+      ["#60", "747303265", "Strangle 10Δ1/2 legs", "EUUZ6 C1210", "BUY", "100", "1M"],
+    ]);
+  });
+
+  it("draws no Split button on a read-only desk", () => {
+    render(<OpenPositionsTable positions={adaptPositions(RAW, Date.now())} showNet={false} />);
+    expect(screen.queryByText("Split")).toBeNull();
+  });
 });

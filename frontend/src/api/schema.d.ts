@@ -2487,6 +2487,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trades/{trade_id}/legs-apart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Legs Apart
+         * @description Show a trade as its legs, one line each, or as one header again.
+         *
+         *     Display only: nothing is sent to IB, and the trade, its orders, its fills
+         *     and its P&L are unchanged. The three position panels read the choice from
+         *     each line's identity (``legs_apart``).
+         */
+        post: operations["set_legs_apart_api_v1_trades__trade_id__legs_apart_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vol-history": {
         parameters: {
             query?: never;
@@ -3711,6 +3735,11 @@ export interface components {
             strike?: number | null;
             /** Tenor */
             tenor: string;
+        };
+        /** LegsApartRequest */
+        LegsApartRequest: {
+            /** Apart */
+            apart: boolean;
         };
         /**
          * LogContainers
@@ -6297,6 +6326,18 @@ export interface components {
             results?: unknown;
             /** Total Legs */
             total_legs?: unknown;
+            /** Trade Id */
+            trade_id?: unknown;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * TradeLegsApart
+         * @description How the desk shows a trade: one header, or its legs one line each.
+         */
+        TradeLegsApart: {
+            /** Legs Apart */
+            legs_apart?: unknown;
             /** Trade Id */
             trade_id?: unknown;
         } & {
@@ -11023,6 +11064,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TradeCloseResult"];
+                };
+            };
+            /** @description No valid trader cookie: sign in through `POST /api/v1/auth/login`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The referenced object does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited (per client IP; login also locks a username after repeated failures). See `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_legs_apart_api_v1_trades__trade_id__legs_apart_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trade_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegsApartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeLegsApart"];
                 };
             };
             /** @description No valid trader cookie: sign in through `POST /api/v1/auth/login`. */

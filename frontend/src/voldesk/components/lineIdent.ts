@@ -17,6 +17,9 @@ export interface LineIdent {
   tenor: string;
   legsOpen: number;
   legsTotal: number;
+  /** The desk shows this trade as its legs, one line each (the "Split"
+   * button on Open positions): the line is not grouped under its trade. */
+  legsApart?: boolean | undefined;
   /** The close in flight on this line, when there is one. */
   closing?: LineClosing | undefined;
 }
@@ -65,6 +68,7 @@ interface RawIdentity {
   tenor?: string | null;
   legs_open?: number | null;
   legs_total?: number | null;
+  legs_apart?: boolean | null;
   closing?: unknown;
 }
 
@@ -90,6 +94,7 @@ export function adaptIdent(raw: unknown): LineIdent | undefined {
     tenor: r.tenor ?? "—",
     legsOpen: r.legs_open ?? 1,
     legsTotal: r.legs_total ?? 1,
+    legsApart: r.legs_apart === true,
     closing: adaptClosing(r.closing),
   };
 }
@@ -117,7 +122,8 @@ interface Identified {
 }
 
 /** Rows grouped by trade, in ONE order for the three panels: newest trade
- * first, lines of a trade by symbol, lines without a trade last. */
+ * first, lines of a trade by symbol, lines without a trade last. A trade the
+ * desk split (`legsApart`) gives one group per line, next to each other. */
 export function groupLines<T extends Identified>(rows: T[]): { key: string; tradeId: string | null; legs: T[] }[] {
   const num = (r: T): number => (r.ident?.tradeId != null ? Number(r.ident.tradeId) : -1);
   const sorted = [...rows].sort(
@@ -127,7 +133,8 @@ export function groupLines<T extends Identified>(rows: T[]): { key: string; trad
   const idx: Record<string, number> = {};
   for (const r of sorted) {
     const tid = r.ident?.tradeId ?? null;
-    const key = tid != null ? "T" + tid : "L" + (r.lineId ?? r.ident?.symbol ?? groups.length);
+    const own = r.lineId ?? r.ident?.symbol ?? groups.length;
+    const key = tid == null ? "L" + own : r.ident?.legsApart ? "T" + tid + ":" + own : "T" + tid;
     if (idx[key] === undefined) {
       idx[key] = groups.length;
       groups.push({ key, tradeId: tid, legs: [] });

@@ -749,6 +749,11 @@ class TradeStructure(Base):
     # trail; the double-unwind safety itself is the residual-qty math in
     # core.execution.rollback.
     rollback_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Migration 075 : the desk shows this trade as its legs, one line each,
+    # instead of one header. Display only; the trade itself is unchanged.
+    legs_apart: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false"),
+    )
 
 
 class StructureOrder(Base):

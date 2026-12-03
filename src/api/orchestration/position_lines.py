@@ -282,6 +282,9 @@ def identity(ls: LineSet, ln: Line, today: date | None = None) -> dict[str, Any]
         # The close in flight on this line, None when there is none: the
         # three panels show the position as closing instead of plain open.
         "closing": ls.closing.get(ln.line_id),
+        # The desk chose to show this trade as its legs, one line each
+        # (trade_structure.legs_apart): the panels do not group them.
+        "legs_apart": bool(struct.legs_apart) if struct is not None else False,
     }
 
 
