@@ -12,7 +12,7 @@ into :
 2. **Prometheus metrics** — Counter / Histogram / Gauge for cycle throughput,
    duration, freshness + IB session state. Naming follows
    ``<namespace>_<subsystem>_<name>_<unit>`` per
-   `docs/observability/CONVENTIONS.md`.
+   `docs/observability/conventions.md`.
 
 3. **`observed_cycle(engine)` contextmanager** — one-call wrapper that
    handles new_cycle(), starts a perf timer, increments cycles_total with

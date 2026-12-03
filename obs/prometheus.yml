@@ -1,7 +1,7 @@
 # Prometheus config — single-binary scrape of the 5 engine /metrics
 # endpoints (+ Prometheus + Loki self-scrape). Metric definitions live
 # in src/shared/observability.py ; naming conventions in
-# docs/observability/CONVENTIONS.md.
+# docs/observability/conventions.md.
 
 global:
   scrape_interval: 15s
