@@ -1,0 +1,22 @@
+{
+  "required_status_checks": {
+    "strict": false,
+    "contexts": [
+      "compileall + ruff + pytest",
+      "frontend pipeline (openapi drift + lint + vitest + build artifact)",
+      "nginx -t syntax + pytest parse",
+      "frontend Playwright e2e",
+      "Playwright e2e against ephemeral docker-compose stack",
+      "build frontend docker image",
+      "alembic + writer + redis bus live tests",
+      "CodeQL (python)",
+      "CodeQL (javascript-typescript)"
+    ]
+  },
+  "enforce_admins": true,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "required_linear_history": true,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
