@@ -4708,6 +4708,8 @@ export interface components {
             iv_steps_volpt?: number[] | null;
             /** N Positions */
             n_positions?: number | null;
+            /** Spot Source */
+            spot_source?: string | null;
             /** Spot Steps Pct */
             spot_steps_pct?: number[] | null;
         } & {

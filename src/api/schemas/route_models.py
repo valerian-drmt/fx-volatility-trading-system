@@ -580,6 +580,7 @@ class PortfolioScenarios(_Open):
     by_spot: Lenient[list[Any] | None] = None
     current_iv_avg_pct: Any = None
     current_spot: Any = None
+    spot_source: Lenient[str | None] = None
     iv_steps_volpt: Lenient[list[float] | None] = None
     n_positions: Lenient[int | float | None] = None
     spot_steps_pct: Lenient[list[float] | None] = None
