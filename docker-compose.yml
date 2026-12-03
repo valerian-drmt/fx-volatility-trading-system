@@ -438,8 +438,11 @@ services:
       # handshake against a read-only gateway calls reqAutoOpenOrders,
       # which IB rejects (Error 321), so connect never completes and the
       # engine stays down instead of degrading to reads (account summary,
-      # positions). Prod runs read-only, so this is the normal path there.
+      # positions). Prod trades, so it runs writable (READ_ONLY_API=no).
       IB_READ_ONLY: ${READ_ONLY_API:-no}
+      # The kind of account the gateway logs into (same variable as the
+      # gateway's). The engine refuses to place an order on any other kind.
+      TRADING_MODE: ${TRADING_MODE:-paper}
       EXECUTION_INTERNAL_TOKEN: ${EXECUTION_INTERNAL_TOKEN:-fxvol-dev-internal}
       # IB → Postgres sync cycle for orders/trades/positions/snapshots.
       # 5 s = compromise: the UI polls every 5 s on the front side, moderate

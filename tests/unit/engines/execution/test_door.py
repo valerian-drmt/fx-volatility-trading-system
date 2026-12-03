@@ -91,4 +91,4 @@ def test_nothing_else_in_the_engine_sends_an_order() -> None:
             offenders.append(rel)
     assert offenders == []
     main = (ROOT / "src/engines/execution/main.py").read_text(encoding="utf-8")
-    assert "door.configure(sm, session)" in main, "the engine arms the door at startup"
+    assert "door.configure(sm, session" in main, "the engine arms the door at startup"

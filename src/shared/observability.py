@@ -187,6 +187,12 @@ order_gate_decisions_total = Counter(
     ["outcome"],
 )
 
+audit_write_failures_total = Counter(
+    "audit_write_failures_total",
+    "Order actions whose audit row (trade_event) could not be written, by action.",
+    ["action"],
+)
+
 order_refusals_total = Counter(
     "order_refusals_total",
     "Reasons the pre-trade gate refused a submit; one increment per reason of each refused submit.",

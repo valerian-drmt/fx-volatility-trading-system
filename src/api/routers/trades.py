@@ -259,11 +259,20 @@ async def cancel_trade(
             )
             async with httpx.AsyncClient(timeout=10.0) as client:
                 r = await client.delete(url, headers=internal_headers())
+            if r.status_code == 409:
+                # Not open because it filled (audit 04, EX-21). The row is left
+                # as it is: the fill is written by the engine's fill handler,
+                # and writing "cancelled" here would free a leg that is held.
+                results.append({"order_id": o.id, "ib_order_id": o.ib_order_id, "ok": False,
+                                "status": "filled", "error": "the order filled before the cancel reached IB"})
+                failed += 1
+                continue
             if r.status_code >= 400 and r.status_code != 404:
                 raise HTTPException(r.status_code, str(r.text)[:300])
             if r.status_code == 404:
-                # IB has no such open order: it is not working there. Recording
-                # it cancelled is then a fact, and the leg it reserved is free.
+                # IB has no such open order and did not fill it (a fill
+                # answers 409 above): it is not working there. Recording it
+                # cancelled is then a fact, and the leg it reserved is free.
                 await end_order(db, o, "cancelled", now=now)
                 results.append({"order_id": o.id, "ib_order_id": o.ib_order_id, "ok": True, "status": "cancelled"})
                 cancelled += 1
