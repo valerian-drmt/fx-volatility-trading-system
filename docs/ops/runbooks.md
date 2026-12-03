@@ -323,7 +323,9 @@ and `admin` (tunnel) profiles on the PC.
 **Close the access:** delete the parameter in the console and redeploy; the
 deploy sets the role back to NOLOGIN. **Rotate:** change the value, redeploy.
 
-**Walked:** no (added 2026-11-12).
+**Walked:** 2026-12-03, the query path only: `prod_db.py -f <file> --csv`
+answered through the tunnel as `fxvol_reader`, several times that day.
+Opening, closing and rotating the access were not exercised.
 
 ## 6. An order is stuck
 
@@ -388,4 +390,6 @@ tighter than the book: the Risk settings).
 written by one module (`persistence.order_state`), which also releases the
 reservation and finalises the trade; a hand edit leaves both behind.
 
-**Walked:** no (added 2026-11-14).
+**Walked:** 2026-12-03, steps 1 and 2, on a quiet book: the step 1 query
+returned no waiting order and `GET /api/v1/orders` answered 200. Steps 3
+and 4 need an order that is really stuck and were not exercised.
