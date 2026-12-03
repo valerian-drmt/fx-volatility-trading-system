@@ -35,9 +35,49 @@ and it was not tracked down.
 (F-10, F-14, F-16), no code-derived vega cap (R3-16), and `CLAUDE.md` keeps
 its French sections (M-21).
 
+## Closed the same day, after this read
+
+The tables below this section are the state **before** these commits (local
+`main`, `f954db97` to `ddc3402b`). Every change has a unit test or a syntax
+check; none was exercised on the host.
+
+| Finding | What was done |
+|---|---|
+| EX-17 | The account-type check sits in the one door every order passes (`engines/execution/door.py`): an order is refused unless every account of the IB session is the kind `TRADING_MODE` names. The execution engine now receives `TRADING_MODE` in compose. |
+| EX-20 | The reaper does nothing on a read-only session (it is not sent its open orders). The two comments saying prod runs read-only are corrected. |
+| EX-21 | The engine answers 409 when the order to cancel is not open because it filled; the api then leaves the row to the fill handler and no longer writes `cancelled`. |
+| EX-28 | A failed audit-row write increments `audit_write_failures_total`. No alert rule reads it yet. |
+| R3-17 | The pre-trade gate reads the age of the risk numbers (the timestamp inside `latest_greeks:portfolio`), not the engine's heartbeat. The heartbeat stays the liveness of the process. |
+| R3-20 | The historical replay behind `/var` and `/marginal-var` runs in a thread, and one result is reused for 5 s when the book, the spot and the scenarios are the same. |
+| P&L curve | `_compute_pnl_curve` and its Redis key are removed: no reader, and no contract multiplier. |
+| QM-05 | The SSVI fit matches each observation's slice to its ATM vol with a tolerance; an observation whose slice has no ATM vol is left out instead of using its own vol. |
+| A6-03 | The vol engine and the smile endpoint derive their year fractions from the one tenor map (`LABEL_DTE`): 1M is 30/365 everywhere. |
+| DI-17 | `publish_db_event` converts named types (Decimal, dates, enums, numpy) and raises on any other, where it used to turn everything into a string. |
+| DI-20 | On the database fallback, the term structure reads fair vol from the latest stored row that has one and returns its time as `fair_timestamp`. |
+| DI-21, DI-37 | `booked_position_metric_history` and `exit_alert` are pruned at 90 days for positions that are no longer open. The tables kept for ever are listed with their reason (`KEPT_FOR_EVER`), and a test fails when a history table is in neither list. |
+| DI-23 | Migration 077 creates `ck_signal_track_status`. On prod that day the constraint did not exist and every row had a NULL status. |
+| DI-26 | The `set_heartbeat` docstring states the real TTL. The regime model still carries no fit time. |
+| F-09 | `require_write` applies the WebSocket Origin allowlist: a write a browser sends from another site is refused with 403. |
+| F-19 | The module docstrings of `admin.py` and `dev.py` describe the auth boundary as it is. |
+| M-22, L-13 | The five settings nothing read are removed from the catalog, with the regime scaling that multiplied them; migration 078 deletes their rows. |
+| FE-12 | The System view shows "no age" where it has none (it showed `0s`), and no longer lists the AWS secrets store, which nothing probes. nginx and web stay shown up, with a line saying why: this page came through them. |
+| FE-14 | The focus ring is restated at the end of the stylesheet for the ticket, config and login fields. Not looked at in a browser. |
+| FE-17 | nginx allows 40 WebSocket connections and a burst of 40 per address (it was 10 and 10). |
+| OPS-22 | `infrastructure/ec2/cert_check.sh`, a daily cron installed by the deploy: it reads the certificate nginx serves and publishes to SNS under 14 days. It first runs after the next deploy. |
+| T7-14 | The calendar-source tests run on the frozen clock. |
+| M-18 | `gen:api` and the drift script default to `/api/openapi.json`. |
+| M-02, M-03, M-08, M-20, M-24, M-25, R3-23, OPS-25 | Documents corrected: README test block, `scripts/local/README.md`, `ib-integration.md`, `data-flow.md`, `docs/strategy/risk.md`, a dated banner on the two AWS status pages; the preview fixture lists the four checks that run. |
+
+Still partial after these commits:
+
+| Finding | What remains |
+|---|---|
+| OPS-19 | The deploy now warns, by variable name, when a value holds a character systemd and compose read differently, and `docs/ops/secrets.md` states the rule. The unit still reads the file: dropping `EnvironmentFile` needs a reboot test on the host. |
+| OPS-15 | The rule "reload nginx after recreating the frontend or the api by hand" is written in the runbook. The prod config still resolves its upstreams once. |
+
 ## Open or partial, and worth fixing
 
-Of the 98 open or partial findings, these change a number, an order state,
+Of the 98 open or partial findings on the read, these change a number, an order state,
 what an operator is told, or a security boundary. The rest are stale
 comments, naming, dead code and API-documentation polish; they are in the
 tables below.
