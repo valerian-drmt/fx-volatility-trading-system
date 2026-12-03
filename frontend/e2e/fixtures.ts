@@ -91,9 +91,23 @@ export async function mockBackend(page: Page): Promise<void> {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
+        // tenor -> pillar -> { iv, strike }, as the vol engine publishes it.
+        // It was an empty object: the page rendered, on nothing (audit 07, T7-09).
         symbol: "EURUSD",
         timestamp: "2026-04-20T09:00:00Z",
-        surface: {},
+        as_of: "2026-04-20T09:00:00Z",
+        source: "live",
+        stale: false,
+        age_s: 30,
+        surface: {
+          "1M": {
+            "10dp": { iv: 0.0742, strike: 1.0544 },
+            "25dp": { iv: 0.0668, strike: 1.0713 },
+            atm: { iv: 0.0627, strike: 1.0866 },
+            "25dc": { iv: 0.0626, strike: 1.1011 },
+            "10dc": { iv: 0.0658, strike: 1.1158 },
+          },
+        },
       }),
     }),
   );

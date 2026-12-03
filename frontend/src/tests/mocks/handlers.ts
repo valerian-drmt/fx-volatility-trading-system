@@ -32,14 +32,31 @@ export const handlers = [
   http.get("*/api/v1/vol/surface", ({ request }) => {
     const url = new URL(request.url);
     return HttpResponse.json({
+      // The shape the vol engine publishes: tenor -> pillar -> { iv, strike }.
+      // This mock served a flat grid (tenors / strikes / vols) retired long
+      // ago, so a test could pass on a payload the api never sends (audit 07, T7-09).
       symbol: url.searchParams.get("symbol") ?? "EURUSD",
-      snapshot_ts: "2026-04-20T12:00:00Z",
-      tenors: ["1W", "1M"],
-      strikes: [1.07, 1.08, 1.09],
-      vols: [
-        [0.075, 0.072, 0.074],
-        [0.080, 0.078, 0.079],
-      ],
+      timestamp: "2026-04-20T12:00:00Z",
+      as_of: "2026-04-20T12:00:00Z",
+      source: "live",
+      stale: false,
+      age_s: 30,
+      surface: {
+        "1M": {
+          "10dp": { iv: 0.0742, strike: 1.0544 },
+          "25dp": { iv: 0.0668, strike: 1.0713 },
+          atm: { iv: 0.0627, strike: 1.0866 },
+          "25dc": { iv: 0.0626, strike: 1.1011 },
+          "10dc": { iv: 0.0658, strike: 1.1158 },
+        },
+        "3M": {
+          "10dp": { iv: 0.0781, strike: 1.0321 },
+          "25dp": { iv: 0.0702, strike: 1.0607 },
+          atm: { iv: 0.0655, strike: 1.0871 },
+          "25dc": { iv: 0.0649, strike: 1.1124 },
+          "10dc": { iv: 0.0684, strike: 1.1379 },
+        },
+      },
     });
   }),
 
