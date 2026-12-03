@@ -46,7 +46,8 @@ it before and after, and the largest size that fits. It shows nothing of the
 kind otherwise.
 
 [`core/risk/greek_limits.py`](../../src/core/risk/greek_limits.py) still
-projects a stress-loss appetite onto each greek (`GET /portfolio/greek-limits`).
+projects a stress-loss appetite onto each greek (`GET /portfolio/greek-limits`;
+the derivation is in [`greek-limits.md`](greek-limits.md)).
 It is a calculator: no screen of the desk reads it and the gate does not
 either. Between 2026-11-13 and the owner rule the gate enforced those numbers
 and refused every standard trade; they were removed from the order path.

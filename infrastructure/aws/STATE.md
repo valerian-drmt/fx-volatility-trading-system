@@ -8,7 +8,7 @@
 
 **As of 2026-07-17:**
 
-- EC2 instance **`i-082e72f0186c9d019`** (t3.small, eu-west-1) launched + EIP +
+- EC2 instance **`i-082e72f0186c9d019`** (t3.medium today, launched as t3.small; eu-west-1) launched + EIP +
   Route53 A-record. v1 topology of record: **direct Route53 A → EIP, no CloudFront**.
   Single URL **`valeriandarmente.dev`**, app under the `/fx-volatility-trading-system`
   subpath. Core-only compose profile (nginx, frontend, api, postgres, redis).

@@ -12,6 +12,7 @@ import asyncio
 import logging
 import random
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from api.orchestration.events.deduplicator import EventDeduplicator
@@ -63,9 +64,28 @@ class EventsScheduler:
         inserted = await self.repository.upsert_many(deduped)
         report["_deduped_count"] = len(deduped)
         report["_inserted"] = inserted
+        report["_removed"] = await self._remove_superseded(results, {h for h, _e in deduped})
         report["_fred_cached"] = await self._cache_fred(fred_events)
         logger.info("events_sync_cycle_done %s", report)
         return report
+
+    async def _remove_superseded(self, results: list[list[RawEvent]], keep: set[str]) -> int:
+        """Drop the future rows a healthy source stopped listing (a reschedule).
+
+        A source that failed, timed out or answered under its expected count
+        removes nothing: its silence is not a cancellation.
+        """
+        removed = 0
+        now = datetime.now(UTC)
+        for source, events in zip(self.sources, results, strict=True):
+            if source.name == FRED_SOURCE or not events or len(events) < source.expected_min_events:
+                continue
+            try:
+                n = await self.repository.delete_superseded(source.name, keep, now)
+                removed += n if isinstance(n, int) else 0
+            except Exception:
+                logger.warning("events_remove_superseded_failed source=%s", source.name, exc_info=True)
+        return removed
 
     async def _cache_fred(self, events: list[RawEvent]) -> int:
         if not events:

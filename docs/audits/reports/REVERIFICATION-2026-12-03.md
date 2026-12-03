@@ -54,19 +54,19 @@ deployed when this file was written).
 
 | Finding | What remains | Who |
 |---|---|---|
-| DI-12 | An event written by `regime.py` has no `event_hash`; the column is nullable; a rescheduled event adds a second row | engineering |
-| DI-10 | Risk engine and position sync both write `open_position`, with no version column and no row lock; a lost cycle is caught and logged | engineering |
-| DI-11 | Money still `Float` in `booked_position_metric_history`, `ib_connection_state`, `book_state_snapshot_history`; `docs/architecture/database.md:84` says `Numeric` | engineering |
-| DI-15 | Option and contract marks in Redis carry no timestamp; a stalled execution engine serves marks up to 600 s old as current | engineering |
-| T7-09 | Two frontend mocks still serve a retired surface shape (`frontend/src/tests/mocks/handlers.ts`, `frontend/e2e/fixtures.ts`) | engineering |
+| DI-12 | Closed 2026-12-03: a hand-typed event gets the pipeline's hash and cannot be typed twice; a healthy source removes its future rows it no longer lists; `event_hash` NOT NULL (migration 076) | done |
+| DI-10 | Closed 2026-12-03: the risk engine writes its own columns with one UPDATE by id; a leg closed in between is skipped and the other legs are written. Both engines still stamp `timestamp`: it means "last write by either" | done |
+| DI-11 | Closed 2026-12-03: money, spot and vol in the three tables are `NUMERIC` (migration 076); the doc matches | done |
+| DI-15 | Closed 2026-12-03: each mark hash carries its write time and both readers ignore one older than 60 s; the last position's mark leaves with it. `EUR` is still hard-coded in the key | done |
+| T7-09 | Closed 2026-12-03: both mocks serve the published shape | done |
 | OPS-03 | Closed on 2026-12-03 after this read: `main` is protected, nine required checks, admins included (`infrastructure/github/main-protection.json`, applied by `scripts/ci/protect_main.sh`). The deploy itself still starts on a successful image build, not on CI | done |
-| OPS-06 | Memory limits sum to 7.3 GB on a 3.8 GB host; no check of the sum | engineering |
+| OPS-06 | Closed 2026-12-03 as an accepted, guarded over-commit: budget written in `docs/ops/deployment.md`, a test on the sums, alert `HostMemoryHigh`. The limits were not lowered: several would fall under their observed peak | done |
 | OPS-08 | IB watchdog cron, certbot cron, systemd unit, swap and firewall come only from the manual `setup.sh` | engineering and the owner on the host |
 | OPS-10 | Only Postgres is backed up; a host rebuild has never been walked | the owner |
-| D-10 | Only the capacity knobs of `VolConfig` are read by the engines; four settings have no reader | engineering |
-| D-11, D-14 | Source docstrings cite documents that do not exist (`docs/strategy/greek-limits.md`, `docs/vol_trading_pca/`) | engineering |
+| D-10 | Closed 2026-12-03 (owner decision): the count was 38 of 47 settings with no reader, not four. The eight unread sections were removed from the config; the Settings screen shows the capacity dial, which acts. Stored versions still load | done |
+| D-11, D-14 | Closed 2026-12-03: the comments point at current documents, the greek-limits brief is at `docs/strategy/greek-limits.md`, a test fails on a citation of a missing file. Migrations are left as written | done |
 | EX-10 (residue) | Close and manual tickets have no price collar; the collar default is 50 % | owner decision |
-| G4.8 | The `REDIS_PASSWORD` rotation cannot be confirmed from the repo | the owner |
+| G4.8 | Closed: the owner confirmed on 2026-12-03 that `REDIS_PASSWORD` was rotated (not checkable from the repo) | done |
 
 ## Detail per audit
 

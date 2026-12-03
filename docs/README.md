@@ -86,6 +86,7 @@ page lists every diagram with the note that owns it.
 | [strategy/structures.md](strategy/structures.md) | Straddle, strangle, risk reversal, butterfly, calendar — built by delta pillar + tenor. |
 | [strategy/signals-to-trades.md](strategy/signals-to-trades.md) | Mapping PC signals to structures (level→straddle, slope→calendar, curvature→butterfly, skew→risk-reversal). |
 | [strategy/risk.md](strategy/risk.md) | Greeks (Δ/Γ/V/Θ/vanna/volga), VaR, greek limits, P&L attribution, delta hedging. |
+| [strategy/greek-limits.md](strategy/greek-limits.md) | The brief behind the computed greek caps (one stress-loss budget projected on each axis); computed and shown, not enforced. |
 
 ## Execution
 

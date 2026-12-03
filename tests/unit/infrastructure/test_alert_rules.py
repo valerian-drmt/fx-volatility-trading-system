@@ -27,7 +27,7 @@ KNOWN_METRICS = {
     "orders_oldest_waiting_seconds", "order_loop_last_run_timestamp_seconds",
     # prometheus / cadvisor
     "up", "container_start_time_seconds", "container_fs_usage_bytes", "container_fs_limit_bytes",
-    "container_memory_working_set_bytes", "container_spec_memory_limit_bytes",
+    "container_memory_working_set_bytes", "container_spec_memory_limit_bytes", "machine_memory_bytes",
 }
 
 

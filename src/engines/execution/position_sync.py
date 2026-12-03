@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from bus import keys
+from bus.marks import stamped
 from bus.publisher import publish_account_snapshot, publish_positions_changed
 from core.contracts import build_ib_local_symbol, multiplier_for, parse_local_symbol
 from core.products import product_label_from_symbol
@@ -261,9 +262,12 @@ async def _replace_hash(redis: aioredis.Redis, key: str, mapping: dict[str, Any]
     a closed position's mark leaves the hash with the position instead of
     staying until the whole key expires (#327, DI-09: the TTL was refreshed
     every cycle, so a stale field never expired)."""
+    # Written with its time (bus.marks): a reader ignores a hash that is too
+    # old. An empty mapping still goes through, so the last position's mark
+    # leaves with it instead of waiting for the TTL (DI-15).
+    mapping = stamped(mapping)
     stale = [f for f in await redis.hkeys(key) if (f.decode() if isinstance(f, bytes) else f) not in mapping]
-    if mapping:
-        await redis.hset(key, mapping=mapping)
+    await redis.hset(key, mapping=mapping)
     if stale:
         await redis.hdel(key, *stale)
     await redis.expire(key, keys.TTL_MARKS)
@@ -289,6 +293,11 @@ async def publish_portfolio_to_redis(
         select(OpenPosition)
     )).scalars().all()
     if not db_rows:
+        try:
+            for name in (keys.CONTRACT_MARKS, keys.OPTION_MARKS, keys.UNREALIZED_PNL):
+                await _replace_hash(redis, name.format(symbol="EUR"), {})
+        except Exception:
+            logger.exception("portfolio_redis_publish_failed")
         return {"published": 0}
 
     # Key by IB ``localSymbol`` — same canonical id as DB ``positions.structure``.
@@ -323,12 +332,9 @@ async def publish_portfolio_to_redis(
             unrealized_pnl[str(db_pos.id)] = str(pf["unrealizedPNL"])
 
     try:
-        if contract_marks:
-            await _replace_hash(redis, keys.CONTRACT_MARKS.format(symbol="EUR"), contract_marks)
-        if option_marks:
-            await _replace_hash(redis, keys.OPTION_MARKS.format(symbol="EUR"), option_marks)
-        if unrealized_pnl:
-            await _replace_hash(redis, keys.UNREALIZED_PNL.format(symbol="EUR"), unrealized_pnl)
+        await _replace_hash(redis, keys.CONTRACT_MARKS.format(symbol="EUR"), contract_marks)
+        await _replace_hash(redis, keys.OPTION_MARKS.format(symbol="EUR"), option_marks)
+        await _replace_hash(redis, keys.UNREALIZED_PNL.format(symbol="EUR"), unrealized_pnl)
     except Exception:
         logger.exception("portfolio_redis_publish_failed")
         return {"published": 0, "error": "redis_publish_failed"}

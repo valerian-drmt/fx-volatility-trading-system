@@ -1,16 +1,18 @@
 """One module per economic-events data source.
 
 Each module exports a single class implementing
-:class:`api.orchestration.events.sources.base.EventSource`.
+:class:`api.orchestration.events.sources.base.EventSource`. All six are
+written, tested (``tests/unit/api/orchestration/events``) and registered in
+``api.main``:
 
-Tier 1 (primary, full coverage) :
-    fred.py        — FRED /releases/dates       (US, all official releases)
-    ecb.py         — ECB Governing Council      (EU, rate decisions)        [TODO]
-    boe.py         — Bank of England MPC        (GB, rate decisions)        [TODO]
-    fomc.py        — Fed FOMC calendar HTML     (US, meetings + minutes)    [TODO]
-    eurostat.py    — Eurostat release calendar  (EU, HICP/GDP)              [TODO]
+    fred.py        FRED /releases/dates       (US, official releases; needs an API key,
+                                               kept in a 24 h Redis cache, never in Postgres)
+    ecb.py         ECB Governing Council      (EU, rate decisions)
+    boe.py         Bank of England MPC        (GB, rate decisions)
+    fomc.py        Fed FOMC calendar          (US, meetings)
+    eurostat.py    Eurostat release calendar  (EU, HICP / GDP)
+    ons.py         ONS release calendar       (GB, CPI / GDP)
 
-Tier 2 (backup) :
-    ons.py         — ONS UK release calendar    (GB, CPI/GDP)               [TODO]
-    bls.py         — BLS schedule               (US, fallback if FRED down) [TODO]
+Not written, and not planned: a BLS fallback for the US releases. FRED covers
+them; when FRED is down its cache serves the last 24 hours.
 """

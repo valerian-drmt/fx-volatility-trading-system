@@ -95,7 +95,7 @@ DbDep = Annotated[AsyncSession, Depends(get_db_session)]
 
 
 class LegSpec(BaseModel):
-    """One free-composed leg (docs/strategy.md §4 — products/delta/tenor/side
+    """One free-composed leg (docs/strategy/structures.md — products/delta/tenor/side
     chosen freely, nothing imposed). Used by the ``legs`` preview path."""
     contract_type: Literal["call", "put", "future"]
     side: Literal["BUY", "SELL"]

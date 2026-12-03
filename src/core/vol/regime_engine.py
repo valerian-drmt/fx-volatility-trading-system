@@ -5,7 +5,7 @@ The vol-engine cycle is responsible for fetching history (feature_history,
 events, vrp_table_default) and feeding them in. The API uses the same
 ``gate_decision`` to derive trade authorization from a snapshot.
 
-Cf. docs/vol_trading_pca/specs/STEP1_REGIME_GATING.md §2 + §7.
+Cf. docs/vol-modeling/regime.md
 """
 from __future__ import annotations
 

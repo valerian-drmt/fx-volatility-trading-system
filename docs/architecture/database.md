@@ -81,7 +81,8 @@ migration. On write, the admin endpoint publishes the new version number on the
 | USD amounts: premium, commission, slippage, cost, realised / unrealised P&L | `NUMERIC(15, 2)` | `MoneyNumeric` → bound from float / Decimal, read back as float |
 | prices, strikes, spots, forwards, fill prices | `NUMERIC(18, 8)` | same decorator (`Price`) |
 | IVs in percent | `NUMERIC(10, 4)` | same decorator (`Pct`) |
-| ledger tables (`account_history`, `open_position*`, `booked_position_metric_history`) | `Numeric`, read as `Decimal` | unchanged: these feed sums and are converted at the serialiser |
+| ledger tables (`account_history`, `open_position*`) | `Numeric`, read as `Decimal` | unchanged: these feed sums and are converted at the serialiser |
+| money, spot and vol in `booked_position_metric_history`, `runtime_ib_session`, `book_state_snapshot_history` | `NUMERIC` through `Money` / `Price` / `Pct` (migration 076) | read back as float; their greeks stay `Float` |
 | risk metrics that are not money (greeks, thresholds, z-scores, ratios) | `Float` | plain floats |
 
 Why both: the ledger code already handles `Decimal`; the execution code and

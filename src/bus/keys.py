@@ -86,6 +86,12 @@ TTL_ACCOUNT: int = 60
 # Mark hashes and the cycle-progress hash: one position sync / vol cycle
 # refreshes them; 600 s rides out an engine restart.
 TTL_MARKS: int = 600
+# Each mark hash carries the time it was written, in this field, and a reader
+# ignores a hash older than MARKS_MAX_AGE_S. The TTL alone let a stalled
+# execution engine serve ten-minute-old marks as current (audit 05, DI-15);
+# the sync writes every second, so a minute without one means it is stalled.
+MARKS_AS_OF_FIELD: str = "_as_of"
+MARKS_MAX_AGE_S: float = 60.0
 TTL_CYCLE_PROGRESS: int = 600
 
 # Long TTL : vol scan runs every ~3 minutes ; keep the surface valid for

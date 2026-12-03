@@ -107,6 +107,11 @@ structure in an unknown state:
 
 An optional **combo (BAG)** path places combo-eligible option legs as one IB order
 so they fill all-or-nothing (no naked half-fill), gated by `EXECUTION_USE_COMBO`.
+**It stays off (owner decision, 2026-12-03):** one net price for several legs
+fills less often than the legs one by one, and the desk's aim is that orders
+go through. The half-filled case it would prevent (trade 117) is reduced by
+sending the BUY legs first; it is not removed. The path has never been sent
+to IB, on paper or otherwise.
 
 ## Idempotency
 

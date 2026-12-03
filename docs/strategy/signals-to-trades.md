@@ -4,8 +4,8 @@ The vol surface is decomposed by PCA into three principal components; each PC's
 z-score is a tradable signal, and each maps to exactly one canonical structure.
 The map lives in `signal_to_structure()` in
 [`src/core/structures.py`](../../src/core/structures.py);
-the per-PC structure choice and thresholds are config, in
-[`src/core/config/vol_params.py`](../../src/core/config/vol_params.py).
+the per-PC structure choice and the thresholds are constants in the code, not
+settings (see below).
 
 See [vol-modeling/pca-signals.md](../vol-modeling/pca-signals.md) for how the PCs
 and z-scores are computed, and [structures.md](structures.md) for the structures.
@@ -40,37 +40,34 @@ structure (long the factor); `"EXPENSIVE"` → `SELL`. For the risk reversal the
 sign instead picks the leg orientation (`LONG_CALL` vs `LONG_PUT`); for the
 calendar the sign of the PC2 z-score drives which tenor is near vs far.
 
-## Thresholds — when a signal arms (`vol_params.py`)
+## Thresholds: when a signal reads as strong
 
-`SignalConfig` gates a raw z-score into a UX badge before it can become a ticket:
+A raw z-score is turned into a badge by `THRESHOLDS` in
+[`src/core/vol/pca_engine.py`](../../src/core/vol/pca_engine.py):
 
-| Field | Default | Meaning |
-|---|---|---|
-| `z_threshold_arm` | 1.5 | below this → WAIT, no trade |
-| `z_threshold_strong` | 2.0 | conviction band |
-| `z_threshold_extreme` | 3.0 | max conviction |
-| `pca_rolling_months` | 3 | window for the z-score distribution |
-| `variance_explained_min` | 0.85 | min variance the 3 PCs must explain |
+| Band | Absolute z-score from |
+|---|---|
+| weak | 1.0 |
+| moderate | 1.5 |
+| strong | 2.0 |
+| extreme | 3.0 |
 
-The thresholds are validated strictly monotonic (`arm < strong < extreme`).
+The structure each PC maps to is fixed in `signal_to_structure()` (level to
+an ATM straddle, term slope to a calendar, smile to a 25-delta butterfly,
+skew to a 25-delta risk reversal), with the 3M tenor by default.
 
-`TradeStructuresConfig` binds each PC origin to its structure kind
-(`pc1_structure = "straddle_atm"`, `pc2_structure = "calendar_spread"`,
-`pc3_skew_structure = "risk_reversal_25d"`, `pc3_convex_structure = "butterfly_25d"`)
-and the `default_tenor_days` (90 = 3M) the map fills in.
+These are constants. Until 2026-12-03 the Settings screen showed a
+`SignalConfig` and a `TradeStructuresConfig` with the same numbers, which no
+code read: changing them changed nothing. They were removed
+(`src/core/config/vol_params.py` says what a setting must do to exist).
 
 ## Regime gate and sizing
 
-The GMM regime (`RegimeConfig`) modulates the raw signal before it sizes a trade
-(see [vol-modeling/regime.md](../vol-modeling/regime.md)):
+The GMM regime modulates the raw signal before it sizes a trade
+(see [vol-modeling/regime.md](../vol-modeling/regime.md)); its multipliers
+and the event horizon are constants of the regime engine, not settings.
 
-- `stressed_sizing_multiplier` (0.7) shrinks size in a stressed regime;
-- `event_dampener_horizon_days` / `event_dampener_multiplier` damp signals in the
-  run-up to a scheduled macro event.
-
-`SizingConfig` describes the intended formula
-`base_size × conviction × book_penalty × event`, capped at
-`max_loss_pct_capital` (2% of capital), but no code reads it. The preview
+The preview
 sizes with `compute_sizing` in `core/trade_preview.py`
 (`base × z_factor × book_penalty × event_dampener × regime_mult`), and in the
 manual mode it always runs today the trader's `qty` overrides the result.

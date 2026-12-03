@@ -129,7 +129,7 @@ async def lifespan(app: FastAPI):
 
 
 def _build_events_scheduler():
-    """Wire the events pipeline (cf. docs/.../events_pipeline_spec.md §5).
+    """Wire the events pipeline (cf. docs/vol-modeling/regime.md).
 
     FRED only is implemented today (covers ~60% of high-impact events).
     The other sources live under ``api/orchestration/events/sources/``.

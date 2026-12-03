@@ -214,3 +214,14 @@ groups:
         annotations:
           summary: "{{ $labels.name }} above 90 % of its memory cap"
           description: "An OOM kill follows. Raise the cap in docker-compose.yml or find the leak."
+
+      # The caps add up to more than the host holds (docs/ops/deployment.md,
+      # "Memory budget"): a cap bounds one container, this rule watches the sum.
+      - alert: HostMemoryHigh
+        expr: |
+          sum(container_memory_working_set_bytes{name=~"fxvol-.+"}) / max(machine_memory_bytes) > 0.85
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "the containers hold more than 85 % of the host's memory"
+          description: "The host is close to swapping hard. Hardware tab: which container grew. Stop the obs profile first (it is the part the desk does not need), then look for the leak."

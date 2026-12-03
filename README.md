@@ -69,8 +69,8 @@ behind an auth boundary. Every push to `main` redeploys it automatically (see
 - Delta hedge sent with the trade as one package, on the trader's choice; greek limits the trader types in; VaR
 
 ### Admin & observability
-- Versioned vol config in Postgres (append-only), edited in the web desk and
-  hot-reloaded into the engines via Redis pub/sub
+- Versioned engine config in Postgres (append-only): the capacity dial, edited
+  in the web desk and hot-reloaded into the engines via Redis pub/sub
 - Secrets in AWS SSM Parameter Store (KMS-encrypted) — never on disk, never echoed
 - Structured JSON logs (structlog), Prometheus metrics, OpenTelemetry traces, and an
   opt-in Grafana / Loki / Tempo observability stack
@@ -298,7 +298,7 @@ fx-volatility-trading-system/
 │   ├── api/                       → api container: main, 17 routers, ws, middleware, schemas, orchestration/events
 │   ├── engines/                   6 long-running services (market_data, vol, risk, db_writer, analytics, execution)
 │   ├── core/                      pure algos — vol (svi/ssvi/garch/har_rv/pca/gmm/…), pricing/bs, risk/greeks
-│   ├── persistence/               DB adapter — models (34 ORM classes), db, writer, migrations/ (80 revisions)
+│   ├── persistence/               DB adapter — models (34 ORM classes), db, writer, migrations/ (81 revisions)
 │   ├── bus/                       Redis adapter — client, publisher, channels, keys
 │   └── shared/                    config, logging, ib_connection, observability
 ├── frontend/                      React + TS + Vite — 7 voldesk views + a dev console (/dev)

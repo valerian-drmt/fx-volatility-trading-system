@@ -45,7 +45,7 @@ logger = logging.getLogger(__name__)
 # Anchor-discovery targets — the listed expiries we try to qualify, spanning the
 # CME monthly-serial range (≈1M..6M). Display pillars come from interpolating
 # these (core.vol.tenors). The far quarterlies (9M/1Y) aren't listed on EUU, so
-# we don't chase them. See docs/surface_tenor_pillars.md.
+# we don't chase them. See docs/vol-modeling/volatility-surface.md.
 DEFAULT_TARGET_DTES: tuple[int, ...] = (30, 60, 90, 120, 150, 180)
 DEFAULT_STRIKES_PER_SIDE: int = 18  # ATM ± 18 strikes per tenor
 # Tenor concurrency + subscribe pacing shape IB Gateway's CPU load. The vol

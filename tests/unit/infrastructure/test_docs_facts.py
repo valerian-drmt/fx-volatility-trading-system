@@ -78,3 +78,24 @@ def test_onboarding_works_without_aws_and_limits_are_stated() -> None:
     section = readme.split("## Known limitations", 1)[1].split("\n## ", 1)[0]
     assert all(f"| L{i} |" in section for i in range(1, 9))
     assert "real-time web" not in readme.lower()
+
+
+def test_source_comments_cite_documents_that_exist() -> None:
+    """Thirty comments pointed at specs deleted long ago (audit 11, D-11 and
+    D-14). Migrations are left as written: they are history."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3]
+    cited = re.compile(r"docs/[A-Za-z0-9_./-]+\.md")
+    # Exact case: Windows finds `CONVENTIONS.md` for `conventions.md`, Linux does not.
+    present = {p.relative_to(root).as_posix() for p in (root / "docs").rglob("*.md")}
+    missing: set[str] = set()
+    for base, suffixes in ((root / "src", {".py"}), (root / "frontend" / "src", {".ts", ".tsx"})):
+        for path in base.rglob("*"):
+            if path.suffix not in suffixes or "migrations" in path.parts or path.name == "schema.d.ts":
+                continue
+            for ref in cited.findall(path.read_text(encoding="utf-8", errors="replace")):
+                if ref not in present:
+                    missing.add(f"{path.relative_to(root)}: {ref}")
+    assert sorted(missing) == []

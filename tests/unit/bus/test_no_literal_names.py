@@ -127,10 +127,13 @@ async def test_mark_hashes_are_pruned_to_the_open_set() -> None:
     key = keys.CONTRACT_MARKS.format(symbol="EUR")
     r.hashes[key] = {"51": "1.10", "52": "0.0123"}
     await _replace_hash(r, key, {"52": "0.0131", "53": "0.0040"})
-    assert r.hashes[key] == {"52": "0.0131", "53": "0.0040"}, "closed position 51 left the hash"
+    # The hash also carries the time it was written (bus.marks, DI-15).
+    marks = {k: v for k, v in r.hashes[key].items() if k != keys.MARKS_AS_OF_FIELD}
+    assert marks == {"52": "0.0131", "53": "0.0040"}, "closed position 51 left the hash"
+    assert keys.MARKS_AS_OF_FIELD in r.hashes[key]
     assert r.ttl[key] == keys.TTL_MARKS
     await _replace_hash(r, key, {})
-    assert r.hashes[key] == {}
+    assert set(r.hashes[key]) == {keys.MARKS_AS_OF_FIELD}
 
 
 def test_db_events_channel_name_lives_in_bus_channels() -> None:

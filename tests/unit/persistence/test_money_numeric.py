@@ -23,6 +23,11 @@ MONEY_COLUMNS = {
                         "exit_premium_usd", "exit_total_cost_usd", "gross_pnl_usd", "net_pnl_usd"},
     "spot_order": {"limit_price", "avg_fill_price", "commission_usd"},
     "hedge_order": {"fill_price", "commission_usd", "spread_paid_usd", "total_cost_usd"},
+    # Migration 076 (audit 05, DI-11): the last money still stored as floats.
+    "booked_position_metric_history": {"spot", "iv_avg_legs_pct", "current_pnl_gross_usd", "current_pnl_net_usd",
+                                       "vega_pnl_usd", "gamma_pnl_usd", "theta_pnl_usd", "other_pnl_usd"},
+    "runtime_ib_session": {"available_funds_usd", "buying_power_usd", "margin_used_usd"},
+    "book_state_snapshot_history": {"notional_engaged_usd", "capital_total_usd", "margin_used_usd"},
 }
 
 
@@ -62,15 +67,17 @@ async def test_round_trip_on_sqlite(sqlite_sessionmaker) -> None:  # type: ignor
     assert isinstance(row.commission_usd, float) and row.commission_usd == 2.37
 
 
-def test_migration_061_covers_the_same_columns() -> None:
+def test_migrations_061_and_076_cover_the_same_columns() -> None:
     import importlib.util
     from pathlib import Path
 
-    path = Path("src/persistence/migrations/versions/061_money_numeric.py")
-    spec = importlib.util.spec_from_file_location("m061", path)
-    mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
-    spec.loader.exec_module(mod)  # type: ignore[union-attr]
-    migrated = {(t, c) for t, c, _ in mod.COLUMNS}
+    migrated: set[tuple[str, str]] = set()
+    for name in ("061_money_numeric", "076_event_hash_money_numeric"):
+        path = Path(f"src/persistence/migrations/versions/{name}.py")
+        spec = importlib.util.spec_from_file_location(f"m{name[:3]}", path)
+        mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(mod)  # type: ignore[union-attr]
+        migrated |= {(t, c) for t, c, _ in mod.COLUMNS}
     declared = {(t, c) for t, cols in MONEY_COLUMNS.items() for c in cols}
     assert migrated == declared
 

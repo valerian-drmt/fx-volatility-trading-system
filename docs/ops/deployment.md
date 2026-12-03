@@ -125,6 +125,30 @@ a daily certbot renewal cron, and a nightly `pg_dump` to `s3://fxvol-backups/`
 freshness stamp feeds `/health/extended` and `fxvol_postgres_backup_age_seconds`,
 see `infrastructure/ec2/RESTORE.md` §5).
 
+## Memory budget
+
+The host is a t3.medium: 3.8 GB of memory and a 2 GB swap file. Every service
+has a `mem_limit`; a limit is a ceiling for one container, not a reservation.
+
+| Set | Sum of limits | Against |
+|---|---|---|
+| must run (core 1472 + engines 2688 + IB gateway 1500) | 5660 MB | 5848 MB of memory plus swap: it fits |
+| observability (`obs` profile) | 1664 MB | on top: the total is 7324 MB, 1476 MB more than memory plus swap |
+
+The over-commit is accepted, not hidden. Measured on 2026-12-03 over 24 hours
+the containers held 2.4 GB at the time of reading, and the sum of each
+container's own peak was 4.6 GB (peaks that do not happen together: the vol
+and analytics engines peak on their cycles, the gateway at its nightly
+restart). Lowering the limits until they add up to 3.8 GB would put several
+below their observed peak and get them killed in normal operation.
+
+What guards it: `MemoryNearLimit` (one container near its cap),
+`HostMemoryHigh` (the sum above 85 % of the host), and a test
+(`tests/unit/infrastructure/test_hardening.py`) that fails when a service has
+no limit, when the must-run set stops fitting in memory plus swap, or when
+the total grows past the figure above without this section being updated.
+If the host runs short, the `obs` profile is the part to stop first.
+
 ## Migration compatibility rule
 
 A migration ships in the same PR as the code that needs it and is applied

@@ -1644,7 +1644,7 @@ export interface paths {
          *     ``trade_fill`` event log (average-cost — see ``core.ledger``).
          *
          *     Audit-grade and **reproducible from events**, independent of the mutable IB
-         *     mirror (§2.4 of docs/BACKEND_ARCHITECTURE.md). Its net qty per contract is
+         *     mirror (docs/architecture/backend.md). Its net qty per contract is
          *     what ``/reconciliation`` calls ``expected`` — this endpoint adds the money.
          *     Fills are folded in **execution order** (by fill timestamp).
          */
@@ -1742,7 +1742,7 @@ export interface paths {
          *     The book (``trade_order`` filled qty, entries + closes netting out) is the
          *     system of record for what we *should* hold ; the IB mirror (``open_position``)
          *     is what the broker says we *do* hold. This surfaces the **breaks** between
-         *     them (§2.6 of docs/BACKEND_ARCHITECTURE.md) instead of silently trusting
+         *     them (docs/architecture/backend.md) instead of silently trusting
          *     either side. Read-only diagnostic.
          *
          *     Reconciliation is done **per contract** (IB ``localSymbol``) because IB nets
@@ -2790,55 +2790,6 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * CalibrationConfig
-         * @description Walk-forward + backtest calibration hyperparameters.
-         */
-        CalibrationConfig: {
-            /**
-             * Ewma Lambda Fair Smile
-             * @default 0.94
-             */
-            ewma_lambda_fair_smile: number;
-            /**
-             * Har Components
-             * @default [
-             *       1,
-             *       5,
-             *       22
-             *     ]
-             */
-            har_components: [
-                number,
-                number,
-                number
-            ];
-            /**
-             * Vrp Mae Improvement Threshold
-             * @default 0.2
-             */
-            vrp_mae_improvement_threshold: number;
-            /**
-             * Vrp Train Split
-             * @default 0.7
-             */
-            vrp_train_split: number;
-            /**
-             * W1 Clip Max
-             * @default 1
-             */
-            w1_clip_max: number;
-            /**
-             * W1 Clip Min
-             * @default 0
-             */
-            w1_clip_min: number;
-            /**
-             * W1 Walk Forward Months
-             * @default 12
-             */
-            w1_walk_forward_months: number;
-        };
-        /**
          * CapacityConfig
          * @description The capacity dial: cadence, window, thread cap and chain-scan width of
          *     the cold path, hot-reloaded over ``config:changed`` (#371 / #372).
@@ -3007,28 +2958,6 @@ export interface components {
             task?: string | null;
         } & {
             [key: string]: unknown;
-        };
-        /**
-         * DeltaHedgeConfig
-         * @description Delta hedging behavior : static / threshold / scheduled.
-         */
-        DeltaHedgeConfig: {
-            /**
-             * Mode
-             * @default threshold
-             * @enum {string}
-             */
-            mode: "static" | "threshold" | "scheduled";
-            /**
-             * Scheduled Interval Minutes
-             * @default 60
-             */
-            scheduled_interval_minutes: number;
-            /**
-             * Threshold Delta
-             * @default 0.05
-             */
-            threshold_delta: number;
         };
         /** DeltaHedgeSetting */
         DeltaHedgeSetting: {
@@ -3374,32 +3303,6 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /**
-         * ExitRulesConfig
-         * @description Thresholds that trigger systematic exits on open structures.
-         */
-        ExitRulesConfig: {
-            /**
-             * Stop Loss Vega Multiplier
-             * @default 3
-             */
-            stop_loss_vega_multiplier: number;
-            /**
-             * Time Remaining Min Ratio
-             * @default 0.3
-             */
-            time_remaining_min_ratio: number;
-            /**
-             * Time To Expiry Force Exit Days
-             * @default 7
-             */
-            time_to_expiry_force_exit_days: number;
-            /**
-             * Z Flip Exit Threshold
-             * @default 0.5
-             */
-            z_flip_exit_threshold: number;
-        };
         /** FitWindow */
         FitWindow: {
             /** End */
@@ -3708,7 +3611,7 @@ export interface components {
         };
         /**
          * LegSpec
-         * @description One free-composed leg (docs/strategy.md §4 — products/delta/tenor/side
+         * @description One free-composed leg (docs/strategy/structures.md — products/delta/tenor/side
          *     chosen freely, nothing imposed). Used by the ``legs`` preview path.
          */
         LegSpec: {
@@ -5521,45 +5424,6 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /**
-         * RegimeConfig
-         * @description Features + thresholds for the GMM-based regime detector.
-         */
-        RegimeConfig: {
-            /**
-             * Event Dampener Horizon Days
-             * @default 5
-             */
-            event_dampener_horizon_days: number;
-            /**
-             * Gmm Components
-             * @default 3
-             */
-            gmm_components: number;
-            /**
-             * Regime Labels
-             * @default [
-             *       "calm",
-             *       "stressed",
-             *       "pre_event"
-             *     ]
-             */
-            regime_labels: [
-                "calm" | "stressed" | "pre_event",
-                "calm" | "stressed" | "pre_event",
-                "calm" | "stressed" | "pre_event"
-            ];
-            /**
-             * Stressed Sizing Multiplier
-             * @default 0.7
-             */
-            stressed_sizing_multiplier: number;
-            /**
-             * Vol Of Vol Window Days
-             * @default 20
-             */
-            vol_of_vol_window_days: number;
-        };
         /** RegimeFeatures */
         RegimeFeatures: {
             /** Features */
@@ -5807,37 +5671,6 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * SignalConfig
-         * @description z-score thresholds for the PCA signal panel.
-         */
-        SignalConfig: {
-            /**
-             * Pca Rolling Months
-             * @default 3
-             */
-            pca_rolling_months: number;
-            /**
-             * Variance Explained Min
-             * @default 0.85
-             */
-            variance_explained_min: number;
-            /**
-             * Z Threshold Arm
-             * @default 1.5
-             */
-            z_threshold_arm: number;
-            /**
-             * Z Threshold Extreme
-             * @default 3
-             */
-            z_threshold_extreme: number;
-            /**
-             * Z Threshold Strong
-             * @default 2
-             */
-            z_threshold_strong: number;
-        };
-        /**
          * SignalTrackingPoint
          * @description The arming signal's evolution since entry.
          */
@@ -5989,37 +5822,6 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * SizingConfig
-         * @description OpenPosition sizing formula : base × conviction × book_penalty × event.
-         */
-        SizingConfig: {
-            /**
-             * Alpha Book
-             * @default 0.2
-             */
-            alpha_book: number;
-            /**
-             * Base Size
-             * @default 10
-             */
-            base_size: number;
-            /**
-             * Book Rejection Threshold
-             * @default 0.8
-             */
-            book_rejection_threshold: number;
-            /**
-             * Event Dampener Multiplier
-             * @default 0.5
-             */
-            event_dampener_multiplier: number;
-            /**
-             * Max Loss Pct Capital
-             * @default 0.02
-             */
-            max_loss_pct_capital: number;
-        };
-        /**
          * SmilePoint
          * @description One point of the smile : strike + implied vol in percent.
          */
@@ -6112,31 +5914,6 @@ export interface components {
             trace_id?: unknown;
         } & {
             [key: string]: unknown;
-        };
-        /**
-         * SurfaceConfig
-         * @description Tenor grid, fit diagnostics, no-arb tolerances.
-         */
-        SurfaceConfig: {
-            /**
-             * Butterfly Check Grid
-             * @default 100
-             */
-            butterfly_check_grid: number;
-            /** Delta Pillars */
-            delta_pillars?: number[];
-            /**
-             * Ssvi Vs Svi Tolerance
-             * @default 0.2
-             */
-            ssvi_vs_svi_tolerance: number;
-            /**
-             * Svi Rmse Max Warn
-             * @default 0.003
-             */
-            svi_rmse_max_warn: number;
-            /** Tenors Days */
-            tenors_days?: number[];
         };
         /**
          * SurfaceResponse
@@ -6482,41 +6259,6 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /**
-         * TradeStructuresConfig
-         * @description Which structure is generated for each signal origin.
-         */
-        TradeStructuresConfig: {
-            /**
-             * Default Tenor Days
-             * @default 90
-             */
-            default_tenor_days: number;
-            /**
-             * Pc1 Structure
-             * @default straddle_atm
-             * @enum {string}
-             */
-            pc1_structure: "straddle_atm" | "calendar_spread" | "risk_reversal_25d" | "butterfly_25d";
-            /**
-             * Pc2 Structure
-             * @default calendar_spread
-             * @enum {string}
-             */
-            pc2_structure: "straddle_atm" | "calendar_spread" | "risk_reversal_25d" | "butterfly_25d";
-            /**
-             * Pc3 Convex Structure
-             * @default butterfly_25d
-             * @enum {string}
-             */
-            pc3_convex_structure: "straddle_atm" | "calendar_spread" | "risk_reversal_25d" | "butterfly_25d";
-            /**
-             * Pc3 Skew Structure
-             * @default risk_reversal_25d
-             * @enum {string}
-             */
-            pc3_skew_structure: "straddle_atm" | "calendar_spread" | "risk_reversal_25d" | "butterfly_25d";
-        };
         /** TradeStructuresRow */
         TradeStructuresRow: {
             /** Display Name */
@@ -6657,27 +6399,17 @@ export interface components {
         };
         /**
          * VolTradingConfig
-         * @description Root config persisted as JSONB in the ``vol_config`` table.
+         * @description Root config persisted as JSON in ``config_vol_engine``, one row per version.
          *
-         *     Adding a new tunable parameter is a 2-step operation :
-         *       1. add the field to the relevant section below (or create a new
-         *          section if no existing one fits).
-         *       2. reference ``get_current_config().section.field`` from the
-         *          consuming service code.
+         *     Adding a tunable parameter is two steps, in this order:
+         *       1. make an engine read it (``apply_config`` in the engine);
+         *       2. add the field to its section here.
          *
-         *     The admin UI picks up the new field automatically because RJSF
-         *     generates the form from this schema's JSON Schema export.
+         *     The Settings screen lists the sections of the current version, so a new
+         *     field appears there by itself.
          */
         VolTradingConfig: {
-            calibration?: components["schemas"]["CalibrationConfig"];
             capacity?: components["schemas"]["CapacityConfig"];
-            delta_hedge?: components["schemas"]["DeltaHedgeConfig"];
-            exit_rules?: components["schemas"]["ExitRulesConfig"];
-            regime?: components["schemas"]["RegimeConfig"];
-            signal?: components["schemas"]["SignalConfig"];
-            sizing?: components["schemas"]["SizingConfig"];
-            structures?: components["schemas"]["TradeStructuresConfig"];
-            surface?: components["schemas"]["SurfaceConfig"];
         };
     };
     responses: never;
@@ -10037,6 +9769,15 @@ export interface operations {
             };
             /** @description No valid trader cookie: sign in through `POST /api/v1/auth/login`. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state (already submitted, in flight, duplicate). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
