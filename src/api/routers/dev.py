@@ -1,10 +1,11 @@
 """Dev console endpoints — read-only inspection of Redis, engines, IB,
 DB schema, alembic migrations, Loki logs.
 
-Auth boundary: the whole router requires a valid write-auth cookie
-(``Depends(require_write)`` at router level), so the console is usable in
-prod by the logged-in operator only. nginx additionally 404s the prefix
-publicly as defense-in-depth (``infrastructure/nginx/nginx.conf``).
+Auth boundary: per route, not per router. The showcase reads (stack,
+engines, cycle progress, schema, migrations, hardware) are public; the debug
+tools (database explorer, logs, Redis viewer) carry
+``Depends(require_write)``. The list is below, and a test fails when a route
+is in neither group (``tests/unit/api/routers/test_dev_router_gated.py``).
 """
 from __future__ import annotations
 
