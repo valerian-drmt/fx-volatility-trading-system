@@ -143,3 +143,32 @@ def test_the_log_shipper_selects_containers_by_a_name_every_service_carries() ->
         if not str(svc.get("container_name", "")).startswith("fxvol-")
     )
     assert unnamed == []
+
+
+# docs/ops/deployment.md, "Memory budget" (audit 08, OPS-06).
+HOST_MEMORY_MB = 3800
+HOST_SWAP_MB = 2048
+MEM_LIMIT_TOTAL_MB = 7324
+
+
+def _limit_mb(value: object) -> int:
+    m = re.fullmatch(r"(\d+)([mg])", str(value).lower())
+    assert m, value
+    return int(m.group(1)) * (1024 if m.group(2) == "g" else 1)
+
+
+def test_memory_limits_are_complete_and_their_sum_is_the_documented_one() -> None:
+    """A limit bounds one container; nothing bounded their sum, and nothing
+    noticed when a new service raised it."""
+    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+    services = compose["services"]
+    assert sorted(n for n, s in services.items() if "mem_limit" not in s) == []
+    must_run = sum(
+        _limit_mb(s["mem_limit"]) for s in services.values()
+        if not set(s.get("profiles", [])) & {"obs", "metrics"}
+    )
+    total = sum(_limit_mb(s["mem_limit"]) for s in services.values())
+    assert must_run <= HOST_MEMORY_MB + HOST_SWAP_MB, "the stack the desk needs no longer fits in memory plus swap"
+    assert total == MEM_LIMIT_TOTAL_MB, "update docs/ops/deployment.md (Memory budget) with the new total"
+    doc = (ROOT / "docs" / "ops" / "deployment.md").read_text(encoding="utf-8")
+    assert f"{MEM_LIMIT_TOTAL_MB} MB" in doc and f"{must_run} MB" in doc
