@@ -22,7 +22,7 @@ import type { AccountState, Cash, Greeks, Position } from "../data";
 import { useDeskData, useTicks } from "../data/deskData";
 import { WRITE_ENABLED } from "../data/writeEnabled";
 import { useAuthStore } from "../../store/authStore";
-import { cancelIbOrder, cancelTrade, closeContract, closeTrade, fetchRefusals, fetchSpotOrders, fetchStructuredPositions, fetchSubmitted, postSpotOrder, type Refusal, type StructuredPositions, type SubmittedLeg, type SubmittedTrade } from "../../api/endpoints";
+import { cancelIbOrder, cancelTrade, closeContract, closeTrade, setTradeLegsApart, fetchRefusals, fetchSpotOrders, fetchStructuredPositions, fetchSubmitted, postSpotOrder, type Refusal, type StructuredPositions, type SubmittedLeg, type SubmittedTrade } from "../../api/endpoints";
 import { adaptSpotOrders, spotLimitPrice } from "../data/live/spot";
 import { patchSpotOrderRows } from "../data/live/patch";
 import { useFetch } from "../../hooks/useFetch";
@@ -951,6 +951,17 @@ export function TradeView({ tweaks }: { tweaks: TradeTweaks }): JSX.Element {
       reloadTrade();          // open_position mirror (leg rows)
     }
   };
+  // Split a trade into its legs on the position panels, or group it again.
+  // Display only (a flag on the trade): nothing is sent to IB.
+  const onLegsApart = async (tradeId: string, apart: boolean): Promise<void> => {
+    try {
+      await setTradeLegsApart(Number(tradeId), apart);
+      structured.reload();
+      reloadTrade();
+    } catch (e) {
+      addOrder({ action: "close", label: `${apart ? "split" : "group"} #${tradeId}`, side: "—", qty: 0, state: "rejected", note: closeErr(e) });
+    }
+  };
   // Cancel a stuck order/structure at IB + terminalise it, then refresh the
   // blotter + positions. Failures surface as a session reject row.
   const onCancelOrder = async (structureId: number, orderId?: number): Promise<void> => {
@@ -1141,6 +1152,7 @@ export function TradeView({ tweaks }: { tweaks: TradeTweaks }): JSX.Element {
           onClose={(p) => setCloseReq({ kind: "contract", pos: p })}
           onCloseTrade={(legs) => setCloseReq({ kind: "trade", legs })}
           onCancelClose={(ids) => { for (const id of ids) void onCancelOrder(id); }}
+          {...(canWrite ? { onLegsApart: (id: string, apart: boolean) => void onLegsApart(id, apart) } : {})}
           structureContext={structureCtx}
           closing={closing}
           dense={tweaks.density === "compact"}
@@ -1168,7 +1180,7 @@ export function TradeView({ tweaks }: { tweaks: TradeTweaks }): JSX.Element {
                       <td className="mono dim">{o.ts}</td>
                       <td className="mono dim">{o.tradeNo != null ? "#" + o.tradeNo : (o.tradeTag ?? "—")}</td>
                       <td className="mono dim">{o.contract ?? "—"}</td>
-                      <td>
+                      <td className="ord-product" title={o.note ? `${o.label} · ${o.note}` : o.label}>
                         {o.label}
                         {o.note && <span className="dim small"> · {o.note}</span>}
                       </td>

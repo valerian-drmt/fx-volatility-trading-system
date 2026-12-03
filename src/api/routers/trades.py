@@ -187,6 +187,26 @@ async def close_trade(
     }
 
 
+class LegsApartRequest(BaseModel):
+    apart: bool
+
+
+@router.post("/{trade_id}/legs-apart", response_model=rm.TradeLegsApart, response_model_exclude_unset=True, dependencies=[Depends(require_write)])
+async def set_legs_apart(trade_id: int, body: LegsApartRequest, db: DbDep) -> dict[str, Any]:
+    """Show a trade as its legs, one line each, or as one header again.
+
+    Display only: nothing is sent to IB, and the trade, its orders, its fills
+    and its P&L are unchanged. The three position panels read the choice from
+    each line's identity (``legs_apart``).
+    """
+    struct = await db.get(TradeStructure, trade_id)
+    if struct is None:
+        raise HTTPException(404, f"trade #{trade_id} not found")
+    struct.legs_apart = body.apart
+    await db.commit()
+    return {"trade_id": trade_id, "legs_apart": body.apart}
+
+
 @router.post("/{trade_id}/cancel", response_model=rm.TradeCancelResult, response_model_exclude_unset=True, dependencies=[Depends(require_write)])
 async def cancel_trade(
     trade_id: int, db: DbDep,

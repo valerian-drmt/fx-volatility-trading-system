@@ -403,6 +403,11 @@ export const cancelTrade = (structureId: number, orderId?: number) =>
     orderId != null ? { query: { order_id: orderId }, ...once() } : once(),
   );
 
+/** Show a trade as its legs, one line each (`apart`), or as one header
+ * again. Display only: nothing goes to IB. */
+export const setTradeLegsApart = (tradeId: number, apart: boolean) =>
+  apiPost<{ trade_id?: number; legs_apart?: boolean }>(`/api/v1/trades/${tradeId}/legs-apart`, { apart });
+
 /** Orders our own checks refused before the broker (gate, revalidation). */
 export interface Refusal {
   id: number;

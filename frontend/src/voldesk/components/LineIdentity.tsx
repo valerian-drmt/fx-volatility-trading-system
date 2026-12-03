@@ -72,13 +72,15 @@ export function IdentityCells({
   cls?: string;
   extra?: ReactNode;
 }): JSX.Element {
-  const partial = main && ident.legsTotal > 1;
+  // A split trade reads as its legs: "Vanilla Call", not "Straddle · 1/2 legs".
+  const apart = ident.legsApart === true;
+  const partial = main && !apart && ident.legsTotal > 1;
   return (
     <>
       <td className={"l mono dim " + cls}>{main ? (ident.tradeId != null ? "#" + ident.tradeId : "—") : ""}</td>
       <td className={"l mono dim " + cls}>{ident.contractId ?? "—"}</td>
       <td className={"l " + cls}>
-        <span className="sym">{main ? ident.tradeName : "↳ " + ident.legName}</span>
+        <span className="sym">{!main ? "↳ " + ident.legName : apart ? ident.legName : ident.tradeName}</span>
         {partial && (
           <span className="substruct" title="legs of this trade still open / legs it was opened with">
             {ident.legsOpen}/{ident.legsTotal} legs

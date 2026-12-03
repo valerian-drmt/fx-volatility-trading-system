@@ -1286,6 +1286,13 @@ class TradeCancelResult(_Open):
     results: Any = None
 
 
+class TradeLegsApart(_Open):
+    """How the desk shows a trade: one header, or its legs one line each."""
+
+    trade_id: Any = None
+    legs_apart: Any = None
+
+
 class IbOrder(_Open):
     """One IB order as the execution engine reports it."""
 

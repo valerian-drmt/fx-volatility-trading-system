@@ -171,6 +171,9 @@ nav .data-attrib + .build-stamp{margin-top:0}
 .row-close:hover{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 45%,transparent)}
 .row-close:disabled{opacity:.5;cursor:progress;color:var(--text-dim);border-color:var(--border)}
 .row-close:disabled:hover{color:var(--text-dim);border-color:var(--border)}
+/* Split / Group: a display action, not a close, so it does not turn red */
+.row-close.row-group{margin-right:6px}
+.row-close.row-group:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .positions-table .pkg-start td{border-top:1px solid var(--border)}
 /* Grouped trade view : a bold, shaded summary line (the trade) with a colored
    left accent, and dimmer indented leg sub-rows joined by a tree guide. */
@@ -1370,6 +1373,9 @@ nav .data-attrib + .build-stamp{margin-top:0}
 .orders-table th,.orders-table td,
 .positions-table th,.positions-table td{text-align:center !important}
 .orders-table td,.orders-table th{padding:7px 10px;font-size:12.5px}
+/* Product: one line, capped; a long broker reason is cut with an ellipsis and
+   stays readable in full on hover (title). */
+.orders-table td.ord-product{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Type column = a CATEGORY (entry vs closing), so it uses hues outside the
    red/orange/green state palette : slate-blue for opening, violet for closing. */
 .ord-dir{font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:3px}
