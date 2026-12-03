@@ -18,7 +18,7 @@ def _client() -> tuple[TestClient, str, str]:
     app = FastAPI()
 
     @app.post("/write")
-    def write(_: Any = Depends(require_write)) -> dict[str, bool]:  # noqa: B008
+    def write(_: Any = Depends(require_write)) -> dict[str, bool]:
         return {"ok": True}
 
     settings = get_settings()

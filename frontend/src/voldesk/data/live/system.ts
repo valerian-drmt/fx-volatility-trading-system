@@ -29,6 +29,7 @@ const ENGINE_META: Record<string, { label: string; meta: string }> = {
   risk_engine: { label: "risk-engine", meta: "greeks · stress" },
   db_writer: { label: "db-writer", meta: "batch insert · Postgres" },
   execution: { label: "exec-engine", meta: "IB · orders" },
+  analytics_engine: { label: "analytics-engine", meta: "regime · PCA refit" },
 };
 const ENGINE_META_BY_LABEL: Record<string, string> = Object.fromEntries(
   Object.values(ENGINE_META).map((m) => [m.label, m.meta]),
@@ -55,7 +56,7 @@ function engineRows(health: HealthExtendedResp, dev: DevEnginesResp | null): Eng
   if (dev?.engines?.length) {
     const rows: EngineRow[] = dev.engines.map((e) => {
       const stale = e.stale_threshold_s ?? 30;
-      const hb = typeof e.hb_age_s === "number" ? e.hb_age_s : 0;
+      const hb = typeof e.hb_age_s === "number" ? e.hb_age_s : null;
       return {
         name: ENGINE_META[e.name]?.label ?? e.name,
         hb,
@@ -64,7 +65,7 @@ function engineRows(health: HealthExtendedResp, dev: DevEnginesResp | null): Eng
       };
     });
     if (dev.ib_gateway) {
-      rows.push({ name: "IB Gateway", hb: 0, stale: 15, status: mapStatus(dev.ib_gateway.status) });
+      rows.push({ name: "IB Gateway", hb: null, stale: 15, status: mapStatus(dev.ib_gateway.status) });
     }
     return rows;
   }
@@ -72,28 +73,31 @@ function engineRows(health: HealthExtendedResp, dev: DevEnginesResp | null): Eng
   const probed = health.components?.engines ?? {};
   return Object.entries(probed).map(([name, st]) => ({
     name: ENGINE_META[name]?.label ?? name,
-    hb: 0,
+    hb: null,
     stale: 1,
     status: mapStatus(st),
   }));
 }
 
-/** Compose the 5-layer container stack from the live component statuses.
- * Edge/web/observability have no backend signal → "up" when the app is served. */
+/** Compose the container stack from the live component statuses.
+ * nginx and the web container have no probe of their own: they are shown up
+ * because this page and the answer it is built from came through them, and
+ * their line says so. What has no signal at all is not shown (the AWS secrets
+ * store used to sit here with a green dot nothing backed). */
 function stackLayers(health: HealthExtendedResp, dev: DevEnginesResp | null): StackLayer[] {
   const c = health.components ?? {};
   const eng = engineRows(health, dev).map((e) => ({
     name: e.name,
     status: e.status,
-    meta: ENGINE_META_BY_LABEL[e.name] ?? `${e.hb}s / ${e.stale}s`,
+    meta: ENGINE_META_BY_LABEL[e.name] ?? (e.hb == null ? "no heartbeat age" : `${e.hb}s / ${e.stale}s`),
   }));
   return [
-    { layer: "EDGE", items: [{ name: "nginx", status: "up", meta: "reverse proxy · TLS" }] },
+    { layer: "EDGE", items: [{ name: "nginx", status: "up", meta: "reverse proxy · answered this request" }] },
     {
       layer: "APP",
       items: [
         { name: "api (FastAPI)", status: mapStatus(health.status === "DEGRADED" ? "WARN" : "OK"), meta: "REST + WS" },
-        { name: "web (Vite)", status: "up", meta: "React 18 · served" },
+        { name: "web (Vite)", status: "up", meta: "React 18 · served this page" },
       ],
     },
     { layer: "ENGINES", items: eng },
@@ -104,7 +108,6 @@ function stackLayers(health: HealthExtendedResp, dev: DevEnginesResp | null): St
         { name: "redis", status: mapStatus(c.redis), meta: "pub/sub · cache" },
       ],
     },
-    { layer: "OBS", items: [{ name: "AWS SSM/KMS", status: "up", meta: "secrets · encrypted" }] },
   ];
 }
 

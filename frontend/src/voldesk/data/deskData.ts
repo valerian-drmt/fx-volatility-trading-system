@@ -79,7 +79,9 @@ export interface PortfolioData {
 /** Engine heartbeat row (same shape as the mock `engines[]`). */
 export interface EngineRow {
   name: string;
-  hb: number;
+  /** Seconds since the last heartbeat; null when the source gives no age
+   * (it used to read 0, the healthiest value). */
+  hb: number | null;
   stale: number;
   status: "up" | "warn" | "down";
 }
