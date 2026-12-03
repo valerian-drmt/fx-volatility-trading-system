@@ -105,7 +105,7 @@ describe("identity columns shared by the position panels", () => {
     const grouped = adaptPositions(RAW, Date.now());
     const onLegsApart = vi.fn();
     const before = render(<OpenPositionsTable positions={grouped} showNet={false} onLegsApart={onLegsApart} />);
-    fireEvent.click(screen.getByText("Split"));
+    fireEvent.click(screen.getAllByText("Split")[0]!);
     expect(onLegsApart).toHaveBeenCalledWith("79", true);
     before.unmount();
 
@@ -113,7 +113,7 @@ describe("identity columns shared by the position panels", () => {
     const positions = adaptPositions(apart, Date.now());
     const trade = render(<OpenPositionsTable positions={positions} showNet={false} onLegsApart={onLegsApart} />);
     const tradeCols = identityColumns(trade.container);
-    expect(screen.queryByText("Split")).toBeNull();
+    expect(screen.getAllByText("Split")).toHaveLength(1);   // only trade 60, one leg left
     fireEvent.click(screen.getAllByText("Group")[0]!);
     expect(onLegsApart).toHaveBeenLastCalledWith("79", false);
     trade.unmount();
@@ -126,6 +126,31 @@ describe("identity columns shared by the position panels", () => {
       ["#79", "853091586", "Vanilla Call", "EUUG7 C1155", "BUY", "10", "3M"],
       ["#60", "747303265", "Strangle 10Δ1/2 legs", "EUUZ6 C1210", "BUY", "100", "1M"],
     ]);
+  });
+
+  it("splits a trade with one leg left: the row reads as the option it is", () => {
+    // Trade 60: a strangle with one leg left is a plain row, with no header
+    // to carry the button.
+    const onLegsApart = vi.fn();
+    const one = [RAW[0]!];
+    const before = render(<OpenPositionsTable positions={adaptPositions(one, Date.now())} showNet={false} onLegsApart={onLegsApart} />);
+    expect(identityColumns(before.container)[0]![2]).toBe("Strangle 10Δ1/2 legs");
+    fireEvent.click(screen.getByText("Split"));
+    expect(onLegsApart).toHaveBeenCalledWith("60", true);
+    before.unmount();
+
+    const apart = one.map((r) => ({ ...r, identity: { ...r.identity, legs_apart: true } }));
+    const after = render(<OpenPositionsTable positions={adaptPositions(apart, Date.now())} showNet={false} onLegsApart={onLegsApart} />);
+    expect(identityColumns(after.container)[0]).toEqual(["#60", "747303265", "Vanilla Call", "EUUZ6 C1210", "BUY", "100", "1M"]);
+    expect(screen.queryByText("Split")).toBeNull();
+    fireEvent.click(screen.getByText("Group"));
+    expect(onLegsApart).toHaveBeenLastCalledWith("60", false);
+  });
+
+  it("draws no Split button on a single-leg trade", () => {
+    const fut = [RAW[4]!];
+    render(<OpenPositionsTable positions={adaptPositions(fut, Date.now())} showNet={false} onLegsApart={vi.fn()} />);
+    expect(screen.queryByText("Split")).toBeNull();
   });
 
   it("draws no Split button on a read-only desk", () => {
