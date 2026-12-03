@@ -36,6 +36,7 @@ from api.orchestration.position_monitor import build_position_monitor_scheduler
 from api.schemas import route_models as rm
 from api.schemas.reads import DeltaHedgeSetting, ExitRuleConfig, OpenPositionRow
 from bus import keys
+from bus.marks import fresh_marks
 from core.contracts import multiplier_for, parse_local_symbol
 from core.execution.reconciliation import classify_break
 from core.execution.ticks import OPTION_TICK, snap, tick_for
@@ -123,17 +124,8 @@ async def _read_contract_marks(redis: Any) -> dict[int, float]:
         raw = await redis.hgetall(keys.CONTRACT_MARKS.format(symbol="EUR"))
     except Exception:
         return {}
-    if not raw:
-        return {}
-    out: dict[int, float] = {}
-    for k, v in raw.items():
-        key = k.decode() if isinstance(k, bytes) else k
-        val = v.decode() if isinstance(v, bytes) else v
-        try:
-            out[int(key)] = float(val)
-        except (ValueError, TypeError):
-            continue
-    return out
+    # Nothing when the hash is older than a minute (bus.marks, DI-15).
+    return fresh_marks(raw)
 
 
 def _serialize_ib_position(

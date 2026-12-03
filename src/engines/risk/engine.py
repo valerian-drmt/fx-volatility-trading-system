@@ -30,6 +30,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from bus import keys, publisher
+from bus.marks import fresh_marks
 from bus.spot_cache import parse_spot
 from core.contracts import INSTRUMENT_SPOT, is_linear, multiplier_for, parse_local_symbol
 from core.pricing.bs import (
@@ -519,17 +520,9 @@ class RiskEngine:
             raw = await self.redis.hgetall(key)
         except Exception:
             return {}
-        if not raw:
-            return {}
-        out: dict[int, float] = {}
-        for k, v in raw.items():
-            kk = k.decode() if isinstance(k, bytes) else k
-            vv = v.decode() if isinstance(v, bytes) else v
-            try:
-                out[int(kk)] = float(vv)
-            except (ValueError, TypeError):
-                continue
-        return out
+        # Nothing when the hash is older than a minute: the execution engine
+        # is stalled and its marks are not the market's (bus.marks, DI-15).
+        return fresh_marks(raw)
 
     async def _read_spot(self) -> float | None:
         """Read the spot from Redis. Accepts both formats produced by
