@@ -1,5 +1,12 @@
 # Greek limit framework — implementation brief
 
+> **Status (2026-12-03).** This is the brief the caps were built from, kept as
+> the reference for the maths in `src/core/risk/greek_limits.py`. The caps it
+> derives are **computed and shown, not enforced**: since the owner rule of
+> 2026-11-13 ("the app is not the trader") the gate refuses only on limits the
+> trader typed in. Where this brief says "enforce", read "compute". What the
+> gate does today is in [`risk.md`](risk.md).
+
 Target: FX vol options risk dashboard (EUR/USD, delta-hedged book).
 Goal: replace three independent ad-hoc greek caps with one stress-loss budget projected onto each axis, fix two structural bugs, add per-tenor vega and a scenario grid.
 

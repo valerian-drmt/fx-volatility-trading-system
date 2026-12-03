@@ -17,7 +17,7 @@ Two background tasks owned by `engines.execution.main:lifespan` :
    single ``execution_audit_log`` row at severity=critical. **No auto-cancel
    in V1** (spec §7.4) — operator decides.
 
-Spec : ``docs/vol_trading_pca/specs/STEP4_EXECUTION.md`` §7.4 + DoD §12.
+Spec : ``docs/execution/order-lifecycle.md``
 """
 from __future__ import annotations
 

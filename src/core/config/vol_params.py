@@ -8,8 +8,8 @@ reach the DB or the services.
 
 Design rules :
  - ONE Pydantic model per cockpit panel / refactor phase.
- - Defaults match the values from ``docs/VOL_TRADING_USER_GUIDE.md`` and
-   ``docs/VOL_MODEL_REFACTOR_PLAN.md`` at the time of writing. The defaults
+ - Defaults match the values from ``docs/strategy/signals-to-trades.md`` and
+   ``docs/vol-modeling/volatility-surface.md`` at the time of writing. The defaults
    are also used as a resilience fallback when the DB is unreachable.
  - Tenor grids expressed in days (30, 60, 90, ...) rather than month
    strings (``1M``, ``2M``, ...) so the engine can do arithmetic directly.

@@ -233,7 +233,7 @@ export const putDomainSettings = (domain: string, updates: Record<string, number
 
 // ── Trade write (Phase 2 / 6w) — submit + close ──────────────────────────────
 // Paper-first: `execution_mode:"live"` routes to the IB *paper* account (the
-// system stays READ_ONLY_API until an explicit go-live, see docs/strategy.md §5).
+// system stays READ_ONLY_API until an explicit go-live, see README, Known limitations).
 // Gated by auth in prod (require_write); free locally behind VITE_WRITE_ENABLED.
 
 /** One free-composed leg sent to POST /trade/preview (mirrors backend LegSpec). */

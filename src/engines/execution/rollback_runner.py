@@ -1,7 +1,7 @@
 """Execute a `RollbackPlan` (pure decision from core.execution.rollback) by
 issuing the IB cancel + opposite-side unwind orders, then audit-logging.
 
-Spec : ``docs/vol_trading_pca/specs/STEP4_EXECUTION.md`` §7.3.
+Spec : ``docs/execution/order-lifecycle.md``
 
 Caller patterns :
     plan = decide_rollback(order_states)

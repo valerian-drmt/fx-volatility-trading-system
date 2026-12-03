@@ -19,7 +19,7 @@ into :
    status ok/error, observes cycle_duration, sets last_cycle_ts on exit.
    Catches exceptions to flip status='error' then re-raises.
 
-Spec : ``docs/LGTM_IMPLEMENTATION_SPEC.md`` § Phase 0.
+Spec : ``docs/observability/conventions.md``.
 """
 from __future__ import annotations
 
@@ -339,7 +339,7 @@ def start_metrics_server(port: int, engine: str | None = None) -> None:
     label combinations for it so Grafana's error rate panel renders a
     flat 0 instead of "No data" before the first error happens.
 
-    Spec : ``docs/LGTM_IMPLEMENTATION_SPEC.md`` § Phase 0 step 3.
+    Spec : ``docs/observability/conventions.md``.
     """
     start_http_server(port)
     if engine:

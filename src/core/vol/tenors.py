@@ -9,7 +9,7 @@ quarterly Mar/Jun/Sep/Dec further out). So a display pillar is either:
   listed expiries (total-variance-linear in calendar time), or
 * ``missing`` — the pillar is beyond the furthest listed expiry (no honest value).
 
-See ``docs/surface_tenor_pillars.md``. Pure module — no I/O, fully unit-tested.
+See ``docs/vol-modeling/volatility-surface.md``. Pure module — no I/O, fully unit-tested.
 """
 from __future__ import annotations
 
