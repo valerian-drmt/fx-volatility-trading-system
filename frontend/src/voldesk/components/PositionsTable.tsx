@@ -84,6 +84,10 @@ function legRow(
 ): JSX.Element {
   const { showGreeks, extended, onClose, main, closing, onCancelClose, onLegsApart } = opts;
   const splitTrade = p.ident?.legsApart ? p.ident.tradeId : null;
+  // A multi-leg trade with ONE line left has no header to carry the Split
+  // button: the plain row "Straddle · 1/2 legs" carries it, and then reads
+  // "Vanilla Put" (trades 100 and 60, 2026-12-03).
+  const lastLegOf = main && !p.ident?.legsApart && (p.ident?.legsTotal ?? 1) > 1 ? p.ident?.tradeId ?? null : null;
   const inFlight = p.ident?.closing;
   // Locked while this leg (or its whole trade) has a close in flight.
   const isClosing = closing.has(p.id) || (p.tradeId != null && closing.has("t:" + p.tradeId));
@@ -123,6 +127,15 @@ function legRow(
             onClick={() => onLegsApart(splitTrade, false)}
           >
             Group
+          </button>
+        )}
+        {onLegsApart && lastLegOf != null && (
+          <button
+            className="row-close row-group"
+            title="show this line as the option it is, not as the trade it was part of"
+            onClick={() => onLegsApart(lastLegOf, true)}
+          >
+            Split
           </button>
         )}
         {inFlight ? (
