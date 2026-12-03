@@ -9,6 +9,7 @@ read that fails leaves its input None, which the gate treats as a failure.
 """
 from __future__ import annotations
 
+import json
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -104,19 +105,26 @@ def _required_account_type() -> str:
 
 
 async def _risk_heartbeat_age_s(redis: aioredis.Redis | None) -> float | None:
+    """Age of the risk engine's NUMBERS: the timestamp inside
+    ``latest_greeks:portfolio``, written at the end of a cycle that priced the
+    book. It used to be the engine's heartbeat, which is stamped before the
+    cycle: an engine that skipped every cycle for lack of a spot read as
+    fresh (audit 03, R3-17). None = no numbers."""
     if redis is None:
         return None
     try:
-        raw = await redis.get(keys.HEARTBEAT.format(engine_name=keys.ENGINE_RISK))
+        raw = await redis.get(keys.LATEST_GREEKS_PORTFOLIO)
     except Exception:
         return None
     if not raw:
         return None
-    text = raw.decode() if isinstance(raw, bytes) else str(raw)
     try:
-        ts = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
+        text = json.loads(raw.decode() if isinstance(raw, bytes) else str(raw))["timestamp"]
+        ts = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except (ValueError, KeyError, TypeError):
         return None
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=UTC)
     return max(0.0, (datetime.now(UTC) - ts).total_seconds())
 
 

@@ -25,7 +25,6 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Protocol
 
-import numpy as np
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -39,7 +38,6 @@ from core.pricing.bs import (
     years_to_expiry,
 )
 from core.risk.greek_scaling import future_greeks, option_greeks, sum_greeks
-from core.risk.greeks import bs_price_vec
 from core.risk.history_policy import GreeksPoint, snapshot_due
 from core.vol.iv_lookup import iv_at_strike
 from persistence.models import OpenPosition, OpenPositionHistory
@@ -70,8 +68,6 @@ logger = logging.getLogger(__name__)
 # greeks (TTL 30 s) alive with almost no work, the book being unchanged.
 CYCLE_SECONDS = 5.0
 CLOSED_CYCLE_SECONDS = 15.0
-PNL_CHART_POINTS = 120
-PNL_CHART_RANGE_PCT = 0.02  # ±2% around spot
 FALLBACK_IV = 0.08          # fallback when the surface has no matching tenor
 # open_position_history is read at minute-to-daily resolution (marginal-var,
 # pnl-attribution, the daily rollups), so the persist pass runs every 60 s
@@ -154,6 +150,10 @@ class RiskEngine:
                         self.ib, host=self.ib_host, port=self.ib_port,
                         client_id=self.client_id,
                     )
+                # Liveness of the process, stamped whether or not the cycle
+                # below produces numbers. The age of the numbers themselves is
+                # the timestamp of ``latest_greeks:portfolio``, which is what
+                # the pre-trade gate reads (audit 03, R3-17).
                 await publisher.set_heartbeat(self.redis, keys.ENGINE_RISK)
                 # Retention: once a night at 02:30 UTC, in batches (#373).
                 if self._sessionmaker is not None and datetime.now(UTC) >= self._next_prune_at:
@@ -220,7 +220,6 @@ class RiskEngine:
                     self._iv_fallback_legs, len(positions), len(surface),
                 )
             self._iv_fallback_legs = 0
-            pnl_curve = self._compute_pnl_curve(positions, F, surface) if positions else None
             span.set_attribute("n_positions", len(positions))
             span.set_attribute("iv_fallback_legs", greeks["iv_fallback_legs"])
 
@@ -241,9 +240,7 @@ class RiskEngine:
 
         with tracer.start_as_current_span("risk_redis_publish"):
             try:
-                await publisher.publish_risk_update(
-                    self.redis, greeks=greeks, pnl_curve=pnl_curve
-                )
+                await publisher.publish_risk_update(self.redis, greeks=greeks)
                 await publisher.set_heartbeat(self.redis, keys.ENGINE_RISK)
                 return True
             except Exception:
@@ -624,30 +621,6 @@ class RiskEngine:
             "n_priced": len(items),
             "units": "delta USD, delta_eur EUR, gamma $/pip, vega $/volpt, theta $/day, vanna $/volpt, volga $/volpt2",
         }
-
-    def _compute_pnl_curve(
-        self, positions: list[dict], F: float, surface: dict
-    ) -> dict[str, Any]:
-        lo = F * (1 - PNL_CHART_RANGE_PCT)
-        hi = F * (1 + PNL_CHART_RANGE_PCT)
-        spots = np.linspace(lo, hi, PNL_CHART_POINTS)
-        pnls = np.zeros(PNL_CHART_POINTS)
-        for pos in positions:
-            right = pos.get("option_type") or pos.get("right")
-            qty = float(pos.get("quantity", 0))
-            cost = float(pos.get("cost_per_unit") or 0)
-            if right not in ("C", "P"):
-                if is_linear(pos.get("instrument_type")):
-                    pnls += (spots - cost) * qty
-                continue
-            K = float(pos.get("strike") or 0)
-            T = float(pos.get("T") or 0)
-            if K <= 0 or T <= 0:
-                continue
-            iv = self._iv_or_fallback(surface, pos.get("tenor", "1M"), K, F, T)
-            prices = bs_price_vec(spots, K, T, iv, right)
-            pnls += (prices - cost) * qty
-        return {"spots": spots.tolist(), "pnls": pnls.tolist(), "spot": F}
 
     def _teardown(self) -> None:
         try:

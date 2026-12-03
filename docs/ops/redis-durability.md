@@ -32,7 +32,7 @@ want to see.
 | `latest_spot:*`, `latest_bid:*`, `latest_ask:*` | market-data | 30 s | next tick rewrites it |
 | `bars:*`, `market_status:*` | market-data | 6 h / 5 min | rebuilt from IB history on the next fetch |
 | `latest_vol_surface:*`, `latest_signals:*` | vol-engine | 10 min | next cycle rewrites it; panels show a stale badge meanwhile |
-| `latest_greeks:portfolio`, `latest_pnl_curve`, `account_snapshot` | risk-engine / execution | 30 s to 60 s | next cycle rewrites it |
+| `latest_greeks:portfolio`, `account_snapshot` | risk-engine / execution | 30 s to 60 s | next cycle rewrites it |
 | `analytics:*` | analytics-engine | 2 h | next cycle rewrites it |
 | `heartbeat:<engine>` | every engine | 5 min | `/health/extended` reports STALE after 30 s, DOWN when the key expires |
 | `contract_marks:EUR`, `option_marks:EUR`, `unrealized_pnl:EUR` (hashes) | execution | 600 s | next position sync rewrites them |

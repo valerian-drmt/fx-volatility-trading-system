@@ -66,7 +66,6 @@ KNOWN_KEYS: list[str] = [
     keys.LATEST_VOL_SURFACE.format(symbol="EURUSD"),
     keys.LATEST_SIGNALS.format(symbol="EURUSD"),
     keys.LATEST_GREEKS_PORTFOLIO,
-    keys.LATEST_PNL_CURVE,
 ]
 
 
