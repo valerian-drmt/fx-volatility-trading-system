@@ -51,7 +51,7 @@ behind an auth boundary. Every push to `main` redeploys it automatically (see
 - Tick stream published on Redis (throttled ~200 ms); IB delayed market data, see Known limitations
 - Structure factory: **straddle**, **strangle**, **risk reversal**, **butterfly**,
   **calendar** — built by delta pillar + tenor, delta-hedged via a 6E futures leg
-- Marketable-limit pricing off the live touch; full order lifecycle (submit → fills
+- Marketable-limit pricing off the quoted touch (IB delayed data); full order lifecycle (submit → fills
   → booked position) with idempotency and reconciliation against the IB mirror
 
 ### Volatility analytics
@@ -66,7 +66,7 @@ behind an auth boundary. Every push to `main` redeploys it automatically (see
 ### Risk + P&L
 - Greeks aggregation (Δ / Γ / V / Θ / vanna / volga) across open structures, per-tenor vega
 - P&L attribution — Taylor decomposition (δ·dS + ½Γ·dS² + V·dσ + Θ·dt + residual)
-- Delta hedge modes: static / threshold / scheduled; computed greek limits; VaR
+- Delta hedge sent with the trade as one package, on the trader's choice; greek limits the trader types in; VaR
 
 ### Admin & observability
 - Versioned vol config in Postgres (append-only), edited in the web desk and
@@ -266,7 +266,7 @@ redeploy. See [`docs/ops/deployment.md`](docs/ops/deployment.md).
 
 ## Testing
 
-```powershell
+```bash
 python -m ruff check src tests                       # lint
 PYTHONPATH=src python -m pytest                       # ~730 unit tests, < 15s
 PYTHONPATH=src lint-imports                           # architecture contracts

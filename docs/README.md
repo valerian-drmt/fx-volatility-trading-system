@@ -1,7 +1,7 @@
 # Documentation
 
 The **FX Volatility Trading System** is an end-to-end platform for trading EUR/USD
-FX options. A live Interactive Brokers feed flows through six async Python engines
+FX options. An Interactive Brokers feed (delayed data) flows through six async Python engines
 that fit the volatility surface (SVI / SSVI / GARCH / HAR-RV), detect the market
 regime (GMM), and reduce the 30-dimensional surface to PCA signals; the desk then
 submits delta-hedged option structures and books every fill into a versioned
@@ -44,7 +44,7 @@ page lists every diagram with the note that owns it.
 
 | Doc | Covers |
 |---|---|
-| [architecture/overview.md](architecture/overview.md) | The platform in one page: what it trades, the 11-container core stack (6 ship our code) + optional obs stack, the live deployment. |
+| [architecture/overview.md](architecture/overview.md) | The platform in one page: what it trades, the 12-container core stack (8 images of our code) + optional obs stack, the live deployment. |
 | [architecture/backend.md](architecture/backend.md) | The `src/` layout (`api` / `core` / `engines` / `persistence` / `bus` / `shared`) and the five import-linter contracts. |
 | [architecture/data-flow.md](architecture/data-flow.md) | The live path: IB → engines → Redis pub/sub + cache → db-writer → Postgres; api reads DB + Redis; frontend via REST + WS. |
 | [architecture/frontend.md](architecture/frontend.md) | The voldesk React app: 7 views, zustand stores, the typed OpenAPI client, WS hooks, the `/dev` console. |

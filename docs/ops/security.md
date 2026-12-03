@@ -42,7 +42,7 @@ compose default.
 | `/api/v1/dev/stack`, `/dev/engines`, `/dev/cycle-progress`, `/dev/hardware`, `/dev/containers/metrics` | the System view is the showcase: container health, engine heartbeats, host load. No env, no socket, no secret: the api has no Docker socket and reads Redis heartbeats and `/proc` only. |
 | `/api/v1/dev/migrations`, `/dev/migrations/{rev}`, `/dev/db-schema` | the repository is public; the migration source and the ORM schema are already on GitHub. |
 | `/api/v1/admin/config`, `/admin/config/schema`, `/admin/config/history`, `/admin/settings/{domain}`, `/admin/halt` (GET) | the vol-engine and risk settings are the strategy, shown on purpose; the halt flag is a status. Changing any of them is a write and needs the cookie. |
-| `/api/docs`, `/api/redoc`, `/api/openapi.json` | the typed contract is part of the showcase and already in the repo (`frontend/src/api/schema.d.ts`). |
+| `/api/openapi.json` | the typed contract is part of the showcase and already in the repo (`frontend/src/api/schema.d.ts`). The interactive pages `/api/docs` and `/api/redoc` are off in prod (404) and served on a local stack only. |
 
 Trader-only `/dev` reads (`require_write`): `/dev/tables*`, `/dev/logs/*`,
 `/dev/redis/*`. They can show row contents, log lines and cache values.

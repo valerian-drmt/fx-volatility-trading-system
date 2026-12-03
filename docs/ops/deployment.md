@@ -14,7 +14,7 @@ the runner federates into AWS through GitHub OIDC and drives the host over SSM.
 
 ### 1. build-and-push → GHCR
 
-`build-and-push` builds seven images and pushes each with two tags —
+`build-and-push` builds eight images and pushes each with two tags —
 `sha-<commit>` (reproducible) and `latest` — to `ghcr.io/<owner>/`:
 
 `fx-options-api`, `fx-options-frontend`, and the six engines
@@ -56,7 +56,7 @@ runs on the host under its instance role and:
   VNC creds are fetched **only** when the `ib` profile is armed, so a core-only
   public box never holds broker creds on disk. Secrets never pass through GitHub —
   see [secrets.md](secrets.md).
-- `docker compose pull` (all seven images at the deployed tag).
+- `docker compose pull` (all eight images at the deployed tag).
 - **Migrate-before-swap**: `pg_dump -Fc` the DB, upload it to
   `s3://fxvol-backups/postgres/pre-deploy/` (SSE-S3) as the restore point, then run
   `alembic upgrade head` from the new image via a one-off `docker run` on the

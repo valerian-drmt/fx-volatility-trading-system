@@ -6,7 +6,7 @@ PCA-based richness signals, then executes delta-hedged option structures and boo
 every fill into a versioned Postgres audit trail. A React desk (voldesk) renders the
 whole pipeline in real time.
 
-The platform is a **microservices stack** — one FastAPI process, five long-running
+The platform is a **microservices stack** — one FastAPI process, six long-running
 Python engines, and the infrastructure they depend on — orchestrated by
 `docker-compose.yml` across three networks.
 
@@ -63,7 +63,7 @@ serve the `/dev` Hardware graphs without the parts that must not run on a public
 ## Live deployment
 
 Prod runs the core stack on a single AWS EC2 box, deployed continuously from `main`:
-GitHub Actions builds the six images to GHCR, then an OIDC-authenticated
+GitHub Actions builds the eight images to GHCR, then an OIDC-authenticated
 `deploy-prod` job hands a config payload to the host over SSM, which pulls the
 images, renders its `.env` from SSM, migrates, and smoke-checks `/health`. The
 public site is read-only; writes and `/dev` require the auth cookie. See
