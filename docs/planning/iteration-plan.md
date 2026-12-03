@@ -110,11 +110,9 @@ What is still owed, none of it a ticket today:
 
 | Item | Waiting on |
 |---|---|
-| A restore over the live database (`docs/ops/runbooks.md` 3.2) and a measured restore time | the owner, on the host |
-| A plain rollback, with no migration in between (`docs/ops/runbooks.md` section 2) | the owner, on the host |
-| The two procedures marked "Walked: no" in `docs/ops/runbooks.md` | the owner, on the host |
+| A restore over the live database (`docs/ops/runbooks.md` 3.2); the restore time is measured (65 s, 2026-12-03) | the owner, on the host |
 | The live drills of audits 3, 4, 5, 8 and 9 that were not run | the owner and engineering, with the stack up |
-| One week of `CPUSurplusCreditsCharged`, then the one-year EC2 Instance plan (`docs/ops/aws-cost-2026-11.md`) | the owner, in the console |
+| A second read of `CPUSurplusCreditsCharged` after 2026-12-10; the one-year EC2 Instance plan is bought (2026-12-01) and the first day reads 40 against 390 (`docs/ops/aws-cost-2026-11.md`) | engineering |
 | Combo (BAG) orders: written, switched off (`EXECUTION_USE_COMBO`), never sent to IB | a paper session |
 | Tag `v1.0.0` | the owner: not now (decided 2026-12-03) |
 

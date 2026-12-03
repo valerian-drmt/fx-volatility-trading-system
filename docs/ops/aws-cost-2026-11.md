@@ -245,6 +245,22 @@ a week. If the server is under a Savings Plan, stopping it saves nothing.
 
 ## 5. Recommendation
 
+> **Done, measured on 2026-12-03.** Both steps are in place.
+>
+> - Option A: an EC2 Instance Savings Plan for `t3` in eu-west-1, one year,
+>   no upfront, $0.0287 an hour, active since 2026-12-01 20:28 UTC (ends
+>   2027-12-01).
+> - Option B: `CPUSurplusCreditsCharged` was about 390 vCPU-minutes on every
+>   weekday from 19 November to 1 December (about $0.33 a day at $0.05 per
+>   vCPU-hour, $7 a month) and 100 to 140 at weekends. It read 174 on
+>   2 December and 40 over the first 17 hours of 3 December. Average CPU went
+>   from 33 % to 22 % on a weekday; the free baseline of a t3.medium is 20 %.
+>   One weekday is not a week: read the metric again after 10 December.
+>
+> The console's "current month" figure early in a month includes the plan's
+> whole monthly fee ($0.0287 x 744 h, about $21) and the tax on it, so it
+> looks high in the first days and flattens afterwards.
+
 1. **Option B, done:** the health check, the paces and the closed-market
    idle. Deploy, then measure for a week.
 2. **Then, five minutes in the console:** option A, the one-year EC2

@@ -66,7 +66,7 @@ deployed when this file was written).
 | D-10 | Only the capacity knobs of `VolConfig` are read by the engines; four settings have no reader | engineering |
 | D-11, D-14 | Source docstrings cite documents that do not exist (`docs/strategy/greek-limits.md`, `docs/vol_trading_pca/`) | engineering |
 | EX-10 (residue) | Close and manual tickets have no price collar; the collar default is 50 % | owner decision |
-| G4.8 | The `REDIS_PASSWORD` rotation cannot be confirmed from the repo | the owner |
+| G4.8 | Closed: the owner confirmed on 2026-12-03 that `REDIS_PASSWORD` was rotated (not checkable from the repo) | done |
 
 ## Detail per audit
 
