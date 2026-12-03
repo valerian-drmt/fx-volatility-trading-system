@@ -64,6 +64,10 @@ class TermStructureResponse(StalenessFields):
     symbol: str
     timestamp: datetime
     pillars: list[TermStructureRow]
+    # When the fair-vol columns come from another stored row than the implied
+    # vols (database fallback: the last full grid can be older than the last
+    # model run), the time of that row. None: same row as ``timestamp``.
+    fair_timestamp: datetime | None = None
 
 
 class SmilePoint(BaseModel):

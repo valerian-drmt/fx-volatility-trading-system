@@ -159,3 +159,44 @@ async def test_get_latest_surface_falls_back_to_latest_when_no_grid():
     # grid query → None, then fallback query → the model-only latest row.
     resp = await vol_service.get_latest_surface(_NoRedis(), "EURUSD", db=_FakeDB([None, latest]))
     assert resp.timestamp == latest.timestamp
+
+
+async def test_on_the_database_fallback_fair_vol_comes_from_the_latest_row_that_has_one(monkeypatch):
+    """Audit 05, DI-20: the fair vol was read from the last full grid, which
+    can be older than the model's last stored run."""
+    from api.orchestration import vol_service
+
+    grid = _surface()
+    grid.source, grid.stale = "last-complete", True
+    newer_at = datetime(2026, 6, 17, 18, tzinfo=UTC)
+    newer = SimpleNamespace(timestamp=newer_at, surface_data={
+        "_rv_full_pct": 7.0,
+        "_fair_q": {"1M": {"sigma_fair_p_pct": 6.1, "vrp_vol_pts": 0.4, "sigma_fair_q_pct": 6.5, "regime": "normal"}},
+    })
+    asked: list[datetime] = []
+
+    async def _fake_latest(_redis, _symbol, db=None):
+        return grid
+
+    async def _fake_fair(_db, _symbol, *, after):
+        asked.append(after)
+        return newer
+
+    monkeypatch.setattr(vol_service, "get_latest_surface", _fake_latest)
+    monkeypatch.setattr(vol_service, "_latest_fair_row", _fake_fair)
+    resp = await vol_service.get_term_structure(redis=None, symbol="EURUSD", db=object())
+    by = {r.tenor: r for r in resp.pillars}
+
+    assert asked == [grid.timestamp]
+    assert by["1M"].sigma_atm_pct == pytest.approx(6.5), "implied vols stay those of the full grid"
+    assert by["1M"].sigma_fair_q_pct == pytest.approx(6.5) and by["1M"].regime == "normal"
+    assert resp.fair_timestamp == newer_at and resp.timestamp == grid.timestamp
+
+    # Nothing newer: the grid row's own fair vol, and no second timestamp.
+    async def _none(_db, _symbol, *, after):
+        return None
+
+    monkeypatch.setattr(vol_service, "_latest_fair_row", _none)
+    resp = await vol_service.get_term_structure(redis=None, symbol="EURUSD", db=object())
+    assert resp.fair_timestamp is None
+    assert {r.tenor: r for r in resp.pillars}["1M"].sigma_fair_q_pct == pytest.approx(5.8)

@@ -66,7 +66,8 @@ async def test_retention_prunes_each_table_on_its_own_and_reports_rows(sqlite_se
 
     out = await run_retention(sqlite_sessionmaker, engine="risk_engine", cutoff=CUTOFF, tables=RISK_ENGINE_TABLES)
 
-    assert out == {"open_position_history": 2, "account_history": 2}
+    assert out == {"open_position_history": 2, "account_history": 2,
+                   "booked_position_metric_history": 0, "exit_alert": 0}
     assert await _count(sqlite_sessionmaker, OpenPositionHistory) == 2
     assert await _count(sqlite_sessionmaker, AccountHistory) == 1
 
@@ -133,3 +134,55 @@ async def test_whitelist_refuses_an_unknown_table(sqlite_sessionmaker: Any) -> N
     async with sqlite_sessionmaker() as db:
         with pytest.raises(ValueError):
             await prune_table(db, PruneSpec("trade_fill"), CUTOFF)
+
+
+def test_every_table_that_only_grows_is_pruned_or_kept_on_purpose() -> None:
+    """Audit 05, DI-21 / DI-37: seven tables grew with no pruner and no
+    written decision. A table whose name says it is a history, a log or an
+    event trail must be in one of the two lists."""
+    from persistence.models import Base
+    from persistence.retention import KEPT_FOR_EVER, RISK_ENGINE_TABLES, VOL_ENGINE_TABLES
+
+    pruned = {s.table for s in (*RISK_ENGINE_TABLES, *VOL_ENGINE_TABLES)}
+    growing = {
+        t for t in Base.metadata.tables
+        if t.endswith(("_history", "_event", "_dead_letter", "_daily")) or t == "exit_alert"
+    }
+    assert growing - pruned - set(KEPT_FOR_EVER) == set()
+    assert pruned & set(KEPT_FOR_EVER) == set()
+    assert all(reason for reason in KEPT_FOR_EVER.values())
+    assert (pruned | set(KEPT_FOR_EVER)) <= set(Base.metadata.tables), "a listed table no longer exists"
+
+
+async def test_a_live_position_keeps_its_whole_timeline(sqlite_sessionmaker: Any) -> None:
+    """The metric rows and alerts of a position still open are not pruned,
+    however old; those of a closed one are, past the cutoff."""
+    from sqlalchemy import text
+
+    from persistence.retention import RISK_ENGINE_TABLES, prune_table_batched
+
+    spec = next(s for s in RISK_ENGINE_TABLES if s.table == "booked_position_metric_history")
+    from persistence.models import TradeStructure
+
+    async with sqlite_sessionmaker() as db:
+        for pid, state in ((1, "open"), (2, "closed")):
+            db.add(TradeStructure(id=pid, structure_type="straddle", reference_tenor="3M",
+                                  base_qty=5, state="submitted", execution_mode="live"))
+            await db.flush()
+            await db.execute(text(
+                "INSERT INTO booked_position (id, structure_id, state, state_updated_at, opened_at, "
+                "entry_premium_usd, entry_total_cost_usd) "
+                "VALUES (:id, :id, :state, :now, :now, 0, 0)"), {"id": pid, "state": state, "now": NOW})
+            for n, days_ago in enumerate((120, 1)):
+                await db.execute(text(
+                    "INSERT INTO booked_position_metric_history "
+                    "(id, position_id, timestamp, spot, current_pnl_gross_usd, current_pnl_net_usd) "
+                    "VALUES (:id, :pid, :ts, 1.1, 0, 0)"),
+                    {"id": pid * 10 + n, "pid": pid, "ts": NOW - timedelta(days=days_ago)})
+        await db.commit()
+    assert await prune_table_batched(sqlite_sessionmaker, spec, CUTOFF) == 1
+    async with sqlite_sessionmaker() as db:
+        left = (await db.execute(text(
+            "SELECT position_id, count(*) FROM booked_position_metric_history GROUP BY position_id ORDER BY 1"
+        ))).all()
+    assert [tuple(r) for r in left] == [(1, 2), (2, 1)]

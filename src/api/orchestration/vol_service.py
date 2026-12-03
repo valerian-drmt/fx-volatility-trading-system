@@ -168,6 +168,18 @@ async def get_term_structure(
     surface = await get_latest_surface(redis, symbol, db=db)
     fair_q = surface.surface.get("_fair_q") or {}
     rv_full = surface.surface.get("_rv_full_pct")
+    # On the database fallback the implied vols come from the last FULL grid.
+    # The model kept running after it (its rows carry no pillars), so the fair
+    # vol of that grid row can be older than the freshest stored one. Read it
+    # from the latest row that has one, and say when it is from (audit 05,
+    # DI-20).
+    fair_timestamp: datetime | None = None
+    if db is not None and surface.source == "last-complete":
+        newer = await _latest_fair_row(db, symbol, after=surface.timestamp)
+        if newer is not None:
+            fair_q = newer.surface_data.get("_fair_q") or {}
+            rv_full = newer.surface_data.get("_rv_full_pct", rv_full)
+            fair_timestamp = newer.timestamp
     rv_full_f = float(rv_full) if isinstance(rv_full, (int, float)) else None
 
     # Iterate the canonical display ladder, not only the live IV pillars: markets
@@ -227,7 +239,22 @@ async def get_term_structure(
     return TermStructureResponse(
         symbol=surface.symbol, timestamp=surface.timestamp, pillars=rows,
         as_of=surface.as_of, source=surface.source, stale=surface.stale, age_s=surface.age_s,
+        fair_timestamp=fair_timestamp,
     )
+
+
+async def _latest_fair_row(db: AsyncSession, symbol: str, *, after: datetime) -> VolSurface | None:
+    """The latest stored surface row newer than ``after`` that carries a
+    fair-vol block; None when the row already used is the freshest."""
+    stmt = (
+        select(VolSurface)
+        .where(VolSurface.underlying == symbol, VolSurface.timestamp > after)
+        .where(func.jsonb_exists(VolSurface.surface_data, "_fair_q"))
+        .order_by(VolSurface.timestamp.desc())
+        .limit(1)
+    )
+    row = (await db.execute(stmt)).scalar_one_or_none()
+    return row if row is not None and isinstance(row.surface_data, dict) else None
 
 
 async def get_smile(
