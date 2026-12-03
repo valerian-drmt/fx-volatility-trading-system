@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth import require_write
 from api.dependencies import get_db_session, get_redis_client_or_none
+from api.orchestration.events.hashing import identity_hash
 from api.orchestration.regime_features import build_features_payload
 from api.schemas import route_models as rm
 from api.schemas.reads import MacroEvent, RegimeSnapshotRow
@@ -377,7 +378,15 @@ async def sync_events_from_feed(request: Request) -> dict[str, Any]:
 @router.post("/events", response_model=rm.EventInserted, response_model_exclude_unset=True, dependencies=[Depends(require_write)])
 async def insert_event(payload: EventIn, db: DbDep) -> dict[str, Any]:
     """Add a macro event by hand (source `manual`) to the events calendar the regime gate reads."""
+    # Same identity as a synced event (type, region, minute): a hand-typed row
+    # used to carry no hash, so it could duplicate a source's row and could be
+    # typed twice (audit 05, DI-12).
+    digest = identity_hash(payload.event_type, payload.region, payload.scheduled_at)
+    existing = (await db.execute(select(Event.id).where(Event.event_hash == digest))).scalar_one_or_none()
+    if existing is not None:
+        raise HTTPException(409, f"this event is already in the calendar (id {existing})")
     e = Event(
+        event_hash=digest,
         event_type=payload.event_type, impact=payload.impact, region=payload.region,
         scheduled_at=payload.scheduled_at, description=payload.description,
         source="manual",
