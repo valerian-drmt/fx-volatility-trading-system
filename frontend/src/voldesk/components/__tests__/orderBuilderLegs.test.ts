@@ -5,7 +5,17 @@
  * re-prices from the live surface (build_from_legs).
  */
 import { describe, expect, it } from "vitest";
-import { builderToLegs } from "../orderLegs";
+import { builderToLegs, previewRefusal } from "../orderLegs";
+
+describe("previewRefusal", () => {
+  it("refuses a trader's preview until a quote has arrived, and says why", () => {
+    expect(previewRefusal(true, false)).toMatch(/no live quote/);
+    expect(previewRefusal(true, true)).toBeNull();
+  });
+  it("leaves the read-only desk its preview: it sends nothing", () => {
+    expect(previewRefusal(false, false)).toBeNull();
+  });
+});
 
 describe("builderToLegs", () => {
   it("vanilla call/put send a single leg with the hand-typed strike (no pillar)", () => {

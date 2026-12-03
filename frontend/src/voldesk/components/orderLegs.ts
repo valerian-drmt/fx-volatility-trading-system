@@ -7,6 +7,14 @@
  */
 import type { PreviewLeg } from "../../api/endpoints";
 
+/** Why a trader's Preview cannot start, or null. A fact, not a limit: with
+ * no quote received the builder's strikes sit on a placeholder spot, and an
+ * order built on it is not the order the trader sees (audit 09, FE-05). The
+ * read-only desk keeps its preview: it sends nothing. */
+export function previewRefusal(canWrite: boolean, quoteSeen: boolean): string | null {
+  return canWrite && !quoteSeen ? "no live quote yet: the strikes are not anchored on the market" : null;
+}
+
 export function builderToLegs(
   product: string, side: string, tenor: string, farTenor: string,
   strike: number, wing: string, csize: string,
