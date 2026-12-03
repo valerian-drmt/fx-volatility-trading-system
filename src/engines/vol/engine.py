@@ -44,7 +44,7 @@ from core.calendar_merge import next_event as pick_next_event
 from core.config import CapacityConfig, VolTradingConfig
 from core.vol.cadence import SURFACE_PUBLISH_INTERVAL_S
 from core.vol.pchip_smile import interpolate_delta_pillars
-from core.vol.tenors import to_display_surface
+from core.vol.tenors import LABEL_DTE, to_display_surface
 from persistence.retention import next_retention_run
 from shared.market_hours import is_fx_market_open, market_gate_active
 
@@ -65,14 +65,12 @@ _PROGRESS_KEY = keys.CYCLE_PROGRESS.format(engine_name=keys.ENGINE_VOL)
 # only the cheap per-cycle ``infer_proba`` on the live obs: train centrally,
 # serve at the edge. The legacy inline path and its VOL_INLINE_ANALYTICS flag
 # were removed in #334.
-DEFAULT_TENOR_T = {
-    "1M": 1 / 12, "2M": 2 / 12, "3M": 3 / 12,
-    "4M": 4 / 12, "5M": 5 / 12, "6M": 6 / 12,
-    # Long-end anchors (chain_fetcher targets 270/365 ≈ 9M/1Y). Without a T here
-    # the SVI/pillar loop skips them (`if T is None: continue`), so the long-end
-    # bracketing anchors for the display-pillar interpolation would be lost.
-    "9M": 9 / 12, "1Y": 1.0,
-}
+# Year fraction per tenor label, from THE tenor map (``core.vol.tenors``,
+# ACT/365 on the nominal days). It was a private copy with 1M = 1/12 where
+# the map says 30/365 (audit 06, A6-03). 9M and 1Y stay in: without a T the
+# SVI/pillar loop skips them and the long-end anchors of the display-pillar
+# interpolation would be lost.
+DEFAULT_TENOR_T: dict[str, float] = {t: d / 365.0 for t, d in LABEL_DTE.items()}
 
 
 def _fit_svi_from_triples(

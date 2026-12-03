@@ -97,3 +97,27 @@ def test_ssvi_calendar_flag_matches_condition_on_returned_params() -> None:
     gamma, rho = fitted["gamma"], fitted["rho"]
     condition = (2.0 * gamma) >= (1.0 - rho * rho) - 1e-6
     assert fitted["calendar_arb_free"] is bool(condition)
+
+
+def test_the_atm_vol_is_matched_with_a_tolerance_and_never_replaced_by_a_wing() -> None:
+    """Audit 02, QM-05: an exact float lookup fell back to the observation's
+    own vol, so a key one ulp away changed the fit without a word."""
+    import numpy as np
+
+    from core.vol.ssvi import fit_ssvi
+
+    forward = 1.10
+    tenors = {30 / 365: 0.080, 90 / 365: 0.085, 180 / 365: 0.090}
+    obs = [
+        (T, forward * m, atm + 0.01 * abs(m - 1.0) * 10)
+        for T, atm in tenors.items() for m in (0.97, 0.985, 1.0, 1.015, 1.03)
+    ]
+    exact = fit_ssvi(obs, forward=forward, atm_iv_by_tenor_years=dict(tenors))
+    drifted = fit_ssvi(obs, forward=forward, atm_iv_by_tenor_years={
+        float(np.nextafter(T, 1.0)): iv for T, iv in tenors.items()
+    })
+    assert exact is not None and drifted is not None
+    assert {k: exact[k] for k in ("eta", "gamma", "rho")} == {k: drifted[k] for k in ("eta", "gamma", "rho")}
+
+    # A slice with no ATM vol is left out; with too few left there is no fit.
+    assert fit_ssvi(obs, forward=forward, atm_iv_by_tenor_years={1.0: 0.09}) is None

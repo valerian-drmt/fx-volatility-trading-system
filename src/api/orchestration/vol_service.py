@@ -20,7 +20,7 @@ from api.schemas.vol import (
     VolSource,
 )
 from bus import keys
-from core.vol.tenors import DISPLAY_PILLARS, to_display_surface
+from core.vol.tenors import DISPLAY_PILLARS, LABEL_DTE, to_display_surface
 from persistence.models import VolSurface
 
 # Smile point extraction — (pillar field for IV, pillar field for strike, label).
@@ -278,11 +278,10 @@ async def get_smile(
     )
 
 
-# Approximate year-fraction per tenor label — matches engines.vol.engine.
-_TENOR_YEARS: dict[str, float] = {
-    "1W": 7 / 365, "1M": 1 / 12, "2M": 2 / 12,
-    "3M": 3 / 12, "4M": 4 / 12, "5M": 5 / 12, "6M": 6 / 12, "1Y": 1.0,
-}
+# Year fraction per tenor label: THE tenor map (``core.vol.tenors``), the same
+# one the vol engine fits with (audit 06, A6-03), plus the 1W the smile
+# endpoint also accepts.
+_TENOR_YEARS: dict[str, float] = {"1W": 7 / 365, **{t: d / 365.0 for t, d in LABEL_DTE.items()}}
 
 
 def _fit_svi_if_possible(
