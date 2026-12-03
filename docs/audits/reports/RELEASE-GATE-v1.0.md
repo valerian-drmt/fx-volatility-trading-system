@@ -1,5 +1,15 @@
 # Release Gate — v1.0
 
+> **Status on 2026-12-03: not tagged, by the owner's decision.** Re-evaluated
+> gate by gate in [`REVERIFICATION-2026-12-03.md`](REVERIFICATION-2026-12-03.md):
+> **31 gates met, 13 partial, 2 not met**, and 69 of the 98 Blocker and High
+> findings fixed, 6 removed or decided, 23 open that day (several fixed the
+> same day). Everything below this note is the evaluation of 2026-08-01, kept
+> as the record of where the system started; do not read its statuses as
+> current. Section 7's L10 is closed: a test restore ran on 2026-11-14
+> (`infrastructure/ec2/RESTORE.md`); a restore over the live database has
+> never been run.
+
 **Status as of 2026-08-01: NOT READY.**
 
 **46 gates: 4 met ✅ · 5 partially met ⚠️ · 37 not met ❌.**
@@ -193,7 +203,7 @@ entitlement does not change the redistribution clause.
   deployment private, or obtain a redistribution entitlement.
 - **Aggravating factor:** L2 above — the data is currently *labelled* as live
   real-time, which is the entitlement class with the strictest terms.
-- **Status:** ❌ undecided.
+- **Status:** decided 2026-11-14 (owner): the public desk stays as it is; `docs/ops/data-terms.md` D1.
 
 ### 8.2 FRED terms of use — database-storage prohibition (Wave 1)
 
@@ -204,7 +214,7 @@ mandatory attribution disclaimer.
 - **Decision needed:** stop persisting FRED-sourced rows (cache in Redis with a
   TTL instead), or replace the source, or seek written permission. Add the
   required disclaimer either way.
-- **Status:** ❌ undecided.
+- **Status:** decided 2026-11-14: FRED rows are out of Postgres (24 h Redis cache, migration 074); `docs/ops/data-terms.md` D2.
 
 ### 8.3 `ib-insync` → `ib_async` migration (DEP-03, Wave 1)
 
@@ -230,7 +240,7 @@ not say it.
 
 - **Decision needed:** a visible "paper account, delayed data" banner, or
   accept the ambiguity in writing.
-- **Status:** ❌ undecided.
+- **Status:** addressed: README Known limitations L1 and L2 state the paper account and the delayed data; the desk carries a delayed-data attribution.
 
 ---
 
