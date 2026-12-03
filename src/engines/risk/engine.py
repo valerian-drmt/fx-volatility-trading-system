@@ -26,7 +26,7 @@ from decimal import Decimal
 from typing import Any, Protocol
 
 import numpy as np
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from bus import keys, publisher
@@ -129,6 +129,7 @@ class RiskEngine:
         # every position once.
         self._last_written: dict[int, tuple[datetime, GreeksPoint]] = {}
         self._history_skipped = 0
+        self._closed_during_cycle = 0   # legs closed between the read and the write (DI-10)
 
     def request_stop(self) -> None:
         self._stop.set()
@@ -422,15 +423,22 @@ class RiskEngine:
                 live_pos = await db.get(OpenPosition, int(pos["id"]))
                 if live_pos is None:
                     continue
-                live_pos.market_price = mark_dec
-                live_pos.current_pnl_usd = pnl_dec
-                live_pos.delta_usd = delta_dec
-                live_pos.gamma_usd = gamma_dec
-                live_pos.vega_usd = vega_dec
-                live_pos.theta_usd = theta_dec
-                live_pos.iv = iv_dec
-                live_pos.vanna_usd = vanna_dec
-                live_pos.volga_usd = volga_dec
+                # One UPDATE by id, of this engine's own columns only. The
+                # execution engine's position sync inserts and deletes these
+                # rows: writing through the loaded object made the flush fail
+                # on a row closed in between, and one closed leg then lost
+                # the whole cycle for every other leg (audit 05, DI-10). A
+                # row that is gone updates nothing and is skipped.
+                written = await db.execute(
+                    update(OpenPosition).where(OpenPosition.id == int(pos["id"])).values(
+                        market_price=mark_dec, current_pnl_usd=pnl_dec,
+                        delta_usd=delta_dec, gamma_usd=gamma_dec, vega_usd=vega_dec,
+                        theta_usd=theta_dec, iv=iv_dec, vanna_usd=vanna_dec, volga_usd=volga_dec,
+                    ).execution_options(synchronize_session=False)
+                )
+                if not written.rowcount:
+                    self._closed_during_cycle += 1
+                    continue
 
                 # 2. Snapshot = literal copy of every panel-E column at this
                 #    timestamp, but only when it says something new (#373):
