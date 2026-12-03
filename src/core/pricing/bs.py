@@ -20,9 +20,21 @@ Conventions (``docs/vol-modeling/pricing.md``):
 from __future__ import annotations
 
 import math
+from datetime import date
 
 from scipy.optimize import brentq
 from scipy.stats import norm
+
+# An option still held on its expiry date has hours left, not zero time: a
+# whole-day difference of 0 would erase its vol and every greek for that day
+# (audit 03, R3-01). 0.001 year is about nine hours; the same floor serves
+# the risk engine, the mark-to-market and the api's risk panels.
+MIN_YEARS_TO_EXPIRY = 0.001
+
+
+def years_to_expiry(expiry: date, today: date) -> float:
+    """Year fraction from ``today`` to ``expiry``, floored at ``MIN_YEARS_TO_EXPIRY``."""
+    return max(MIN_YEARS_TO_EXPIRY, (expiry - today).days / 365.0)
 
 
 def _intrinsic(F: float, K: float, right: str) -> float:

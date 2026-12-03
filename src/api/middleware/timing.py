@@ -20,11 +20,24 @@ class TimingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         start = time.monotonic()
         response = await call_next(request)
-        # ``request.url.path`` is the concrete URL, not the template — good
-        # enough for low-cardinality ops ; we can swap to route.path later.
         REQUEST_DURATION.labels(
             method=request.method,
-            path=request.url.path,
+            path=route_template(request),
             status=response.status_code,
         ).observe(time.monotonic() - start)
         return response
+
+
+UNMATCHED = "unmatched"
+
+
+def route_template(request: Request) -> str:
+    """The route's template (``/api/v1/trades/{trade_id}``), never the URL.
+
+    The label used to be the concrete path: every distinct URL an anonymous
+    client asked for, 404s included, became a new time series held in the
+    api's memory for good (audit 01, F-03). The router writes the matched
+    route into the scope; a request that matched nothing shares one label.
+    """
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or UNMATCHED

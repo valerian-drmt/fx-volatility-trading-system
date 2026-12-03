@@ -324,6 +324,10 @@ services:
       dockerfile: src/engines/db_writer/Dockerfile
     image: ${DB_WRITER_IMAGE:-fx-options-db-writer:local}
     container_name: fxvol-db-writer
+    # The writer gives itself 30 s to drain its queue on SIGTERM
+    # (persistence/writer.py); Docker's default of 10 s cut that on every
+    # deploy (audit 08, OPS-07).
+    stop_grace_period: 40s
     mem_limit: 384m
     cpu_shares: 256
     profiles: ["engines"]

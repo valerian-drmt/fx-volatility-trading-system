@@ -35,6 +35,7 @@ from core.contracts import INSTRUMENT_SPOT, is_linear, multiplier_for, parse_loc
 from core.pricing.bs import (
     bs_implied_vol,
     bs_price,
+    years_to_expiry,
 )
 from core.risk.greek_scaling import future_greeks, option_greeks, sum_greeks
 from core.risk.greeks import bs_price_vec
@@ -301,7 +302,9 @@ class RiskEngine:
             else:
                 right = None
             dte_days = (p.expiry - today).days if p.expiry else 0
-            T = max(dte_days, 0) / 365.0
+            # Expiry day is not zero time: the leg keeps its vol and greeks
+            # until it leaves the book (R3-01).
+            T = years_to_expiry(p.expiry, today) if p.expiry else 0.0
             cost_per_unit = (
                 float(p.contract_price_entry)
                 if p.contract_price_entry is not None else 0.0

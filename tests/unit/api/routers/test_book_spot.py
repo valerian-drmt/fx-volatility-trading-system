@@ -98,3 +98,27 @@ async def test_resolved_book_flags_the_forward_as_a_proxy(monkeypatch: pytest.Mo
     assert book.spot == 1.1249 and book.spot_source == "surface_forward"
     assert book.fallback == {"spot": "surface_forward"}
     assert not [d for d in book.dropped if d["reason"] == "no_spot"]
+
+
+async def test_the_scenarios_panel_reads_the_same_level_and_names_its_source() -> None:
+    """It used to go from a future's mark straight to an option strike, with
+    no surface forward and no flag (audit 03, R3-04)."""
+    from datetime import UTC, date, datetime, timedelta
+
+    from persistence.models import OpenPosition
+    from tests.fixtures.db import make_sqlite_sessionmaker
+
+    maker, engine = await make_sqlite_sessionmaker()
+    try:
+        async with maker() as db:
+            db.add(OpenPosition(
+                timestamp=datetime.now(UTC), entry_timestamp=datetime.now(UTC), structure=PUT, side="BUY", quantity=1,
+                expiry=date.today() + timedelta(days=60), iv=0.06,
+            ))
+            await db.flush()
+            out = await pp.scenarios(db, _Redis(_surface(1.1249)))
+    finally:
+        await engine.dispose()
+    assert out["current_spot"] == 1.1249
+    assert out["spot_source"] == "surface_forward"
+    assert out["n_positions"] == 1

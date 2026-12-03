@@ -6,10 +6,15 @@
 import type { JSX } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FreshBadge } from "../../voldesk/components/FreshBadge";
 import { useFetch, type FetchResult } from "../useFetch";
+
+// The ageing clock is held still: a one-second tick landing between the two
+// reads below changes `ageMs`, which is a real change and a new object. That
+// made this test fail about once in many runs (PR #548, 2026-12-03).
+vi.mock("../useNow", () => ({ useNow: (): number => 0 }));
 
 function Identity({ seen, fetcher }: { seen: FetchResult<number>[]; fetcher: () => Promise<number> }): JSX.Element {
   const res = useFetch(fetcher, 60_000);

@@ -31,12 +31,14 @@ any real-money session, gate the book WS channels *and* the matching REST
 reads behind the session cookie (wrapper sketch in
 `audit history / routers/ws.py`), or take the deployment private.
 
-## OpenAPI docs — kept public
+## OpenAPI document: public; interactive docs: off in prod
 
-`/api/docs` + `/api/openapi.json` stay public and complete: the repo is public
-so hiding routes from the schema provides no secrecy, the generated
-`schema.d.ts` toolchain depends on the full schema, and interactive docs where
-write endpoints return 401 demonstrate the auth boundary.
+`/api/openapi.json` stays public and complete: the repo is public so hiding
+routes from the schema provides no secrecy, and the generated `schema.d.ts`
+toolchain depends on the full schema. The interactive pages (`/api/docs`,
+`/api/redoc`) are switched off in prod (`src/api/main.py`): they load their
+scripts from a CDN the site's content policy refuses. They are served on a
+local stack.
 
 ## Secrets
 

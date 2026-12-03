@@ -1,10 +1,9 @@
 name: build-and-push
 
-# Build + push the two application images (fx-options-api and
-# fx-options-frontend) to the repo's GitHub Container Registry namespace.
-# Runs on every push to main (post-merge) and can be triggered manually.
-# No deploy side-effect — R8 will layer a deploy job on top of a new tag
-# once the EC2 target is provisioned.
+# Build + push the eight application images (api, frontend and the six
+# engines) to the repo's GitHub Container Registry namespace. Runs on every
+# push to main (post-merge) and can be triggered manually. It deploys nothing
+# itself: deploy.yml starts when this workflow succeeds on main.
 
 on:
   push:
@@ -133,7 +132,7 @@ jobs:
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
-  # Build + push the five standalone engine containers. A matrix
+  # Build + push the six standalone engine containers. A matrix
   # factorises the otherwise-identical jobs (only the service name,
   # Dockerfile path and buildx cache scope differ). Each one publishes
   # two tags — `sha-<commit>` for reproducible prod pulls and `latest`

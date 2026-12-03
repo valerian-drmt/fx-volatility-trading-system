@@ -37,7 +37,15 @@ from bus import keys
 from bus.account_cache import read_account_snapshot
 from bus.spot_cache import spot_fallbacks
 from core.contracts import is_linear, parse_local_symbol
-from core.pricing.bs import bs_delta, bs_gamma, bs_price, bs_theta, bs_vega
+from core.pricing.bs import (
+    MIN_YEARS_TO_EXPIRY,
+    bs_delta,
+    bs_gamma,
+    bs_price,
+    bs_theta,
+    bs_vega,
+    years_to_expiry,
+)
 from core.risk import greek_limits as gl
 from core.risk.attribution import (
     ATTRIB_GROUP_KEYS,
@@ -874,7 +882,7 @@ async def _resolve_book(db: AsyncSession, redis: aioredis.Redis | None = None) -
                 "qty_signed": qty_signed, "mult": spec.multiplier,
             })
         elif spec.option_type and spec.strike and p.expiry and p.iv:
-            T = max(0.001, (p.expiry - today).days / 365.0)
+            T = years_to_expiry(p.expiry, today)
             iv_dec = float(p.iv)
             right = "C" if spec.option_type == "CALL" else "P"
             baselines.append({
@@ -1229,7 +1237,7 @@ async def pin_risk(db: DbDep, redis: RedisDep) -> dict[str, Any]:
         if not p.expiry or not p.iv:
             continue  # need T + IV for BS reval
         dte = (p.expiry - today).days
-        T = max(0.001, dte / 365.0)
+        T = max(MIN_YEARS_TO_EXPIRY, dte / 365.0)
         iv_dec = float(p.iv)
         right = "C" if spec.option_type == "CALL" else "P"
         K = float(spec.strike)
@@ -1291,7 +1299,7 @@ _SCENARIO_IV_STEPS_VOLPT: list[float] = [
 
 
 @router.get("/scenarios", response_model=rm.PortfolioScenarios, response_model_exclude_unset=True)
-async def scenarios(db: DbDep) -> dict[str, Any]:
+async def scenarios(db: DbDep, redis: RedisDep) -> dict[str, Any]:
     """Two-axis full-reval scenario surface for the live book.
 
     Axis 1 (spot shocks, fixed IV) : revalue every position at
@@ -1312,19 +1320,11 @@ async def scenarios(db: DbDep) -> dict[str, Any]:
     if not open_positions:
         return base_payload
 
-    # Spot proxy : prefer a FUT marketPrice, fallback to an option strike.
-    current_spot: float | None = None
-    for p in open_positions:
-        spec = parse_local_symbol(p.structure)
-        if spec and spec.instrument_type == "FUTURE" and p.market_price:
-            current_spot = float(p.market_price)
-            break
-    if current_spot is None:
-        for p in open_positions:
-            spec = parse_local_symbol(p.structure)
-            if spec and spec.option_type and spec.strike and p.market_price:
-                current_spot = float(spec.strike)
-                break
+    # Same level, same order of sources and same flag as the other risk
+    # panels. This one used to go from a future's mark straight to an option
+    # strike, without the surface forward and without saying so (R3-04).
+    current_spot, spot_source = await _book_spot(open_positions, redis)
+    base_payload["spot_source"] = spot_source
     if current_spot is None:
         return base_payload
 
@@ -1344,7 +1344,7 @@ async def scenarios(db: DbDep) -> dict[str, Any]:
                 "npv_base": qty_signed * mult * current_spot,
             })
         elif spec.option_type and spec.strike and p.expiry and p.iv:
-            T = max(0.001, (p.expiry - today).days / 365.0)
+            T = years_to_expiry(p.expiry, today)
             iv_dec = float(p.iv)
             iv_sum += iv_dec
             iv_count += 1
@@ -1399,6 +1399,7 @@ async def scenarios(db: DbDep) -> dict[str, Any]:
 
     return {
         "current_spot": round(current_spot, 5),
+        "spot_source": spot_source,
         "current_iv_avg_pct": (round(current_iv_avg_pct, 2)
                                if current_iv_avg_pct is not None else None),
         "spot_steps_pct": _SCENARIO_SPOT_STEPS_PCT,

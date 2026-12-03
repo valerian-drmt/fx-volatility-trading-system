@@ -18,7 +18,7 @@ import { createTradePreview, submitTrade, type TradePreview } from "../../api/en
 import { WRITE_ENABLED } from "../data/writeEnabled";
 import { useAuthStore } from "../../store/authStore";
 import { buildLegs, gridStrike, ivAt, ladderColumn, livePillarStrike, pillarStrike, tenorIdx, type Leg, type StrikeResolver } from "./orderPillars";
-import { builderToLegs } from "./orderLegs";
+import { builderToLegs, previewRefusal } from "./orderLegs";
 
 const GATE_TITLE = "write disabled — auth required (Phase 2)";
 // Alphabetical order for the product dropdown; the first entry is the default.
@@ -789,7 +789,12 @@ export function OrderBuilder({ prefill, onClearPrefill, onState, onOrder }: Orde
                 <button className="btn-draft-cancel" disabled={busy} onClick={reset}>Cancel</button>
               </div>
             ) : (
-              <button className="btn-preview" disabled={busy} onClick={onPreview}>
+              <button
+                className="btn-preview"
+                disabled={busy || previewRefusal(canWrite, ticksSeen) != null}
+                title={previewRefusal(canWrite, ticksSeen) ?? undefined}
+                onClick={onPreview}
+              >
                 {busy ? "Pricing…" : <>Preview pricing &amp; impact<span className="arr">→</span></>}
               </button>
             )}

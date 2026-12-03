@@ -5,19 +5,24 @@ mechanism better than prose, and the evidence as it stands on 2026-11-05
 (HEAD `c741160f`). Status moves to `closed` when the task that owns it ships;
 the owning task is in [02-tasks.md](02-tasks.md).
 
+**Status on 2026-12-03:** tasks T1 to T9 shipped between 6 and 10 November
+2026 and their tickets are closed, so every problem below reads `closed`.
+T10 (split hosts, #374) was closed as not needed on the 2026-11-10 numbers.
+The evidence in each section is the state **before** the fix; it is kept as
+the record of why the task existed.
+
 | # | Problem | Path touched | Severity | Owning task | Status |
 |---|---|---|---|---|---|
-| P1 | One Postgres pool, first come first served | hot read vs cold read | high | T4, T9 | open |
-| P2 | One UI bundle per domain fails as a whole | hot panel vs cold request | high | T5 (partly done, PR #289) | partial |
-| P3 | Equal CPU priority for every container | hot compute vs cold compute | high | T1 | open |
-| P4 | Postgres write side shared with hot reads | hot read vs cold write | medium | T9 | open |
-| P5 | Hot state is polled although push channels exist | hot update latency | high | T2, T3 | open |
-| P6 | Cold results recomputed on every request | hot read vs cold compute | high | T4 | open |
-| P7 | Freshness is stamped once and never ages; mock spot fallback | perceived truth | high | T5 | open |
-| P8 | No latency measurement | all | medium | T6 | open |
-| P9 | IB Gateway load from option-chain subscriptions | hot ticks vs cold chain | medium | T8 | open |
-| P10 | Analytics computed twice (vol-engine and analytics-engine) | cold compute, doubled | medium | T1 | open |
-
+| P1 | One Postgres pool, first come first served | hot read vs cold read | high | T4, T9 | closed (#368, #373) |
+| P2 | One UI bundle per domain fails as a whole | hot panel vs cold request | high | T5 (partly done, PR #289) | closed (#369) |
+| P3 | Equal CPU priority for every container | hot compute vs cold compute | high | T1 | closed (#365) |
+| P4 | Postgres write side shared with hot reads | hot read vs cold write | medium | T9 | closed (#373) |
+| P5 | Hot state is polled although push channels exist | hot update latency | high | T2, T3 | closed (#366, #367) |
+| P6 | Cold results recomputed on every request | hot read vs cold compute | high | T4 | closed (#368) |
+| P7 | Freshness is stamped once and never ages; mock spot fallback | perceived truth | high | T5 | closed (#369) |
+| P8 | No latency measurement | all | medium | T6 | closed (#370) |
+| P9 | IB Gateway load from option-chain subscriptions | hot ticks vs cold chain | medium | T8 | closed (#372) |
+| P10 | Analytics computed twice (vol-engine and analytics-engine) | cold compute, doubled | medium | T1 | closed (#365) |
 ---
 
 ## P1 — One Postgres pool, first come first served

@@ -42,6 +42,7 @@ from core.pricing.bs import (
     bs_price,
     bs_theta,
     bs_vega,
+    years_to_expiry,
 )
 from core.units import EUR_FOP_MULTIPLIER, PIP_SIZE, VOLPT
 from core.vol.iv_lookup import iv_at_strike
@@ -94,9 +95,8 @@ class PositionMark:
 
 
 def _years_to_expiry(expiry: date, now: datetime) -> float:
-    """Year fraction between now (UTC date) and expiry. Floors at ~0."""
-    days = max(0, (expiry - now.date()).days)
-    return days / 365.0
+    """Year fraction between now (UTC date) and expiry, with the shared floor."""
+    return years_to_expiry(expiry, now.date())
 
 
 def price_position(

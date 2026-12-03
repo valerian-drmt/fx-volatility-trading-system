@@ -16,7 +16,6 @@ authors = [{ name = "Valérian Darmenté" }]
 dependencies = [
     # Ceilings on every runtime dependency (#303, audit 10#5): the resolved
     # set is uv.lock; a major bump is a deliberate PR (docs/ops/dependency-policy.md).
-    # pandas 3 (copy-on-write, string dtype) is held back for v1.0 on purpose.
     "numpy>=1.26,<3",
     "scipy>=1.11,<2",
     "pandas>=3.1.1,<4",
@@ -54,7 +53,7 @@ api = [
 
 # market-data + risk-engine + execution-engine talk to Interactive Brokers.
 ib = [
-    "ib-async==2.1.0",  # maintained fork of the archived ib-async, exact pin (#403)
+    "ib-async==2.1.0",  # maintained fork of the archived ib-insync, exact pin (#403)
     # Required by ib_async.parseIBDatetime which uses ZoneInfo('US/Central').
     # python:3.11-slim does NOT ship system tzdata ; without this, IB callbacks
     # crash silently on accounts with execution history. Documented incident

@@ -51,7 +51,7 @@ behind an auth boundary. Every push to `main` redeploys it automatically (see
 - Tick stream published on Redis (throttled ~200 ms); IB delayed market data, see Known limitations
 - Structure factory: **straddle**, **strangle**, **risk reversal**, **butterfly**,
   **calendar** — built by delta pillar + tenor, delta-hedged via a 6E futures leg
-- Marketable-limit pricing off the live touch; full order lifecycle (submit → fills
+- Marketable-limit pricing off the quoted touch (IB delayed data); full order lifecycle (submit → fills
   → booked position) with idempotency and reconciliation against the IB mirror
 
 ### Volatility analytics
@@ -66,7 +66,7 @@ behind an auth boundary. Every push to `main` redeploys it automatically (see
 ### Risk + P&L
 - Greeks aggregation (Δ / Γ / V / Θ / vanna / volga) across open structures, per-tenor vega
 - P&L attribution — Taylor decomposition (δ·dS + ½Γ·dS² + V·dσ + Θ·dt + residual)
-- Delta hedge modes: static / threshold / scheduled; computed greek limits; VaR
+- Delta hedge sent with the trade as one package, on the trader's choice; greek limits the trader types in; VaR
 
 ### Admin & observability
 - Versioned vol config in Postgres (append-only), edited in the web desk and
@@ -232,8 +232,8 @@ against the code on 2026-11-10).
 | L4 | **Closed markets serve the last grid** | Weekends and holidays, the desk shows the last complete surface with its timestamp and a closed-market banner; nothing updates until the open. |
 | L5 | **Alerts by email, one person** | Prometheus rules and the host disk guard mail an SNS topic; there is no paging, no on-call, no second operator. |
 | L6 | **Manual trading only** | Signals inform; every order is placed by the trader on the desk (`manual_mode`). Risk limits and the kill switch gate those orders; there is no signal-to-order automation. |
-| L7 | **One host, no high availability** | Everything runs on one EC2 instance. A host loss is a rebuild from `setup.sh` + the latest S3 dump ([runbooks](docs/ops/runbooks.md#3-restore-from-backup)); the restore drill has not been run yet. |
-| L8 | **IB-sourced data on a public page** | The public read-only desk shows IB-derived prices and surfaces; the redistribution terms are being settled (#307). |
+| L7 | **One host, no high availability** | Everything runs on one EC2 instance. A host loss is a rebuild from `setup.sh` + the latest S3 dump ([runbooks](docs/ops/runbooks.md#3-restore-from-backup)); a test restore into a scratch container ran on 2026-11-14, a restore over the live database never has, and the restore time is not measured. |
+| L8 | **IB-sourced data on a public page** | The public read-only desk shows IB-derived prices and surfaces; the owner decided on 2026-11-14 to keep it public ([data terms](docs/ops/data-terms.md)). |
 
 ## Data sources and attribution
 
@@ -266,7 +266,7 @@ redeploy. See [`docs/ops/deployment.md`](docs/ops/deployment.md).
 
 ## Testing
 
-```powershell
+```bash
 python -m ruff check src tests                       # lint
 PYTHONPATH=src python -m pytest                       # ~730 unit tests, < 15s
 PYTHONPATH=src lint-imports                           # architecture contracts

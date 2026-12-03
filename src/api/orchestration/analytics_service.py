@@ -26,6 +26,7 @@ _COUNTED_TABLES: tuple[tuple[str, type], ...] = (
 
 _MONITORED_ENGINES: tuple[str, ...] = (
     keys.ENGINE_MARKET_DATA, keys.ENGINE_VOL, keys.ENGINE_RISK,
+    keys.ENGINE_DB_WRITER, keys.ENGINE_EXECUTION, keys.ENGINE_ANALYTICS,
 )
 
 

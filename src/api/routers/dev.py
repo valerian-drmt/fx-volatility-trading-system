@@ -132,6 +132,8 @@ ENGINES_CONFIG: list[dict[str, Any]] = [
      "out": None, "stale_s": 30},
     {"name": keys.ENGINE_EXECUTION, "hb": keys.HEARTBEAT.format(engine_name=keys.ENGINE_EXECUTION),
      "out": None, "stale_s": 10},
+    {"name": keys.ENGINE_ANALYTICS, "hb": keys.HEARTBEAT.format(engine_name=keys.ENGINE_ANALYTICS),
+     "out": None, "stale_s": 300},
 ]
 
 

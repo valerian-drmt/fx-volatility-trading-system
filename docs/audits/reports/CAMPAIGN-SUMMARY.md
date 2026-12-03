@@ -118,6 +118,11 @@ restored** and its presence on the host is unverified — `RESTORE.md`'s own log
 
 ## Owed to Valérian (cannot be done by audit)
 
+> State on 2026-12-03: see [`REVERIFICATION-2026-12-03.md`](REVERIFICATION-2026-12-03.md).
+> The three decisions are taken, the first restore test ran on 2026-11-14;
+> the `REDIS_PASSWORD` rotation is not confirmed in the repo and most of the
+> live drills have not been run. The list below is the text of 2026-08-01.
+
 - **Rotate `REDIS_PASSWORD`** — F-02: logged in cleartext at every API startup into stdout
   and Loki for the full retention window.
 - **~60 live-verification drills** across audits 3/4/5/8/9, each with exact commands:
