@@ -148,6 +148,16 @@ esac
   echo "AUTH_COOKIE_SECURE=true"
 } >> /opt/fxvol/.env
 
+# The file is read by compose and, at boot, by systemd (EnvironmentFile),
+# which do not treat quotes, spaces, '#', '$' or a backslash alike: a value
+# holding one of them works on a deploy and breaks on the next reboot. Say so
+# NOW, by variable name only, never the value (audit 08, OPS-19).
+odd="$( { grep -E '^[A-Z_][A-Z0-9_]*=.*[[:space:]"$#\\]' /opt/fxvol/.env || true; grep -E "^[A-Z_][A-Z0-9_]*=.*'" /opt/fxvol/.env || true; } | cut -d= -f1 | sort -u | tr '\n' ' ')"
+if [ -n "${odd}" ]; then
+  echo "WARNING: these variables hold a character that compose and systemd read differently (space, quote, #, dollar, backslash): ${odd}" >&2
+  echo "WARNING: the stack may not come back identical after a reboot; use URL-safe values (docs/ops/secrets.md)" >&2
+fi
+
 # --- host cron: keep the nightly backup wrapper current -----------------------
 # setup.sh installs it once at first boot; re-installing here means a host set
 # up before the wrapper existed, or a renamed script, still gets a working cron
@@ -194,6 +204,11 @@ install -m 0755 /dev/stdin /etc/cron.hourly/fxvol-disk-check <<'CRON'
 #!/bin/sh
 # Managed by infrastructure/ec2/setup.sh + remote-deploy.sh — do not edit by hand.
 exec /bin/sh /opt/fxvol/infrastructure/ec2/disk_check.sh >> /var/log/fxvol-disk-check.log 2>&1
+CRON
+install -m 0755 /dev/stdin /etc/cron.daily/fxvol-cert-check <<'CRON'
+#!/bin/sh
+# Managed by infrastructure/ec2/setup.sh + remote-deploy.sh — do not edit by hand.
+exec /bin/sh /opt/fxvol/infrastructure/ec2/cert_check.sh >> /var/log/fxvol-cert-check.log 2>&1
 CRON
 
 # --- pull + migrate + restart ------------------------------------------------

@@ -13,6 +13,7 @@ Both end at the same SNS topic; only the first depends on the obs profile:
 |---|---|---|---|
 | Prometheus rules → Alertmanager → SNS | the `obs` profile on the host (`obs/alerts.yml`, `obs/alertmanager.yml`) | engines down or stalled, api down, IB session down, crash loops, db-writer lag, disk, memory caps, backup age | the obs profile up; instance role with `sns:Publish`; IMDS reachable from the container |
 | Host cron → SNS | `/etc/cron.hourly/fxvol-disk-check` (`infrastructure/ec2/disk_check.sh`) | root disk ≥ 80 % (prunes images itself ≥ 90 %) | instance role with `sns:Publish`; works with the obs profile down |
+| Host cron → SNS | `/etc/cron.daily/fxvol-cert-check` (`infrastructure/ec2/cert_check.sh`) | the certificate nginx serves on :443 expires in under 14 days, or none can be read | same role; reads the served certificate, not the file on disk, so a renewal that nginx never reloaded is caught |
 
 The IB watchdog (`infrastructure/ec2/ib_watchdog.sh`, every 2 min) is the
 third leg: it restarts the gateway and the four IB-bound engines
