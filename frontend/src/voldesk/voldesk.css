@@ -1370,6 +1370,9 @@ nav .data-attrib + .build-stamp{margin-top:0}
 .orders-table th,.orders-table td,
 .positions-table th,.positions-table td{text-align:center !important}
 .orders-table td,.orders-table th{padding:7px 10px;font-size:12.5px}
+/* Product: one line, capped; a long broker reason is cut with an ellipsis and
+   stays readable in full on hover (title). */
+.orders-table td.ord-product{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Type column = a CATEGORY (entry vs closing), so it uses hues outside the
    red/orange/green state palette : slate-blue for opening, violet for closing. */
 .ord-dir{font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:3px}

@@ -1168,7 +1168,7 @@ export function TradeView({ tweaks }: { tweaks: TradeTweaks }): JSX.Element {
                       <td className="mono dim">{o.ts}</td>
                       <td className="mono dim">{o.tradeNo != null ? "#" + o.tradeNo : (o.tradeTag ?? "—")}</td>
                       <td className="mono dim">{o.contract ?? "—"}</td>
-                      <td>
+                      <td className="ord-product" title={o.note ? `${o.label} · ${o.note}` : o.label}>
                         {o.label}
                         {o.note && <span className="dim small"> · {o.note}</span>}
                       </td>
