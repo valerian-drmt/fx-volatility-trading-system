@@ -118,7 +118,7 @@ restored** and its presence on the host is unverified — `RESTORE.md`'s own log
 
 ## Owed to Valérian (cannot be done by audit)
 
-> State on 2026-12-03: see [`REVERIFICATION-2026-12-03.md`](REVERIFICATION-2026-12-03.md).
+> State on 2026-12-03: see [`REVERIFICATION-2026-12-03.md`](REVERIFICATION-2026-12-03.md) (Blocker and High) and [`REVERIFICATION-MEDIUM-LOW-2026-12-03.md`](REVERIFICATION-MEDIUM-LOW-2026-12-03.md) (Medium and Low: 92 fixed, 3 removed, 5 decided, 41 partial, 57 open of 198).
 > The three decisions are taken, the first restore test ran on 2026-11-14;
 > the `REDIS_PASSWORD` rotation is not confirmed in the repo and most of the
 > live drills have not been run. The list below is the text of 2026-08-01.
