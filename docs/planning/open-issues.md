@@ -6,7 +6,18 @@ date). The analysis of the order path itself is in
 `docs/audits/reports/order-lifecycle/`; this file only says what remains and
 what closes each ticket.
 
-## Where it stands (2026-11-14, end of day)
+## Status on 2026-12-03
+
+Every ticket named in this file is closed and merged; GitHub has no open
+issue. The operator tickets closed on 2026-12-02 (#345, #346) and 2026-12-03
+(#341: the paper IB suite ran, 2 passed on Gateway 10.53.1a,
+`tests/STRUCTURE.md`), and the epics closed with them. The text below is the
+state of 2026-11-14 and is kept as the record of how each ticket closed.
+
+What the tickets did not cover, and is still owed, is listed in
+[iteration-plan.md](iteration-plan.md#status-on-2026-12-03).
+
+## Where it stood (2026-11-14, end of day)
 
 Fourteen of the fifteen code tickets are done on local `main` and close when
 their commit is merged (`git update`). Nothing is deployed yet.

@@ -232,8 +232,8 @@ against the code on 2026-11-10).
 | L4 | **Closed markets serve the last grid** | Weekends and holidays, the desk shows the last complete surface with its timestamp and a closed-market banner; nothing updates until the open. |
 | L5 | **Alerts by email, one person** | Prometheus rules and the host disk guard mail an SNS topic; there is no paging, no on-call, no second operator. |
 | L6 | **Manual trading only** | Signals inform; every order is placed by the trader on the desk (`manual_mode`). Risk limits and the kill switch gate those orders; there is no signal-to-order automation. |
-| L7 | **One host, no high availability** | Everything runs on one EC2 instance. A host loss is a rebuild from `setup.sh` + the latest S3 dump ([runbooks](docs/ops/runbooks.md#3-restore-from-backup)); the restore drill has not been run yet. |
-| L8 | **IB-sourced data on a public page** | The public read-only desk shows IB-derived prices and surfaces; the redistribution terms are being settled (#307). |
+| L7 | **One host, no high availability** | Everything runs on one EC2 instance. A host loss is a rebuild from `setup.sh` + the latest S3 dump ([runbooks](docs/ops/runbooks.md#3-restore-from-backup)); a test restore into a scratch container ran on 2026-11-14, a restore over the live database never has, and the restore time is not measured. |
+| L8 | **IB-sourced data on a public page** | The public read-only desk shows IB-derived prices and surfaces; the owner decided on 2026-11-14 to keep it public ([data terms](docs/ops/data-terms.md)). |
 
 ## Data sources and attribution
 

@@ -99,6 +99,28 @@ Iterations 10 to 16 shipped to prod between 2026-11-10 10:00 and 17:00 UTC
 | Host split (#374) | closed: not needed on the 2026-11-10 numbers; reopen rule on the ticket |
 | Re-verification of the 12 audit epics against `main` | one pass before tagging v1.0.0 |
 
+## Status on 2026-12-03
+
+No open issue on GitHub; every card of board #5 is in Done. The table of
+2026-11-10 above is settled: the drills, the paper suite, the data-terms
+decisions, the response models (#416), the obs images (#415), the `ib_async`
+migration (#403) and the React Compiler rules (#404) are closed.
+
+What is still owed, none of it a ticket today:
+
+| Item | Waiting on |
+|---|---|
+| A restore over the live database (`docs/ops/runbooks.md` 3.2) and a measured restore time | the owner, on the host |
+| A plain rollback, with no migration in between (`docs/ops/runbooks.md` section 2) | the owner, on the host |
+| The two procedures marked "Walked: no" in `docs/ops/runbooks.md` | the owner, on the host |
+| The live drills of audits 3, 4, 5, 8 and 9 that were not run | the owner and engineering, with the stack up |
+| One week of `CPUSurplusCreditsCharged`, then the one-year EC2 Instance plan (`docs/ops/aws-cost-2026-11.md`) | the owner, in the console |
+| Combo (BAG) orders: written, switched off (`EXECUTION_USE_COMBO`), never sent to IB | a paper session |
+| Tag `v1.0.0` | the owner: not now (decided 2026-12-03) |
+
+The re-verification of the audit findings against `main` was done on
+2026-12-03: `docs/audits/reports/REVERIFICATION-2026-12-03.md`.
+
 ## The iterations
 
 ### Iteration 1 — Stop the bleeding (safety P0 + one visible win)
