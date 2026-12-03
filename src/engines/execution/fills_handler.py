@@ -117,6 +117,28 @@ def attach_fill_handlers(
         )
 
 
+# IB can send its refusal message a moment AFTER the Inactive status. The
+# status alone reads as a hold, and no second status event follows, so the
+# order waited as "held" until the reaper ended it with no reason (trade 117,
+# 2026-12-02: 57 minutes). One look at the trade's log shortly after.
+HELD_RECHECK_S = 3.0
+_HELD_RECHECKS: set[asyncio.Task[None]] = set()
+
+
+async def _recheck_held(trade: Any, order_id: int, sm: async_sessionmaker[AsyncSession]) -> None:
+    await asyncio.sleep(HELD_RECHECK_S)
+    status = str(getattr(getattr(trade, "orderStatus", None), "status", "") or "")
+    if status == "Inactive" and ib_reason_from_trade(trade) is not None:
+        # Same handler: Inactive WITH a reason is a rejection, with IB's words.
+        await _on_order_status(trade, order_id, sm)
+
+
+def _recheck_held_later(trade: Any, order_id: int, sm: async_sessionmaker[AsyncSession]) -> None:
+    task = asyncio.get_running_loop().create_task(_recheck_held(trade, order_id, sm))
+    _HELD_RECHECKS.add(task)
+    task.add_done_callback(_HELD_RECHECKS.discard)
+
+
 async def _on_order_status(
     trade: Any, order_id: int,
     sm: async_sessionmaker[AsyncSession],
@@ -157,6 +179,7 @@ async def _on_order_status(
                 _audit(db, order, "order_held", "warning",
                        f"ib status={status} why_held={why_held or '-'}", {"why_held": why_held})
                 ws_event = {"event_type": "order_held", "why_held": why_held}
+                _recheck_held_later(trade, order_id, sm)
             elif tr.new_state == "submitted":
                 observe_submitted(("trade_order", order_id))
                 await mark_submitted(db, order, now=now)

@@ -36,6 +36,7 @@ IB's status is read by `core/execution/order_states.py`:
 | `Cancelled` / `ApiCancelled`, no error | `cancelled` if the desk asked, `expired` otherwise |
 | `Inactive`, with an IB error | `rejected` |
 | `Inactive`, no error | **held**: the order is working (outside hours, a price cap); an `order_held` event says why |
+| `Inactive`, and the IB error reaches the trade's log afterwards | `rejected`, with the error text: the log is read once more `HELD_RECHECK_S` (3 s) after a hold, because no second status event follows the message |
 | notice 10349 (time in force set to DAY) | ignored: the order is live |
 
 ## One writer
@@ -174,6 +175,13 @@ and a fallback BUY sits below the ask / SELL above the bid, so it does not cross
 that non-marketable rest is exactly why a leg with no live quote hangs `submitted`.
 `_live_quote` warms a cold market-data line with a few retries first (the common
 case for the 2nd+ leg of a strangle/spread) so it prices off the touch and fills.
+
+**The BUY legs are sent first** (`buys_first`), then the engine gives them up to
+`BUY_FIRST_WAIT_S` (5 s) to fill, then the SELL legs follow whatever happened.
+Each leg is its own order, so a short leg sent first is margined alone. Trade
+117 on 2026-12-02, a butterfly: the short lower call went first, IB answered
+`Inactive` at once, the two other legs filled, and the position was not the
+trade. The wait orders the sending; it is not a condition on it.
 
 **The limit sent is not the touch, it is `MARKETABLE_LIMIT_BUFFER` (25 %) beyond
 it** (`crossing_limit`: BUY above the ask, SELL below the bid). It is the cap of a
