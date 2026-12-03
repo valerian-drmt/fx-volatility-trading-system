@@ -37,7 +37,15 @@ from bus import keys
 from bus.account_cache import read_account_snapshot
 from bus.spot_cache import spot_fallbacks
 from core.contracts import is_linear, parse_local_symbol
-from core.pricing.bs import bs_delta, bs_gamma, bs_price, bs_theta, bs_vega
+from core.pricing.bs import (
+    MIN_YEARS_TO_EXPIRY,
+    bs_delta,
+    bs_gamma,
+    bs_price,
+    bs_theta,
+    bs_vega,
+    years_to_expiry,
+)
 from core.risk import greek_limits as gl
 from core.risk.attribution import (
     ATTRIB_GROUP_KEYS,
@@ -874,7 +882,7 @@ async def _resolve_book(db: AsyncSession, redis: aioredis.Redis | None = None) -
                 "qty_signed": qty_signed, "mult": spec.multiplier,
             })
         elif spec.option_type and spec.strike and p.expiry and p.iv:
-            T = max(0.001, (p.expiry - today).days / 365.0)
+            T = years_to_expiry(p.expiry, today)
             iv_dec = float(p.iv)
             right = "C" if spec.option_type == "CALL" else "P"
             baselines.append({
@@ -1229,7 +1237,7 @@ async def pin_risk(db: DbDep, redis: RedisDep) -> dict[str, Any]:
         if not p.expiry or not p.iv:
             continue  # need T + IV for BS reval
         dte = (p.expiry - today).days
-        T = max(0.001, dte / 365.0)
+        T = max(MIN_YEARS_TO_EXPIRY, dte / 365.0)
         iv_dec = float(p.iv)
         right = "C" if spec.option_type == "CALL" else "P"
         K = float(spec.strike)
@@ -1344,7 +1352,7 @@ async def scenarios(db: DbDep) -> dict[str, Any]:
                 "npv_base": qty_signed * mult * current_spot,
             })
         elif spec.option_type and spec.strike and p.expiry and p.iv:
-            T = max(0.001, (p.expiry - today).days / 365.0)
+            T = years_to_expiry(p.expiry, today)
             iv_dec = float(p.iv)
             iv_sum += iv_dec
             iv_count += 1
