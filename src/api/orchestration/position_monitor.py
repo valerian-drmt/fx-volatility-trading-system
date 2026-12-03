@@ -21,6 +21,7 @@ hedge is the trader's choice on the ticket (`engines.execution.package_hedge`).
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
@@ -30,6 +31,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from api.config import get_settings
+from bus import keys
 from bus.publisher import publish_exit_alert, publish_position_update
 from core.positions.exit_rules import (
     EXIT_RULES,
@@ -53,6 +55,23 @@ from persistence.models import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def parse_surface_payload(payload: Any) -> tuple[dict | None, float | None, float | None]:
+    """(surface, spot, 3M ATM vol in percent) from the ``latest_vol_surface`` payload."""
+    if not isinstance(payload, dict):
+        return None, None, None
+    surface = payload.get("surface")
+    if not isinstance(surface, dict):
+        return None, None, None
+    spot = payload.get("spot")
+    atm = (surface.get("3M") or {}).get("atm")
+    iv = atm.get("iv") if isinstance(atm, dict) else None
+    return (
+        surface,
+        float(spot) if isinstance(spot, (int, float)) else None,
+        float(iv) * 100.0 if isinstance(iv, (int, float)) else None,
+    )
 
 
 class PositionMonitorScheduler:
@@ -163,7 +182,8 @@ class PositionMonitorScheduler:
             db, struct.id, surface, spot_eff, now,
         )
 
-        days_elapsed = (now - pos.opened_at).total_seconds() / 86400.0
+        opened_at = pos.opened_at if pos.opened_at.tzinfo else pos.opened_at.replace(tzinfo=UTC)
+        days_elapsed = (now - opened_at).total_seconds() / 86400.0
         if live_mark is not None and live_mark.n_surface_missing == 0:
             mark_value = live_mark.mark_value_usd
             current_vega = live_mark.total_vega_usd_per_volpt
@@ -336,6 +356,42 @@ class PositionMonitorScheduler:
             })
 
         return {"alert_persisted": alert_persisted}
+
+    async def _recent_alert_exists(
+        self, db: AsyncSession, position_id: int, rule_name: str, now: datetime,
+    ) -> bool:
+        """True when this rule already alerted on this position inside the cooldown."""
+        cutoff = now - self.alert_cooldown
+        existing = (await db.execute(
+            select(ExitAlert).where(ExitAlert.position_id == position_id)
+            .where(ExitAlert.rule_triggered == rule_name)
+            .where(ExitAlert.timestamp > cutoff).limit(1)
+        )).scalar_one_or_none()
+        return existing is not None
+
+    async def _best_effort_market_snapshot_full(
+        self,
+    ) -> tuple[dict | None, float | None, float | None]:
+        """The published surface, its spot and the 3M ATM vol in percent.
+
+        All three None when Redis is empty or unreachable (closed market).
+        The method was deleted with the monitor's hedges in #512 while its
+        call stayed: every cycle with an open position then raised
+        AttributeError, no metric row was written and no exit alert fired
+        (found on 2026-12-03, audit 05 DI-01).
+        """
+        try:
+            from api.dependencies import get_redis_client_or_none
+            client = get_redis_client_or_none()
+            if client is None:
+                return None, None, None
+            raw = await client.get(keys.LATEST_VOL_SURFACE.format(symbol=self.symbol))
+            if not raw:
+                return None, None, None
+            return parse_surface_payload(json.loads(raw))
+        except Exception:
+            logger.warning("position_monitor_market_snapshot_failed", exc_info=True)
+            return None, None, None
 
     async def _publish_ws_updates(self) -> None:
         """Best-effort PUBLISH of position_updates + exit_alerts to Redis.
