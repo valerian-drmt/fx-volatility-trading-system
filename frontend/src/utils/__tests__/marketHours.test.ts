@@ -28,8 +28,9 @@ describe("feedState", () => {
     expect(feedState("missing", true)).toEqual({ label: "no feed", tone: "down" });
     expect(feedState("stale", true)).toEqual({ label: "feed stale", tone: "warn" });
   });
-  it("a live stream is Market open even if the calendar disagrees (holiday session, clock skew)", () => {
-    expect(feedState("live", false)).toEqual({ label: "Market open", tone: "open" });
+  it("a live stream on a closed market is still Market closed: the engine re-sends its last tick", () => {
+    expect(feedState("live", false)).toEqual({ label: "Market closed", tone: "closed" });
+    expect(feedState("live", true)).toEqual({ label: "Market open", tone: "open" });
   });
 });
 

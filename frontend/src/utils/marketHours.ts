@@ -25,10 +25,14 @@ export interface FeedState {
   tone: FeedTone;
 }
 
-/** Ticks freshness + market calendar -> what the badge says. */
+/** Ticks freshness + market calendar -> what the badge says.
+ *
+ * The calendar decides first. A closed market still has a "live" stream: the
+ * engine re-sends its last tick every few seconds to keep the value alive, so
+ * tick recency alone read "Market open" all weekend (audit 09, FE-03). */
 export function feedState(status: FreshStatus, marketOpen: boolean): FeedState {
-  if (status === "live") return { label: "Market open", tone: "open" };
   if (!marketOpen) return { label: "Market closed", tone: "closed" };
+  if (status === "live") return { label: "Market open", tone: "open" };
   if (status === "stale") return { label: "feed stale", tone: "warn" };
   return { label: "no feed", tone: "down" };
 }
