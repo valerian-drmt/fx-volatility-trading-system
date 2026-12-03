@@ -1,5 +1,13 @@
 # EC2 deployment — fxvol (operational runbook)
 
+> **Read this first (2026-12-03).** The status paragraphs below were written
+> in July 2026 and are kept as history. Today: continuous deploy is ON (a merge
+> to `main` builds eight images and deploys them), the site serves behind
+> CloudFront, the host is a t3.medium running the `engines`, `ib` and `obs`
+> profiles, and logs go to Loki (the `awslogs` driver was never adopted). The
+> documents of record are [`docs/ops/deployment.md`](../../docs/ops/deployment.md)
+> and [`docs/ops/runbooks.md`](../../docs/ops/runbooks.md).
+
 > **Status of record lives in `STATE.md`** — this file is the *procedure* runbook.
 > Summary as of 2026-07-17: the AWS resources and the EC2 instance are provisioned,
 > the CD pipeline (`deploy.yml`) is restored on `main` but **gated OFF**

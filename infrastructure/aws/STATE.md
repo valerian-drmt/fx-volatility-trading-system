@@ -6,6 +6,14 @@
 
 ## 0. Status of record (delta since the 2026-04-27 snapshot)
 
+> **Read this first (2026-12-03).** The status paragraphs below were written
+> in July 2026 and are kept as history. Today: continuous deploy is ON (a merge
+> to `main` builds eight images and deploys them), the site serves behind
+> CloudFront, the host is a t3.medium running the `engines`, `ib` and `obs`
+> profiles, and logs go to Loki (the `awslogs` driver was never adopted). The
+> documents of record are [`docs/ops/deployment.md`](../../docs/ops/deployment.md)
+> and [`docs/ops/runbooks.md`](../../docs/ops/runbooks.md).
+
 **As of 2026-07-17:**
 
 - EC2 instance **`i-082e72f0186c9d019`** (t3.medium today, launched as t3.small; eu-west-1) launched + EIP +

@@ -1,27 +1,33 @@
 # Risk: greeks, limits, VaR, attribution, hedging
 
 The risk framework turns a book of option legs into a small set of risk axes,
-caps each axis against a stress-loss budget, decomposes realized P&L into greek
-contributions, and keeps net delta inside a band. All the math is pure
-(`core/` contract); the api/engine layers own the I/O.
+measures them, and decomposes realized P&L into greek contributions. It caps
+nothing and holds no band: limits are the trader's (below). All the math is
+pure (`core/` contract); the api/engine layers own the I/O.
 
 ## Greeks
 
-Per-leg greeks come from Black-76 (`bs_greeks` in
-[`core/structures.py`](../../src/core/structures.py)), aggregated signed
-across legs. The book tracks six sensitivities:
+Per-leg greeks come from the one Black-76 kernel
+([`core/pricing/bs.py`](../../src/core/pricing/bs.py)); the book's figures are
+scaled and summed, signed, in
+[`core/risk/greek_scaling.py`](../../src/core/risk/greek_scaling.py). The
+book tracks six sensitivities, in the units of
+[`vol-modeling/units.md`](../vol-modeling/units.md), which is the reference:
 
 | Greek | Unit | Meaning |
 |---|---|---|
-| Δ delta | USD cash-delta | spot exposure |
-| Γ gamma | USD / pip | delta drift per 1-pip spot move |
-| V vega | USD / vol point | exposure to a 1% IV change |
-| Θ theta | USD / day | time decay |
-| vanna | USD / vp·fig | dVega/dSpot — the skew cross-greek |
-| volga | USD / vp | dVega/dVol — the convexity cross-greek |
+| Δ delta | USD | spot exposure |
+| Γ gamma | USD per pip | change of delta for a 1-pip spot move |
+| V vega | USD per vol point | P&L for +1 % IV |
+| Θ theta | USD per day | time decay |
+| vanna | USD per vol point | change of delta for +1 % IV: the skew cross-greek |
+| volga | USD per vol point² | change of vega for +1 % IV: the convexity cross-greek |
 
-Vanna and volga are the risk-reversal and butterfly exposures respectively; the
-order builder surfaces all six as book *before → after* on every ticket.
+Vanna and volga are the risk-reversal and butterfly exposures respectively.
+On an order ticket, delta, gamma, vega and theta are the kernel's (`bs_greeks`
+returns those four); the ticket's vanna and volga rows are estimates computed
+in the browser (`frontend/src/voldesk/components/ticketNumbers.ts`) and are
+labelled as such. The book's own vanna and volga come from the risk engine.
 
 ## Limits: the trader's, and only the trader's
 

@@ -268,13 +268,13 @@ redeploy. See [`docs/ops/deployment.md`](docs/ops/deployment.md).
 
 ```bash
 python -m ruff check src tests                       # lint
-PYTHONPATH=src python -m pytest                       # ~730 unit tests, < 15s
+PYTHONPATH=src python -m pytest                       # the unit suite, a few minutes
 PYTHONPATH=src lint-imports                           # architecture contracts
 
 # Integration suites (gated by env)
-$env:DB_RUN_INTEGRATION = "1";    python -m pytest -m db_integration
-$env:REDIS_RUN_INTEGRATION = "1"; python -m pytest -m redis_integration
-$env:IB_RUN_INTEGRATION = "1";    python -m pytest -m integration
+DB_RUN_INTEGRATION=1    python -m pytest -m db_integration
+REDIS_RUN_INTEGRATION=1 python -m pytest -m redis_integration
+IB_RUN_INTEGRATION=1    python -m pytest -m integration
 
 # Frontend
 cd frontend
