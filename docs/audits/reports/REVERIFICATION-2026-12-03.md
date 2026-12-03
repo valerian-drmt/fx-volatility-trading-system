@@ -59,7 +59,7 @@ deployed when this file was written).
 | DI-11 | Money still `Float` in `booked_position_metric_history`, `ib_connection_state`, `book_state_snapshot_history`; `docs/architecture/database.md:84` says `Numeric` | engineering |
 | DI-15 | Option and contract marks in Redis carry no timestamp; a stalled execution engine serves marks up to 600 s old as current | engineering |
 | T7-09 | Two frontend mocks still serve a retired surface shape (`frontend/src/tests/mocks/handlers.ts`, `frontend/e2e/fixtures.ts`) | engineering |
-| OPS-03 | A deploy does not require green CI: `main` has no branch protection | the owner (GitHub setting) |
+| OPS-03 | Closed on 2026-12-03 after this read: `main` is protected, nine required checks, admins included (`infrastructure/github/main-protection.json`, applied by `scripts/ci/protect_main.sh`). The deploy itself still starts on a successful image build, not on CI | done |
 | OPS-06 | Memory limits sum to 7.3 GB on a 3.8 GB host; no check of the sum | engineering |
 | OPS-08 | IB watchdog cron, certbot cron, systemd unit, swap and firewall come only from the manual `setup.sh` | engineering and the owner on the host |
 | OPS-10 | Only Postgres is backed up; a host rebuild has never been walked | the owner |
