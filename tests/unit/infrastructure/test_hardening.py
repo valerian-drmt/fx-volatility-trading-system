@@ -128,3 +128,18 @@ def test_every_ssm_name_the_deploy_reads_is_in_the_inventory() -> None:
     missing = sorted(name for name in read if f"`{name}`" not in inventory and f"`{name}`," not in inventory)
     assert "AUTH_SALT" in read
     assert missing == [], missing
+
+
+def test_the_log_shipper_selects_containers_by_a_name_every_service_carries() -> None:
+    """Alloy used to select on the compose project name, which is the checkout
+    folder: `fxvol` on the host. Nothing was shipped from prod and the Logs
+    tab listed no container (2026-12-03)."""
+    alloy_cfg = (ROOT / "obs" / "alloy.alloy").read_text(encoding="utf-8")
+    assert "com.docker.compose.project=" not in alloy_cfg
+    assert re.search(r'name\s*=\s*"name"\s*values\s*=\s*\["fxvol-"\]', alloy_cfg)
+    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+    unnamed = sorted(
+        name for name, svc in compose["services"].items()
+        if not str(svc.get("container_name", "")).startswith("fxvol-")
+    )
+    assert unnamed == []
