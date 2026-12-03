@@ -112,7 +112,7 @@ Runs on record (append a row after each run):
 
 | Date | Gateway build | Result |
 |---|---|---|
-| _not yet run: needs the weekend window with the prod gateway stopped (docs/ops/runbooks.md 4.5)_ | | |
+| 2026-12-03 | 10.53.1a | 2 passed (connect and account values; positions and open orders), local gateway on 127.0.0.1:4002, prod gateway stopped for the run (docs/ops/runbooks.md 4.5) |
 
 ### Why not one folder per container pair (edge)
 
