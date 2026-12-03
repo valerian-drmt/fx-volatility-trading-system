@@ -79,6 +79,33 @@ class LiveSubmitAlreadyClaimed(LiveSubmitError):
 
 _OPT_TICK = 0.0001  # CME EUR-FOP minimum price variation
 
+# Legs are sent one order each. The BUY legs go first and get this long to
+# fill before the SELL legs follow, so a short leg reaches IB when the long
+# legs that cover it are already positions. Trade 117 (2026-12-02), a
+# butterfly: the short lower call went first, IB answered Inactive at once and
+# the two other legs filled, leaving a position that was not the trade.
+BUY_FIRST_WAIT_S = 5.0
+_BUY_DONE = frozenset({"Filled", "Cancelled", "ApiCancelled", "Inactive"})
+
+
+def buys_first(prepared: list[Any]) -> list[Any]:
+    """The legs in sending order: BUY legs, then SELL legs, each group in
+    its booked order. ``prepared`` holds ``(order, contract, is_market)``."""
+    return sorted(prepared, key=lambda t: 0 if str(t[0].side).upper() == "BUY" else 1)
+
+
+async def _wait_buys_done(trades: list[Any], timeout_s: float) -> None:
+    """Give the BUY legs up to ``timeout_s`` to fill. Never raises and never
+    blocks the SELL legs past the timeout: this orders the sending, it is not
+    a condition on it."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout_s
+    while loop.time() < deadline:
+        statuses = [str(getattr(getattr(t, "orderStatus", None), "status", "") or "") for t in trades]
+        if all(s in _BUY_DONE for s in statuses):
+            return
+        await asyncio.sleep(0.1)
+
 
 def order_ref(structure_id: int, order_id: int) -> str:
     """Durable idempotency key stamped on every IB order (``Order.orderRef``).
@@ -505,8 +532,13 @@ async def submit_structure_live(
             raise
 
         placed: list[dict[str, Any]] = []
+        prepared = buys_first(prepared)
+        buy_trades: list[Any] = []
         try:
             for order, contract, is_market in prepared:
+                if str(order.side).upper() != "BUY" and buy_trades:
+                    await _wait_buys_done(buy_trades, BUY_FIRST_WAIT_S)
+                    buy_trades = []   # waited once, before the first SELL leg
                 tif = order.time_in_force or "DAY"
                 if is_market:
                     # MarketOrder takes only (action, totalQuantity).
@@ -532,6 +564,8 @@ async def submit_structure_live(
                 attach_fill_handlers(
                     trade=trade, order_id=int(order.id), sessionmaker_factory=sm,
                 )
+                if str(order.side).upper() == "BUY":
+                    buy_trades.append(trade)
                 await mark_submitted(
                     db, order, ib_order_id=str(trade.order.orderId),
                     ib_perm_id=str(trade.order.permId) if trade.order.permId else None,
