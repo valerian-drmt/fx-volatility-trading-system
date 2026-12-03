@@ -18,7 +18,7 @@ scripts and has not been exercised yet.
 |---|---|
 | [Orientation](#0-orientation) | 2026-11-14 |
 | [Reboot](#1-reboot) | 2026-11-14 |
-| [Rollback](#2-rollback) | 2026-11-14 |
+| [Rollback](#2-rollback) | 2026-11-14 (past a migration), 2026-12-03 (plain) |
 | [Restore](#3-restore-from-backup) | 2026-11-14: test restore only (3.1); the real restore (3.2) has not been run |
 | [IB session recovery](#4-ib-session-recovery) | 2026-11-14 (manual recovery 4.3); the volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
@@ -160,9 +160,14 @@ and a `health` taken before the run ends shows the release still running.
 
 The first attempt launched the three commands back to back: the second run
 was cancelled by the third and the health checks proved nothing. Hence the
-paragraph above. Not walked: a rollback with no migration in between (the
-plain path), and a downgrade that loses data that matters (this one dropped
-an empty table).
+paragraph above. Not walked: a downgrade that loses data that matters (this
+one dropped an empty table).
+
+**Walked:** 2026-12-03, the plain path, on the pair `27e5911f` and `bb6318dd`
+(no migration between them). `deploy -Sha bb6318dd...` without the switch:
+the previous release live in 2 min 8 s, `/health` reported `bb6318dd`, ready
+200, database and Redis OK. Roll forward to `27e5911f` in 2 min 5 s, same
+checks. Each run was left to end before the next command.
 
 ## 3. Restore from backup
 
