@@ -18,8 +18,8 @@ scripts and has not been exercised yet.
 |---|---|
 | [Orientation](#0-orientation) | 2026-11-14 |
 | [Reboot](#1-reboot) | 2026-11-14 |
-| [Rollback](#2-rollback) | 2026-11-14 |
-| [Restore](#3-restore-from-backup) | 2026-11-14: test restore only (3.1); the real restore (3.2) has not been run |
+| [Rollback](#2-rollback) | 2026-11-14 (past a migration), 2026-12-03 (plain) |
+| [Restore](#3-restore-from-backup) | 2026-12-03: test restore (3.1), 65 s; the real restore (3.2) has not been run |
 | [IB session recovery](#4-ib-session-recovery) | 2026-11-14 (manual recovery 4.3); the volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
 ## 0. Orientation
@@ -160,9 +160,14 @@ and a `health` taken before the run ends shows the release still running.
 
 The first attempt launched the three commands back to back: the second run
 was cancelled by the third and the health checks proved nothing. Hence the
-paragraph above. Not walked: a rollback with no migration in between (the
-plain path), and a downgrade that loses data that matters (this one dropped
-an empty table).
+paragraph above. Not walked: a downgrade that loses data that matters (this
+one dropped an empty table).
+
+**Walked:** 2026-12-03, the plain path, on the pair `27e5911f` and `bb6318dd`
+(no migration between them). `deploy -Sha bb6318dd...` without the switch:
+the previous release live in 2 min 8 s, `/health` reported `bb6318dd`, ready
+200, database and Redis OK. Roll forward to `27e5911f` in 2 min 5 s, same
+checks. Each run was left to end before the next command.
 
 ## 3. Restore from backup
 
@@ -205,9 +210,15 @@ API Trusted IPs), `/etc/letsencrypt`, and the obs volumes. See
 orders. Two defects found and fixed: the script listed the bucket to find
 the newest dump, which the instance role may not do (the dump was named by
 hand; the script now reads the stamp), and three of the tables it counts had
-been renamed and read "absent". The restore was not timed: no RTO figure
-yet, the script times it from the next run. Section 3.2 (a real restore over
-the live database) has never been run.
+been renamed and read "absent". The restore was not timed that day.
+
+**Walked:** 2026-12-03, section 3.1 again. The pre-deploy dump of that day
+(57 MB), named by the script from the backup stamp, restored into the scratch
+container in **65 s**: 35 tables, alembic `075_trade_legs_apart`, 131 trades,
+178 orders, 218 fills. That is the measured restore time of the database
+itself; a real restore adds stopping and starting the stack, about two
+minutes on the deploys of the same day. Section 3.2 (a real restore over the
+live database) has never been run.
 
 ## 4. IB session recovery
 
@@ -323,7 +334,9 @@ and `admin` (tunnel) profiles on the PC.
 **Close the access:** delete the parameter in the console and redeploy; the
 deploy sets the role back to NOLOGIN. **Rotate:** change the value, redeploy.
 
-**Walked:** no (added 2026-11-12).
+**Walked:** 2026-12-03, the query path only: `prod_db.py -f <file> --csv`
+answered through the tunnel as `fxvol_reader`, several times that day.
+Opening, closing and rotating the access were not exercised.
 
 ## 6. An order is stuck
 
@@ -388,4 +401,6 @@ tighter than the book: the Risk settings).
 written by one module (`persistence.order_state`), which also releases the
 reservation and finalises the trade; a hand edit leaves both behind.
 
-**Walked:** no (added 2026-11-14).
+**Walked:** 2026-12-03, steps 1 and 2, on a quiet book: the step 1 query
+returned no waiting order and `GET /api/v1/orders` answered 200. Steps 3
+and 4 need an order that is really stuck and were not exercised.

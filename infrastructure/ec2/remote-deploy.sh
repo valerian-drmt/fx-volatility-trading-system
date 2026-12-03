@@ -356,6 +356,14 @@ done
 docker compose exec -T nginx nginx -t
 docker compose exec -T nginx nginx -s reload
 
+# Same for the log shipper: its config is a bind-mounted file, so a config-only
+# change is not picked up by `compose up -d`. It keeps its read positions in a
+# volume, so a restart re-ships nothing. Only when the obs profile runs;
+# best-effort, logs must never fail a deploy.
+if docker ps --format '{{.Names}}' | grep -qx fxvol-alloy; then
+  docker compose restart alloy >/dev/null 2>&1 || echo "remote-deploy: alloy restart failed (logs may lag)" >&2
+fi
+
 # Bootstrap path: on the first-ever deploy postgres only exists now — the
 # idempotent re-run is a no-op on the normal path.
 docker compose exec -T api python -m alembic -c src/persistence/alembic.ini upgrade head

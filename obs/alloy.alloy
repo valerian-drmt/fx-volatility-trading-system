@@ -15,9 +15,14 @@ discovery.docker "docker" {
 	host             = "tcp://docker-socket-proxy:2375"
 	refresh_interval = "5s"
 
+	// By container name, not by compose project: the project is named after
+	// the checkout folder (`fxvol` on the host, the repo name on a PC), so a
+	// filter on the repo name shipped nothing from prod and the Logs tab
+	// listed no container (2026-12-03). Every service sets `container_name:
+	// fxvol-<service>`; tests/unit/infrastructure pins that.
 	filter {
-		name   = "label"
-		values = ["com.docker.compose.project=fx-volatility-trading-system"]
+		name   = "name"
+		values = ["fxvol-"]
 	}
 }
 
