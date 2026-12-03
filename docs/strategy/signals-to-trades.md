@@ -71,9 +71,8 @@ The preview
 sizes with `compute_sizing` in `core/trade_preview.py`
 (`base × z_factor × book_penalty × event_dampener × regime_mult`), and in the
 manual mode it always runs today the trader's `qty` overrides the result.
-The regime acts on the limits instead: `apply_regime_to_limits` scales
-`max_book_vega_usd` and `max_loss_per_trade_pct` by 0.7 in `stressed` and 0 in
-`pre_event`.
+The regime scales no limit: the code derives none (owner rule, 2026-11-13),
+and the settings that once carried them were removed on 2026-12-03.
 
 ## From a reading to a submitted trade
 

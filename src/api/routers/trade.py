@@ -49,7 +49,7 @@ from core.trade_preview import (
     run_pre_submit_checks,
     simulate_scenarios,
 )
-from core.trade_preview_regime import apply_regime_to_limits, regime_label
+from core.trade_preview_regime import regime_label
 from core.units import EUR_FOP_MULTIPLIER
 from core.vol.cadence import is_surface_fresh, surface_age_limit_s
 from persistence.models import (
@@ -379,13 +379,10 @@ async def create_preview(req: PreviewRequest, db: DbDep, symbol: str = Query("EU
     if not free_legs and req.structure_type is None:
         raise HTTPException(400, "legs or structure_type required (or use ?scenario=…)")
 
-    # 2. Limits + book + surface + regime. Regime conditions both the
-    #    sizing multiplier (compute_sizing) and the *limits* themselves
-    #    (apply_regime_to_limits → tightens max_book_vega in stressed,
-    #    collapses to zero in pre_event).
-    raw_limits = await _load_limits(db)
+    # 2. Settings + book + surface + regime. The regime conditions the
+    #    sizing multiplier (compute_sizing); it scales no limit.
+    limits = await _load_limits(db)
     regime = await _load_regime(db, symbol=symbol)
-    limits = apply_regime_to_limits(raw_limits, regime)
     book = await _load_book(db, symbol, limits.get("starting_capital_usd", 100000.0))
     surface, surface_age_s = await _read_surface_redis(symbol)
     surface_source = "live"

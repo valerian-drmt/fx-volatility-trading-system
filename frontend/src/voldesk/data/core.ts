@@ -265,9 +265,6 @@ export const limits = {
   var99: { cap: 420, unit: "$k" },
   deltaBandUsd: Math.round(5000 * DELTA_CASH), // cash dollar-delta band
   skewVarPct: 20,
-  // Live vega budget from risk config (config_scalar 'max_book_vega_usd'); 0
-  // until the config row resolves — never a mock fallback.
-  vegaCapUsd: 0,
 };
 export type Limits = typeof limits;
 

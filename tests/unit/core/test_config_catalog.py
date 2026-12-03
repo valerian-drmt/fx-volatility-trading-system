@@ -44,7 +44,7 @@ def test_validate_bounds_by_unit():
     assert cc.validate(d, 3) is None
     assert cc.validate(d, 0) is not None
     # usd ≥ 0
-    u = cc.param("trade", "max_book_vega_usd")
+    u = cc.param("trade", "book_vega_neutral_threshold")
     assert u is not None
     assert cc.validate(u, 5000) is None
     assert cc.validate(u, -1) is not None

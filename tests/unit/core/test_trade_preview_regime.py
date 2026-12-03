@@ -1,18 +1,11 @@
-"""Unit tests for core.trade_preview_regime.
-
-Pure-helper coverage : regime label normalisation + multiplier application
-on the scalable risk-limit subset.
-"""
+"""Unit tests for core.trade_preview_regime: the regime label of a preview."""
 from __future__ import annotations
 
 import pytest
 
-from core.trade_preview_regime import (
-    LIMIT_MULTIPLIERS,
-    SCALABLE_LIMITS,
-    apply_regime_to_limits,
-    regime_label,
-)
+from core import config_catalog as cc
+from core import trade_preview_regime
+from core.trade_preview_regime import regime_label
 
 
 @pytest.mark.parametrize(
@@ -29,51 +22,13 @@ def test_regime_label_normalises(payload, expected):
     assert regime_label(payload) == expected
 
 
-def test_calm_passes_limits_through_unchanged():
-    limits = {
-        "max_book_vega_usd": 5000.0,
-        "max_loss_per_trade_pct": 2.0,
-        "preview_validity_seconds": 120.0,
+def test_the_settings_nothing_reads_are_gone():
+    """Audit 11, M-22: five knobs were shown in Settings and scaled by the
+    regime while no check read them."""
+    removed = {
+        "max_n_open_structures", "max_loss_per_trade_pct", "max_book_vega_usd",
+        "max_book_vega_per_tenor_usd", "min_liquidity_quoted_size",
     }
-    out = apply_regime_to_limits(limits, {"label": "calm"})
-    assert out == limits
-    # Returns a fresh dict (caller can mutate safely).
-    out["max_book_vega_usd"] = 0
-    assert limits["max_book_vega_usd"] == 5000.0
-
-
-def test_stressed_scales_only_scalable_subset():
-    limits = {
-        "max_book_vega_usd": 5000.0,
-        "max_book_vega_per_tenor_usd": 2000.0,
-        "max_n_open_structures": 8,
-        "max_loss_per_trade_pct": 2.0,
-        "preview_validity_seconds": 120.0,
-        "min_liquidity_quoted_size": 10,
-    }
-    out = apply_regime_to_limits(limits, {"label": "stressed"})
-    expected_mult = LIMIT_MULTIPLIERS["stressed"]
-    for name in SCALABLE_LIMITS & limits.keys():
-        assert out[name] == pytest.approx(limits[name] * expected_mult)
-    # Non-scalable limits untouched
-    assert out["preview_validity_seconds"] == 120.0
-    assert out["min_liquidity_quoted_size"] == 10
-
-
-def test_pre_event_collapses_envelope_to_zero():
-    limits = {"max_book_vega_usd": 5000.0, "max_loss_per_trade_pct": 2.0}
-    out = apply_regime_to_limits(limits, {"label": "pre_event"})
-    assert out["max_book_vega_usd"] == 0.0
-    assert out["max_loss_per_trade_pct"] == 0.0
-
-
-def test_unknown_regime_falls_back_to_passthrough():
-    limits = {"max_book_vega_usd": 5000.0}
-    out = apply_regime_to_limits(limits, {"label": "weirdmode"})
-    assert out == limits
-
-
-def test_none_regime_passthrough():
-    limits = {"max_book_vega_usd": 5000.0}
-    out = apply_regime_to_limits(limits, None)
-    assert out == limits
+    listed = {p.name for params in cc.DOMAINS.values() for p in params}
+    assert listed & removed == set()
+    assert not hasattr(trade_preview_regime, "apply_regime_to_limits")

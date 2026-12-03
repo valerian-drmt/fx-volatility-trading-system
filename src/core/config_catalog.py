@@ -4,9 +4,15 @@ desk domain, surfaced in the Settings tab.
 Each :class:`ConfigParam` declares one knob: its ``config_scalar`` namespace +
 name, a code default (the seed / fallback when no DB row exists), a unit and a
 human description. The api layer overlays the live DB values and serves them via
-``/admin/settings/{domain}``; consumers (trade gating, /var, /greek-limits …)
-read the same ``config_scalar`` rows, so editing a knob changes real behaviour —
-these are policy, not data.
+``/admin/settings/{domain}``; consumers (the preview's sizing, /var,
+/greek-limits) read the same ``config_scalar`` rows.
+
+**Only a knob that some code reads is listed.** Five were shown in Settings
+and read by nothing (``max_n_open_structures``, ``max_loss_per_trade_pct``,
+``max_book_vega_usd``, ``max_book_vega_per_tenor_usd``,
+``min_liquidity_quoted_size``): the checks they fed were removed with the
+owner rule of 2026-11-13 (no limit derived by the code). They were removed
+on 2026-12-03 (audit 11, M-22; migration 078 deletes their rows).
 
 Pure module (core contract): no I/O, only the static catalog.
 """
@@ -42,14 +48,9 @@ DOMAINS: dict[str, list[ConfigParam]] = {
     "risk": _greek_params(),
     "trade": [
         ConfigParam("base_qty", "risk", 10, "count", "Base position size"),
-        ConfigParam("max_n_open_structures", "risk", 8, "count", "Max simultaneous open structures"),
-        ConfigParam("max_loss_per_trade_pct", "risk", 2, "pct_capital", "Max loss per trade (% of capital)"),
         ConfigParam("book_vega_neutral_threshold", "risk", 2000, "usd", "Vega above this triggers the book penalty"),
         ConfigParam("book_alpha", "risk", 0.3, "weight", "Book penalty exponent (0..1)"),
-        ConfigParam("max_book_vega_usd", "risk", 5000, "usd", "Max total book vega"),
-        ConfigParam("max_book_vega_per_tenor_usd", "risk", 2000, "usd", "Max vega per single tenor"),
         ConfigParam("starting_capital_usd", "risk", 100000, "usd", "Bootstrap capital for the first preview"),
-        ConfigParam("min_liquidity_quoted_size", "risk", 10, "count", "Minimum quoted size on legs"),
         ConfigParam("preview_validity_seconds", "risk", 120, "count", "Trade-preview validity (seconds)"),
     ],
     "signal": [
