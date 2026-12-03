@@ -19,7 +19,7 @@ scripts and has not been exercised yet.
 | [Orientation](#0-orientation) | 2026-11-14 |
 | [Reboot](#1-reboot) | 2026-11-14 |
 | [Rollback](#2-rollback) | 2026-11-14 (past a migration), 2026-12-03 (plain) |
-| [Restore](#3-restore-from-backup) | 2026-11-14: test restore only (3.1); the real restore (3.2) has not been run |
+| [Restore](#3-restore-from-backup) | 2026-12-03: test restore (3.1), 65 s; the real restore (3.2) has not been run |
 | [IB session recovery](#4-ib-session-recovery) | 2026-11-14 (manual recovery 4.3); the volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
 ## 0. Orientation
@@ -210,9 +210,15 @@ API Trusted IPs), `/etc/letsencrypt`, and the obs volumes. See
 orders. Two defects found and fixed: the script listed the bucket to find
 the newest dump, which the instance role may not do (the dump was named by
 hand; the script now reads the stamp), and three of the tables it counts had
-been renamed and read "absent". The restore was not timed: no RTO figure
-yet, the script times it from the next run. Section 3.2 (a real restore over
-the live database) has never been run.
+been renamed and read "absent". The restore was not timed that day.
+
+**Walked:** 2026-12-03, section 3.1 again. The pre-deploy dump of that day
+(57 MB), named by the script from the backup stamp, restored into the scratch
+container in **65 s**: 35 tables, alembic `075_trade_legs_apart`, 131 trades,
+178 orders, 218 fills. That is the measured restore time of the database
+itself; a real restore adds stopping and starting the stack, about two
+minutes on the deploys of the same day. Section 3.2 (a real restore over the
+live database) has never been run.
 
 ## 4. IB session recovery
 

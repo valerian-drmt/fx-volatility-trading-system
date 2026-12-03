@@ -102,3 +102,4 @@ paste below. Run it once after this lands, then monthly.
 | Date | Dump | Result |
 |---|---|---|
 | 2026-11-14 | fxvol-pre-sha-9e0e449f97ec5d339e12f139a3b259f5f0ca3f1a-20261114T143441Z.dump (56290650 bytes) | OK: 34 tables, alembic 071_order_state_one_writer, scratch container, host ip-172-31-45-105. 104 trades, 132 orders, 8 open positions, 239676 history rows. Duration not measured (the script did not time it yet). The dump was named by hand: listing the bucket is denied to the instance role. |
+| 2026-12-03 | fxvol-pre-sha-27e5911f28898146ddaf2d411584c9417992724b-20261203T162946Z.dump (57072120 bytes) | OK: 35 tables, alembic 075_trade_legs_apart, restored in 65s, scratch container, host ip-172-31-45-105. 131 trades, 178 orders, 218 fills, 18 open positions, 227588 history rows. The script named the dump itself, from the backup stamp. |
