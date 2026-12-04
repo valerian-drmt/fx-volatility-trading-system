@@ -38,12 +38,9 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from persistence.models import (
-    AccountHistory,
     Base,
     DbWriterDeadLetter,
     FeatureHistory,
-    OpenPosition,
-    OpenPositionHistory,
     PcaSignal,
     RegimeSnapshot,
     SurfaceSnapshotHourly,
@@ -62,11 +59,8 @@ SHUTDOWN_TIMEOUT_S: float = 30.0
 # Dispatcher : event table_name -> ORM model class.
 # The writer rejects any event targeting a table not in this map.
 TABLE_MODELS: dict[str, type[Base]] = {
-    "account_history": AccountHistory,                        # renamed in migration 026 (Theme 2)
     "feature_history": FeatureHistory,                        # renamed in migration 023
     "pca_signal_history": PcaSignal,                          # renamed in migration 023
-    "open_position": OpenPosition,                                # renamed in migration 033
-    "open_position_history": OpenPositionHistory,           # renamed in migration 033
     "regime_snapshot_history": RegimeSnapshot,                # renamed in migration 040
     "pca_surface_snapshot_history": SurfaceSnapshotHourly,    # renamed in migration 036
     "vol_surface_history": VolSurface,                        # renamed in migration 023
@@ -79,13 +73,13 @@ TABLE_MODELS: dict[str, type[Base]] = {
 # in-doubt commit re-sends the same natural key and is a no-op. Before this
 # the producer stamped ``datetime.now()`` at publish time, so only a
 # byte-identical frame could ever collide and the keys were decorative.
-# `open_position` uses the primary key ``id`` (a deterministic hash of the IB
-# composite key) : re-observing the same open position must be idempotent.
-# ``account_history`` / ``open_position_history`` are written by their
-# engines directly, not through this writer.
+# ``account_history``, ``open_position`` and ``open_position_history`` are
+# written by their engines directly and are not routed here: they were
+# listed and nothing sent them (audit 05, DI-30). The five tables above have
+# ``timestamp`` as their only datetime column, which is what the db-writer's
+# name list of datetime fields converts (DI-16).
 IDEMPOTENT_TABLES: dict[str, list[str]] = {
     "vol_surface_history": ["timestamp", "underlying"],
-    "open_position": ["id"],
     "feature_history": ["symbol", "timestamp"],
     "regime_snapshot_history": ["symbol", "timestamp"],                                  # migration 059
     "pca_surface_snapshot_history": ["symbol", "timestamp"],

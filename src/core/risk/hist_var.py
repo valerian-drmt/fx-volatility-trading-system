@@ -37,8 +37,8 @@ from core.risk.stress import reval_book
 # Trailing sessions in the realised-vol window used for the Δvol proxy. 21 ≈ one
 # calendar month, matching the tenor the ATM level shock is meant to stand for.
 RV_WINDOW = 21
-# Sessions per year — annualises the realised vol and matches the √t scaling the
-# VaR table applies to longer horizons.
+# Sessions per year — annualises the realised vol. (No horizon scaling
+# anywhere: the VaR served is the 1-day figure.)
 TRADING_DAYS = 252
 _ANN = TRADING_DAYS ** 0.5
 

@@ -28,7 +28,6 @@ import {
   fetchRiskPerTenor,
   fetchTermStructure,
   fetchTradeBook,
-  fetchTradeLimits,
   fetchVegaPerTenor,
   fetchVolSurface,
 } from "../../api/endpoints";
@@ -75,7 +74,7 @@ import {
 import { adaptSurface } from "./live/surface";
 import { adaptSystem } from "./live/system";
 import { adaptTermStructure } from "./live/termStructure";
-import { adaptAccount, adaptCash, adaptEvents, adaptLimits, adaptPositions, deriveNetGreeks } from "./live/trade";
+import { adaptAccount, adaptCash, adaptEvents, adaptPositions, deriveNetGreeks } from "./live/trade";
 
 const SYSTEM_POLL_MS = 10_000; // engine heartbeats: no WS push → poll
 const SYSTEM_WARN_MS = 20_000;
@@ -161,12 +160,11 @@ export function DataProvider({ children }: { children: ReactNode }): JSX.Element
   const liveTrade = useFetch<TradeData>(
     async () => {
       // Positions are the primary signal — they drive the domain freshness (and
-      // the Open-positions pipeline). The four secondary reads degrade on their
-      // own (caps/cash/events/book): a single one 404-ing in read-only mode must
+      // the Open-positions pipeline). The three secondary reads degrade on their
+      // own (cash/events/book): a single one 404-ing in read-only mode must
       // NOT take the whole trade domain "missing" and red-out the pipeline.
       const pos = await fetchOpenPositions();
-      const [lim, evts, book, cash] = await Promise.all([
-        fetchTradeLimits().catch(() => null),
+      const [evts, book, cash] = await Promise.all([
         fetchRegimeEvents().catch(() => null),
         fetchTradeBook().catch(() => null),
         fetchPortfolioCash().catch(() => null),
@@ -176,7 +174,6 @@ export function DataProvider({ children }: { children: ReactNode }): JSX.Element
         positions,
         greeks: deriveNetGreeks(positions),
         account: adaptAccount(book),
-        limits: adaptLimits(lim),
         events: adaptEvents(evts, Date.now()),
         cash: adaptCash(cash),
       };

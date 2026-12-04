@@ -56,13 +56,12 @@ or channel string anywhere else in `src/`. Payload fixtures:
 
 | Key / channel | Writer | Value | TTL |
 |---|---|---|---|
-| `latest_spot:{symbol}`, `latest_bid:…`, `latest_ask:…` | market-data, every tick | `{"value": float, "ts": iso}` (readers also accept the older bare float; `bus.spot_cache.parse_spot`) | 30 s |
+| `latest_spot:{symbol}` | market-data, every tick | `{"value": float, "ts": iso}` (readers also accept the older bare float; `bus.spot_cache.parse_spot`) | 30 s |
 | `latest_vol_surface:{symbol}` | vol-engine, per cycle | `{"symbol", "timestamp", "spot", "surface": {tenor: {label: {iv, strike}}, "_fair_q", "_har", …}}` | 600 s |
 | `latest_signals:{symbol}` | vol-engine | `{"symbol", "timestamp", "signals": […]}` | 600 s |
 | `latest_greeks:portfolio` | risk-engine, per cycle | aggregate greeks (`units` field says the scale, `docs/vol-modeling/units.md`) | 30 s |
 | `account_snapshot` | execution, per account snap | the `account` channel message (`latest` = `/portfolio/account.latest`) | 60 s |
 | `contract_marks:{symbol}`, `option_marks:…`, `unrealized_pnl:…` (hashes) | execution, per position sync | field = open position id, value = mark / premium / P&L; fields pruned to the open set each sync | 600 s |
-| `market_status:{symbol}` | market-data, with each heartbeat | `{"open": bool, "ts": iso}` from `shared.market_hours` | 300 s |
 | `heartbeat:{engine}` | every engine | bare ISO stamp; the compose healthchecks compute `now - ts` | 300 s |
 | `cycle_progress:vol_engine` (hash) | vol-engine | `stage`, `task`, `completed`, `cycle_started_at` | 600 s |
 | `analytics:regime_model:{symbol}`, `analytics:pc3_history:…` | analytics-engine | serialised GMM / PC3 arrays | 2 h |

@@ -212,7 +212,6 @@ export interface SpotOrderRow {
 }
 export const fetchSpotOrders = (limit = 30) =>
   apiGet<SpotOrderRow[]>("/api/v1/trade/spot-orders", { query: { limit } });
-export const fetchTradeLimits = () => apiGet<Get<"/api/v1/trade/limits", 200>>("/api/v1/trade/limits");
 export const fetchTradeBook = (symbol = "EURUSD") =>
   apiGet<Get<"/api/v1/trade/book", 200>>("/api/v1/trade/book", { query: { symbol } });
 

@@ -196,7 +196,12 @@ export function DashboardView({ go }: { go: (r: string) => void }): JSX.Element 
   // range), so past releases show as filled dots. The list below the chart
   // stays upcoming-only via the trade slice's future-only fetch.
   const chartEvents =
-    useFetch(() => fetchRegimeEvents(100, 35).then((raw) => adaptEvents(raw, Date.now())), 300_000).data ?? events;
+    useFetch(
+      () => fetchRegimeEvents(100, 35).then((raw) => adaptEvents(raw, Date.now())),
+      300_000,
+      true,
+      60_000, // re-read every minute: the "in 3h" of each event was frozen at mount (audit 09, FE-23)
+    ).data ?? events;
 
   // ── Trade card: market open/closed badge — same icon + mapping as the topbar
   // (a quiet stream on a weekend reads "Market closed", not "no feed").

@@ -5,18 +5,17 @@
  */
 import { createContext, useContext } from "react";
 import type { TickMsg, WsStatus } from "../../hooks/streams";
-import type { AccountState, Cash, Greeks, Limits, MacroEvent, Pc, PcaModelMeta, Position, TermPoint } from "./core";
+import type { AccountState, Cash, Greeks, MacroEvent, Pc, PcaModelMeta, Position, TermPoint } from "./core";
 import type { BookComposition, PerfStats, StackItem, VegaTenor, WaterfallStep } from "./extended";
 import type { Fresh } from "./freshness";
 
 export type { PcaModelMeta };
 
-/** Trade view live read part : positions + derived book greeks + caps + calendar. */
+/** Trade view live read part : positions + derived book greeks + calendar. */
 export interface TradeData {
   positions: Position[];
   greeks: Greeks;
   account: AccountState;
-  limits: Limits;
   events: MacroEvent[];
   cash: Cash[];
 }

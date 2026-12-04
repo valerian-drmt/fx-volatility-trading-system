@@ -1137,8 +1137,11 @@ export interface paths {
          * @description Per-position component VaR over the open book (R11 G-risk).
          *
          *     Decomposes the 99% portfolio VaR into per-position standalone + component
-         *     contributions (Euler allocation, see ``core.risk.marginal_var``). The factor
-         *     tag is the position's dominant greek (spot / level / skew / curv).
+         *     contributions (Euler allocation, see ``core.risk.marginal_var``). No
+         *     "dominant factor" per position: the old tag compared delta, vega, vanna and
+         *     volga in USD as if they were one scale, read "spot" for nearly every row,
+         *     and no screen showed it (audit 03, R3-11). ``/var-factors`` is the
+         *     per-factor view.
          *
          *     Same two methods as ``/var``, and for the same reason: each position's P&L
          *     series is preferably its own vector across the ~1y of replayed market
@@ -4394,8 +4397,6 @@ export interface components {
         PortfolioMarginalVarPositionsItem: {
             /** Component Usd */
             component_usd?: number | null;
-            /** Factor */
-            factor?: string | null;
             /** Id */
             id?: string | null;
             /** Label */
@@ -4754,6 +4755,8 @@ export interface components {
         };
         /** PortfolioVarFactors */
         PortfolioVarFactors: {
+            /** Convention */
+            convention?: string | null;
             /** Current Spot */
             current_spot?: number | null;
             /** Dropped */
@@ -6482,6 +6485,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflicts with the current state (already submitted, in flight, duplicate). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -6577,6 +6589,15 @@ export interface operations {
             };
             /** @description The referenced object does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state (already submitted, in flight, duplicate). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

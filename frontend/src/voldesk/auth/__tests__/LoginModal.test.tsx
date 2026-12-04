@@ -33,4 +33,25 @@ describe("LoginModal", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });
+  it("keeps Tab inside the dialog (audit 09, FE-15)", () => {
+    render(
+      <>
+        <button>behind</button>
+        <LoginModal onClose={vi.fn()} />
+      </>,
+    );
+    const dialog = screen.getByRole("dialog", { name: /sign in/i });
+    const items = Array.from(dialog.querySelectorAll<HTMLElement>("input, button"));
+    const first = items[0]!;
+    const last = items[items.length - 1]!;
+    last.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+    // Focus that escaped to the page behind is pulled back in.
+    screen.getByRole("button", { name: "behind" }).focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
 });

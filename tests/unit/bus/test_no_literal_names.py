@@ -4,8 +4,7 @@ Every key and channel name is spelled once, in ``bus/keys.py`` /
 ``bus/channels.py``: this test greps ``src/`` for literal spellings anywhere
 else. The spot keys carry a ``{value, ts}`` envelope the one parser reads
 alongside the older shapes; the mark hashes are pruned to the open set; the
-vol_update payload carries the ``spot`` the position monitor reads; the
-market-data engine writes ``market_status``.
+vol_update payload carries the ``spot`` the position monitor reads.
 """
 from __future__ import annotations
 
@@ -114,8 +113,8 @@ async def test_publish_tick_writes_timestamped_envelopes_and_vol_update_carries_
     msg = next(m for ch, m in r.published if ch == "vol_update")
     assert msg["spot"] == 1.1001 and msg["timestamp"] == "2026-11-07T10:00:00Z"
 
-    await publisher.set_market_status(r, "EURUSD", False, timestamp=ts)
-    assert json.loads(r.kv[keys.MARKET_STATUS.format(symbol="EURUSD")]) == {"open": False, "ts": "2026-11-07T10:00:00Z"}
+    # Keys nothing read are no longer written (audit 05, DI-18).
+    assert not [k for k in r.kv if k.startswith(("latest_bid", "latest_ask", "market_status"))]
 
 
 @pytest.mark.asyncio

@@ -1036,8 +1036,11 @@ async def marginal_var(db: DbDep, redis: RedisDep) -> dict[str, Any]:
     """Per-position component VaR over the open book (R11 G-risk).
 
     Decomposes the 99% portfolio VaR into per-position standalone + component
-    contributions (Euler allocation, see ``core.risk.marginal_var``). The factor
-    tag is the position's dominant greek (spot / level / skew / curv).
+    contributions (Euler allocation, see ``core.risk.marginal_var``). No
+    "dominant factor" per position: the old tag compared delta, vega, vanna and
+    volga in USD as if they were one scale, read "spot" for nearly every row,
+    and no screen showed it (audit 03, R3-11). ``/var-factors`` is the
+    per-factor view.
 
     Same two methods as ``/var``, and for the same reason: each position's P&L
     series is preferably its own vector across the ~1y of replayed market
@@ -1051,12 +1054,6 @@ async def marginal_var(db: DbDep, redis: RedisDep) -> dict[str, Any]:
                 "convention": "loss", "horizon_days": 1, "dropped": [], "fallback": {}}
     meta: dict[str, dict[str, Any]] = {}
     for pos in positions:
-        cand = {
-            "spot": abs(float(pos.delta_usd or 0)),
-            "level": abs(float(pos.vega_usd or 0)),
-            "skew": abs(float(pos.vanna_usd or 0)),
-            "curv": abs(float(pos.volga_usd or 0)),
-        }
         meta[str(pos.id)] = {
             "label": pos.product_label or pos.structure,
             "trade": (
@@ -1064,7 +1061,6 @@ async def marginal_var(db: DbDep, redis: RedisDep) -> dict[str, Any]:
                 else f"PKG-{pos.package_id}" if pos.package_id is not None
                 else None
             ),
-            "factor": max(cand, key=lambda k: cand[k]),
         }
     sim = await _hist_sim(db, redis)
     if sim is not None:
@@ -1093,8 +1089,7 @@ async def marginal_var(db: DbDep, redis: RedisDep) -> dict[str, Any]:
     res = component_var(series_by_id)
     out = [
         {**row, "label": meta.get(row["id"], {}).get("label", row["id"]),
-         "trade": meta.get(row["id"], {}).get("trade"),
-         "factor": meta.get(row["id"], {}).get("factor", "spot")}
+         "trade": meta.get(row["id"], {}).get("trade")}
         for row in res["positions"]
     ]
     total = (
@@ -1124,11 +1119,14 @@ async def var_factors(db: DbDep, redis: RedisDep) -> dict[str, Any]:
     book = await _resolve_book(db, redis)
     spot, baselines, spot_source = book.spot, book.baselines, book.spot_source
     if spot is None or not baselines:
-        return {"current_spot": round(spot, 5) if spot else None, "n_positions": 0, "factors": []}
+        return {"current_spot": round(spot, 5) if spot else None, "n_positions": 0, "factors": [],
+                "convention": "loss"}
     return {
         "current_spot": round(spot, 5),
         "spot_source": spot_source, "dropped": book.dropped, "fallback": book.fallback,
         "n_positions": len(baselines),
+        # Positive USD losses, like /marginal-var; /var serves P&L quantiles.
+        "convention": "loss",
         "factors": factor_var_breakdown(baselines, spot),
     }
 

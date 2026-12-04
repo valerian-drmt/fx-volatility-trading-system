@@ -525,7 +525,6 @@ interface PinRowResp {
 export interface MarginalVarRow {
   trade: string; // trade / package id (T-… / PKG-…) or "—"
   label: string; // product label
-  factor: string; // dominant greek: spot | level | skew | curv
   standalone: number; // USD loss
   component: number; // USD contribution to portfolio VaR (signed)
   pct: number;
@@ -542,7 +541,6 @@ interface MVarResp {
   positions?: {
     label?: string;
     trade?: string | null;
-    factor?: string;
     standalone_usd?: number | null;
     component_usd?: number | null;
     pct?: number | null;
@@ -557,7 +555,6 @@ export function adaptMarginalVar(raw: unknown): MarginalVarData {
   const rows = (o.positions ?? []).map((r) => ({
     trade: r.trade ?? "—",
     label: r.label ?? "",
-    factor: r.factor ?? "spot",
     standalone: n(r.standalone_usd),
     component: n(r.component_usd),
     pct: n(r.pct),

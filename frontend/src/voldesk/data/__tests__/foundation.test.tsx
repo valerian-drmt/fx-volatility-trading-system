@@ -11,6 +11,7 @@ import {
   adaptAccount as adaptPortfolioAccount,
   adaptAttributionMatrix,
   adaptDailyPnl,
+  adaptMarginalVar,
   adaptPositionAttribution,
   adaptPerfStats,
   adaptRiskPerTenor,
@@ -22,7 +23,7 @@ import {
 import { adaptIvSurface, adaptIvZ } from "../live/surface";
 import { adaptSystem } from "../live/system";
 import { adaptTermStructure } from "../live/termStructure";
-import { adaptAccount, adaptCash, adaptEvents, adaptLimits, adaptPositions, deriveNetGreeks } from "../live/trade";
+import { adaptAccount, adaptCash, adaptEvents, adaptPositions, deriveNetGreeks } from "../live/trade";
 import { DataProvider } from "../provider";
 
 describe("freshness contract", () => {
@@ -207,7 +208,7 @@ describe("adaptConfig", () => {
   });
 });
 
-describe("adaptPositions / deriveNetGreeks / adaptAccount / adaptLimits / adaptEvents", () => {
+describe("adaptPositions / deriveNetGreeks / adaptAccount / adaptEvents", () => {
   const now = Date.parse("2026-06-16T00:00:00Z");
   const raw = [
     {
@@ -241,13 +242,6 @@ describe("adaptPositions / deriveNetGreeks / adaptAccount / adaptLimits / adaptE
     expect(a.marginInitPct).toBeCloseTo(25, 6);
     expect(a.excessLiq).toBe(750);
     expect(a.netLiq).toBe(1000);
-  });
-
-  it("limits keyed dict → struct with mock fallbacks", () => {
-    const L = adaptLimits({ gamma: { value: 30000, unit: "$/pip" }, deltaBandUsd: { value: 6000 } });
-    expect(L.gamma).toEqual({ cap: 30000, unit: "$/pip" });
-    expect(L.deltaBandUsd).toBe(6000);
-    expect(L.vega.cap).toBeGreaterThan(0); // fallback to mock
   });
 
   it("cash: usd_value → usd, drops unvalued currencies", () => {
@@ -314,6 +308,18 @@ describe("portfolio adapters", () => {
     expect(byLabel["Theta"]).toBe(-118.4);
     expect(byLabel["Net"]).toBe(24.9);
     expect(w[0]).toMatchObject({ label: "Start", type: "start" });
+  });
+
+  it("marginal var: the api's positive losses pass through unchanged, no factor tag", () => {
+    // /portfolio/marginal-var serves losses as positive USD (convention "loss"),
+    // the opposite of /portfolio/var below; the Risk view formats each its own way.
+    const m = adaptMarginalVar({
+      positions: [{ label: "EUR 1M C", trade: "T-7", standalone_usd: 1200, component_usd: -300, pct: -25 }],
+      total: { portfolio_var_usd: 1200, diversification_pct: 10 },
+      n_days: 237,
+    });
+    expect(m.rows[0]).toEqual({ trade: "T-7", label: "EUR 1M C", standalone: 1200, component: -300, pct: -25 });
+    expect(m.portfolioVar).toBe(1200);
   });
 
   it("var: USD losses → $k + histogram bins → $k", () => {

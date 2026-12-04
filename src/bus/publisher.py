@@ -7,9 +7,8 @@ subscribers (FastAPI WebSocket bridge) get a push.
 All writes to ``CH_TICKS`` are throttled to one message per
 ``TICK_PUBLISH_THROTTLE_MS`` per symbol — Market Data fires at ~5/s
 and we do not want the websocket fire-hose at that rate. The cache
-keys (``latest_spot``, ``latest_bid``, ``latest_ask``) are **never**
-throttled : they always reflect the most recent tick because cache
-reads are sparse and TTL refresh is cheap.
+key (``latest_spot``) is **never** throttled : it always reflects the
+most recent tick because cache reads are sparse and TTL refresh is cheap.
 
 All helpers are :
     - async (use ``bus.get_async_redis()`` in production)
@@ -91,22 +90,20 @@ async def publish_tick(
     mid: float,
     timestamp: datetime | float | None = None,
 ) -> bool:
-    """Write latest_spot/bid/ask for ``symbol`` and PUBLISH on ticks (throttled).
+    """Write latest_spot for ``symbol`` and PUBLISH on ticks (throttled).
 
     Returns ``True`` if a PUBLISH was emitted, ``False`` if the throttle
-    swallowed it. Cache SETs always happen regardless of the throttle.
+    swallowed it. The cache SET always happens regardless of the throttle.
+    ``latest_bid`` / ``latest_ask`` were written here on every tick and read
+    by nothing (audit 05, DI-18); the bid and ask travel in the tick message.
     """
     ts_str = _iso_utc(timestamp)
     # Last-value keys carry their own stamp (#327, DI-09): ``{"value", "ts"}``
     # so a reader can tell a 29 s old quote from a fresh one without the TTL
     # as its only clock. ``bus.spot_cache.parse_spot`` reads both this
     # envelope and the bare float the older engines wrote.
-    for key, value, ttl in (
-        (keys.LATEST_SPOT, mid, keys.TTL_SPOT),
-        (keys.LATEST_BID, bid, keys.TTL_BID_ASK),
-        (keys.LATEST_ASK, ask, keys.TTL_BID_ASK),
-    ):
-        await redis.set(key.format(symbol=symbol), _dumps({"value": value, "ts": ts_str}), ex=ttl)
+    await redis.set(keys.LATEST_SPOT.format(symbol=symbol), _dumps({"value": mid, "ts": ts_str}),
+                    ex=keys.TTL_SPOT)
     now_ms = time.monotonic() * 1000
     last_ms = _tick_last_publish_ms.get(symbol, 0.0)
     if now_ms - last_ms < TICK_PUBLISH_THROTTLE_MS:
@@ -191,17 +188,6 @@ async def publish_risk_update(
         keys.LATEST_GREEKS_PORTFOLIO, greeks_payload, ex=keys.TTL_GREEKS
     )
     await redis.publish(channels.CH_RISK_UPDATE, greeks_payload)
-
-
-async def set_market_status(redis: Redis, symbol: str, is_open: bool, timestamp: datetime | float | None = None) -> None:
-    """``market_status:{symbol}`` = ``{"open": bool, "ts"}`` (#327: the key had
-    a TTL and readers but no writer). The market-data engine writes it with
-    every heartbeat from ``shared.market_hours``."""
-    await redis.set(
-        keys.MARKET_STATUS.format(symbol=symbol),
-        _dumps({"open": bool(is_open), "ts": _iso_utc(timestamp)}),
-        ex=keys.TTL_MARKET_STATUS,
-    )
 
 
 async def set_heartbeat(

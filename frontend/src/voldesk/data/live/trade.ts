@@ -4,7 +4,6 @@
  *
  * Sources:
  *   - GET /positions/open  rich per-leg rows (greeks/pnl/iv/nominal)
- *   - GET /trade/limits    risk caps (keyed dict)
  *   - GET /regime/events   macro calendar
  *   - GET /trade/book      capital / margin state
  *
@@ -22,8 +21,6 @@ import {
   type AccountState,
   type Cash,
   type Greeks,
-  type Limits,
-  limits as defaultLimits,
   type MacroEvent,
   type Position,
 } from "../core";
@@ -153,33 +150,6 @@ export function adaptAccount(raw: unknown): AccountState {
     marginInit: used,
     marginInitPct: cap > 0 ? (used / cap) * 100 : 0,
     excessLiq: cap > 0 ? cap - used : 0,
-  };
-}
-
-interface BackendLimit {
-  value?: number | null;
-  unit?: string | null;
-}
-
-/** /trade/limits keyed dict → the limits struct (cap+unit per greek); keys the
- * backend doesn't configure fall back to the static default caps. */
-export function adaptLimits(raw: unknown): Limits {
-  const d = (raw ?? {}) as Record<string, BackendLimit>;
-  const cap = (key: string, fallback: { cap: number; unit: string }) => {
-    const l = d[key];
-    return l ? { cap: n(l.value) || fallback.cap, unit: l.unit ?? fallback.unit } : fallback;
-  };
-  const scalar = (key: string, fallback: number) => {
-    const l = d[key];
-    return l && typeof l.value === "number" ? l.value : fallback;
-  };
-  return {
-    gamma: cap("gamma", defaultLimits.gamma),
-    vega: cap("vega", defaultLimits.vega),
-    vanna: cap("vanna", defaultLimits.vanna),
-    var99: cap("var99", defaultLimits.var99),
-    deltaBandUsd: scalar("deltaBandUsd", defaultLimits.deltaBandUsd),
-    skewVarPct: scalar("skewVarPct", defaultLimits.skewVarPct),
   };
 }
 

@@ -153,7 +153,7 @@ def build_ib_local_symbol(
         return f"{cls}{month_letter}{year_digit}"
     if ct in ("call", "put") and strike:
         right = "C" if ct == "call" else "P"
-        return f"EUU{month_letter}{year_digit} {right}{int(float(strike) * 1000):04d}"
+        return f"EUU{month_letter}{year_digit} {right}{round(float(strike) * 1000):04d}"
     return None
 
 

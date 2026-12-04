@@ -161,6 +161,7 @@ Methodology, as served by `GET /portfolio/var` and `GET /portfolio/marginal-var`
 | Sign | `var_stats` computes **positive USD losses**, clamped (a tail that is still a gain reads 0, ES ≥ VaR 99 ≥ VaR 95). `/var` serves them as P&L quantiles (negative = loss, `convention: "pnl_quantile"`) because the desk plots them on the P&L axis; `/marginal-var` serves the positive losses (`convention: "loss"`). |
 | What was not priced | every payload carries `dropped: [{id, reason}]` (`no_iv`, `no_expiry`, `unparseable_symbol`, `no_spot`, `non_finite_pnl`) and `fallback` (`{"spot": "strike_proxy"}` when no future mark gave a spot and an option strike stands in). `n_positions` counts the priced rows only. |
 | Diversification | `1 − VaR_p / Σ standalone`, clamped to [0, 100] %. |
+| By factor (`GET /portfolio/var-factors`) | not a statistical VaR: the loss of today's book, fully revalued, under one fixed adverse move per factor, the worse of the two directions. The moves are constants in `core/risk/var_factors.py` (`DEFAULT_SHOCKS`), chosen as desk-typical 1-day 99 % moves and not fitted to data or configurable: spot ±150 bp, ATM level ±1.5 vol points, skew (risk reversal) ±0.6, curvature (butterfly) ±0.4. Positive USD losses (`convention: "loss"`). |
 
 [`core/risk/marginal_var.py`](../../src/core/risk/marginal_var.py) decomposes
 the 1-day 99 % VaR per position by Euler allocation:

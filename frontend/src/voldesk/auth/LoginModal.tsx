@@ -14,14 +14,33 @@ export function LoginModal({ onClose }: { onClose: () => void }): JSX.Element {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLFormElement>(null);
 
   // Dialog behaviour (#349): focus lands on the password (the user is
   // prefilled), Escape closes, focus returns to whatever opened the dialog.
+  // Tab and Shift+Tab wrap inside the dialog: the page behind is still in
+  // the document, and without this Tab walked out into it (audit 09, FE-15).
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     passwordRef.current?.focus();
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") onClose();
+      if (e.key !== "Tab") return;
+      const items = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>("input, button, select, textarea, a[href]") ?? [],
+      ).filter((el) => !el.hasAttribute("disabled"));
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      const inside = dialogRef.current?.contains(active) ?? false;
+      if (e.shiftKey && (active === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -41,6 +60,7 @@ export function LoginModal({ onClose }: { onClose: () => void }): JSX.Element {
   return (
     <div className="auth-overlay" data-testid="login-overlay" onClick={onClose}>
       <form
+        ref={dialogRef}
         className="auth-modal"
         data-testid="login-modal"
         role="dialog"

@@ -62,8 +62,6 @@ async def compute_live_caps(db: AsyncSession) -> LiveCaps:
     ]
     regime = 1.0
     if len(vol_levels) >= 10:
-        baseline = statistics.median(vol_levels)
-        if baseline > 0:
-            regime = max(1.0, min(3.0, vol_levels[-1] / baseline))
+        regime = gl.regime_mult(vol_levels[-1], statistics.median(vol_levels))
     return LiveCaps(caps=gl.compute_caps(nav_b, spot_f, regime, params=params),
                     nav_series=nav_series, params=params)
