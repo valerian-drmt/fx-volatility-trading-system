@@ -11,6 +11,14 @@ from api.orchestration.events.sources.fomc import FOMCSource
 from api.orchestration.events.sources.ons import ONSSource
 
 
+@pytest.fixture(autouse=True)
+def _fixed_today(frozen_clock):
+    """The sources keep what is after "now" from hard-coded schedules. Read
+    against the real clock, these tests failed on a date (the day fewer than
+    four meetings were left), not on a defect (audit 07, T7-14)."""
+    return frozen_clock
+
+
 @pytest.mark.asyncio
 async def test_ecb_returns_at_least_4_future_meetings():
     events = await ECBSource().fetch()

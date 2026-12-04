@@ -6,7 +6,11 @@ order live here, so a new path cannot forget them:
 
 * the kill switch (``persistence.halt``, read from Postgres on each call; a
   flag that cannot be read is a refusal);
-* the ready gate: the book has been reconciled with IB on this connection.
+* the ready gate: the book has been reconciled with IB on this connection;
+* the account type: the account this session trades on is the kind
+  ``TRADING_MODE`` says (paper or live). It used to be checked on a structure
+  submit only; closes, manual tickets and spot orders were not (audit 04,
+  EX-17). An account whose kind cannot be read is a refusal.
 
 They used to be dependencies of the engine's HTTP routes only. The package
 hedge sent after a fill and its retry loop are not routes: they placed
@@ -34,15 +38,49 @@ from engines.execution.halt_guard import check_not_halted
 
 _sessionmaker: async_sessionmaker[AsyncSession] | None = None
 _session: Any = None
+_trading_mode: str | None = None
 
 
-def configure(sessionmaker: async_sessionmaker[AsyncSession] | None, session: Any) -> None:
+def configure(
+    sessionmaker: async_sessionmaker[AsyncSession] | None, session: Any,
+    *, trading_mode: str | None = None,
+) -> None:
     """Called once by the engine's lifespan. Until then the door has nothing
     to read and lets orders through, which only happens in tests that build
     an executor without the engine around it."""
-    global _sessionmaker, _session
+    global _sessionmaker, _session, _trading_mode
     _sessionmaker = sessionmaker
     _session = session
+    _trading_mode = trading_mode
+
+
+def account_kind(account_id: str | None) -> str | None:
+    """IB's account-id convention: ``D...`` is a paper account, ``U...`` and
+    ``F...`` are live. None for anything else."""
+    first = str(account_id or "")[:1].upper()
+    if first == "D":
+        return "paper"
+    if first in ("U", "F"):
+        return "live"
+    return None
+
+
+def check_account(ib: Any) -> None:
+    """Raise unless every account of this session is the kind TRADING_MODE
+    names. Reads the list IB sent at connect: no request, nothing awaited."""
+    if _trading_mode is None:
+        return
+    try:
+        accounts = list(ib.managedAccounts())
+    except Exception:
+        accounts = []
+    kinds = {account_kind(a) for a in accounts}
+    if not accounts or kinds != {_trading_mode}:
+        raise HTTPException(status_code=409, detail={
+            "code": "account_type_mismatch",
+            "required_account_type": _trading_mode,
+            "ib_account_types": sorted(k or "unknown" for k in kinds),
+        })
 
 
 async def may_place() -> None:
@@ -62,4 +100,5 @@ async def place_at_broker(ib: Any, contract: Any, order: Any) -> Any:
     """Check the door, then hand the order to IB. Nothing yields between the
     check and the send."""
     await may_place()
+    check_account(ib)
     return ib.placeOrder(contract, order)

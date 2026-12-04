@@ -2,7 +2,8 @@
 
 The audit campaign reported on 2026-08-01 (`01` to `11` in this folder). This
 file says what is true in the code today for every **Blocker** and **High**
-finding (98 of the 297; Medium and Low were not re-read), and for every gate
+finding (98 of the 297; Medium and Low are in
+[`REVERIFICATION-MEDIUM-LOW-2026-12-03.md`](REVERIFICATION-MEDIUM-LOW-2026-12-03.md)), and for every gate
 of [`RELEASE-GATE-v1.0.md`](RELEASE-GATE-v1.0.md).
 
 Method: five read-only passes over `main` at `bb6318dd`, each opening the

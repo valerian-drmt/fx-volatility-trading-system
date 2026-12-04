@@ -18,7 +18,7 @@ import json
 import time
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, Security, status
+from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import APIKeyCookie
 
 from api.config import Settings, get_settings
@@ -119,14 +119,27 @@ trader_cookie = APIKeyCookie(name=COOKIE_NAME, scheme_name="traderCookie", auto_
 
 
 def require_write(
+    request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
     fxvol_auth: Annotated[str | None, Security(trader_cookie)] = None,
 ) -> dict[str, Any]:
-    """FastAPI dependency gating write endpoints — 401 without a valid auth cookie.
+    """FastAPI dependency gating write endpoints — 401 without a valid auth
+    cookie, 403 when a browser sends the request from another site.
 
     Attach to a write route with ``Depends(require_write)`` (or the router's
     ``dependencies=[Depends(require_write)]``).
+
+    The Origin check (audit 01, F-09): the cookie is ``SameSite=Lax``, which
+    was the only thing between another site's page and a write. A browser
+    states the page's origin on every cross-site write and cannot forge it;
+    one that is not the desk's is refused, with the same allowlist as the
+    WebSockets. No ``Origin`` header means no browser (curl, a script, a
+    test client): the cookie alone decides, as before.
     """
+    from api.ws.origin import allowed_origins, origin_allowed
+
+    if not origin_allowed(request.headers.get("origin"), allowed_origins(settings)):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="origin not allowed")
     claims = verify_token(fxvol_auth, settings.auth_secret) if fxvol_auth else None
     if claims is None:
         raise HTTPException(

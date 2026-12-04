@@ -58,6 +58,10 @@ def ssvi_iv(
     return np.sqrt(np.maximum(w, _EPS) / max(tenor_years, _EPS))
 
 
+# Two year fractions closer than this are the same slice (about 30 seconds).
+_TENOR_MATCH_TOL = 1e-6
+
+
 def fit_ssvi(
     observations: list[tuple[float, float, float]],
     forward: float,
@@ -81,12 +85,23 @@ def fit_ssvi(
     Ts, Ks, ivs = Ts[mask], Ks[mask], ivs[mask]
     if len(Ts) < 5:
         return None
+    # The ATM vol of each observation's slice, matched on the year fraction
+    # with a tolerance. It used to be an exact float lookup that fell back,
+    # silently, to the observation's OWN vol: a wing then defined its slice's
+    # ATM variance, and a key off by one ulp changed the fit (audit 02,
+    # QM-05). An observation whose slice has no ATM vol is left out.
+    atm_keys = np.array(sorted(atm_iv_by_tenor_years), dtype=float)
+    atm_vals = np.array([atm_iv_by_tenor_years[float(x)] for x in atm_keys], dtype=float)
+    nearest = np.abs(atm_keys[None, :] - Ts[:, None]).argmin(axis=1)
+    matched = np.abs(atm_keys[nearest] - Ts) <= _TENOR_MATCH_TOL
+    atm = atm_vals[nearest]
+    matched &= np.isfinite(atm) & (atm > 0)
+    Ts, Ks, ivs, atm = Ts[matched], Ks[matched], ivs[matched], atm[matched]
+    if len(Ts) < 5:
+        return None
     k = np.log(Ks / float(forward))
     w_obs = ivs * ivs * Ts
-    theta = np.array(
-        [atm_iv_by_tenor_years.get(T, ivs[i])**2 * T for i, T in enumerate(Ts)],
-        dtype=float,
-    )
+    theta = atm * atm * Ts
 
     def residuals(x: np.ndarray) -> np.ndarray:
         eta, gamma, rho = x
@@ -105,7 +120,7 @@ def fit_ssvi(
         return None
     eta, gamma, rho = (float(v) for v in result.x)
     rmse = float(np.sqrt(np.mean(result.fun**2)))
-    slice_thetas = {float(T): float(atm_iv_by_tenor_years.get(T, ivs[i])) ** 2 * float(T) for i, T in enumerate(Ts)}
+    slice_thetas = {float(T): float(th) for T, th in zip(Ts, theta, strict=True)}
     calendar_ok, butterfly_ok = ssvi_arbitrage_flags(eta, gamma, rho, slice_thetas)
     # No logging in core (#332): the vol engine logs the flags it gets back.
     return {

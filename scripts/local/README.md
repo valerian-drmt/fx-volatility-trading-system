@@ -54,7 +54,7 @@ direction are always explicit (`ALL` = every image/container, all profiles).
 
 | Config | Switch(es) | What it does |
 |---|---|---|
-| `ALL BUILD/CREATE/START up` | *(none)* | Full pipeline: prereqs → `git pull` → venv → load secrets → **build + create + start** all containers (engines + ib + obs) → wait Postgres → Alembic → restart nginx. Heaviest, ~5 min. |
+| `ALL BUILD/CREATE/START up` | *(none)* | Full pipeline: prereqs → venv → load secrets → **build + create + start** all containers (engines + ib + obs) → wait Postgres → Alembic → restart nginx. Heaviest, ~5 min. |
 | `ALL CREATE/START up` | `-NoBuild` | Create + start from images already built. The daily driver. |
 | `ALL status` | `-Status` | `compose ps` — container status + health for every service. |
 
@@ -80,4 +80,5 @@ direction are always explicit (`ALL` = every image/container, all profiles).
 - These scripts drive the **local** stack only. Production images are built on
   GitHub Actions (not this machine); the AWS/EC2 host is driven from
   `scripts/aws/ec2.ps1`.
-  long-lived shell, so secrets loaded once stay in RAM for later actions.
+- Run them from one long-lived shell: secrets loaded once stay in RAM for
+  later actions.

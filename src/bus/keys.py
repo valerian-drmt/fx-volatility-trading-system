@@ -40,7 +40,6 @@ LATEST_PC3_HISTORY: str = "analytics:pc3_history:{symbol}"
 # Portfolio-level aggregates (Risk Engine → FastAPI)
 # No ``{symbol}`` : greeks and PnL are computed across the whole book.
 LATEST_GREEKS_PORTFOLIO: str = "latest_greeks:portfolio"
-LATEST_PNL_CURVE: str = "latest_pnl_curve"
 
 # Account snapshot (Market Data → FastAPI)
 ACCOUNT_SNAPSHOT: str = "account_snapshot"
@@ -110,8 +109,6 @@ TTL_BARS: int = 6 * 60 * 60
 # Semi-static : market_status rarely flips, 5 min refresh is fine.
 TTL_MARKET_STATUS: int = 300
 
-# Same as greeks — refreshed every risk cycle.
-TTL_PNL_CURVE: int = 30
 
 
 # --- canonical engine names (used to format HEARTBEAT) ----------------------

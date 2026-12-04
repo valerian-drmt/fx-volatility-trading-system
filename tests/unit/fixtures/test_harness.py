@@ -78,7 +78,7 @@ async def test_redis_payload_fixtures_match_the_publishers() -> None:
     assert set(json.loads(r.published[-1][1])) == set(a) and r.published[-1][0] == "account"
 
     g = payload("risk_update")
-    await publisher.publish_risk_update(r, greeks=g["greeks"], pnl_curve=None)
+    await publisher.publish_risk_update(r, greeks=g["greeks"])
     assert set(json.loads(r.published[-1][1])) == set(g) and r.published[-1][0] == "risk_update"
 
     o = payload("orders")

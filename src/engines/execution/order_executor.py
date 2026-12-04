@@ -430,6 +430,20 @@ class OrderExecutor:
                 return trade_to_dict(t)
         return None
 
+    def ended_trade(
+        self, *, order_id: int | None = None, order_ref: str | None = None,
+    ) -> dict[str, Any] | None:
+        """What this session knows of an order that is no longer open, found by
+        its id or its reference; None when the session never saw it. Read from
+        memory, no request to IB."""
+        ib = self._ensure()
+        for t in ib.trades():
+            if order_id is not None and t.order.orderId == order_id:
+                return trade_to_dict(t)
+            if order_ref and (getattr(t.order, "orderRef", None) or "") == order_ref:
+                return trade_to_dict(t)
+        return None
+
     async def cancel_order_by_ref(self, order_ref: str) -> dict[str, Any] | None:
         """Cancel the open order carrying this ``orderRef``. For a row that
         never got its IB id back (a placement that timed out): the reference

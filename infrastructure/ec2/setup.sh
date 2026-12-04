@@ -177,6 +177,11 @@ install -m 0755 /dev/stdin /etc/cron.hourly/fxvol-disk-check <<'CRON'
 # Managed by infrastructure/ec2/setup.sh + remote-deploy.sh — do not edit by hand.
 exec /bin/sh /opt/fxvol/infrastructure/ec2/disk_check.sh >> /var/log/fxvol-disk-check.log 2>&1
 CRON
+install -m 0755 /dev/stdin /etc/cron.daily/fxvol-cert-check <<'CRON'
+#!/bin/sh
+# Managed by infrastructure/ec2/setup.sh + remote-deploy.sh — do not edit by hand.
+exec /bin/sh /opt/fxvol/infrastructure/ec2/cert_check.sh >> /var/log/fxvol-cert-check.log 2>&1
+CRON
 
 echo "[setup] IB gateway nightly-reset watchdog (cron.d, every 2 min)"
 # The gateway's 23:59 IBC auto-restart can drop the IBKR upstream while the

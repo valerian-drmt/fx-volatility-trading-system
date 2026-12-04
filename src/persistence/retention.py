@@ -40,9 +40,20 @@ _PCA_SIGNAL_KEEP_REFERENCED = (
     "AND id NOT IN (SELECT pca_signal_id FROM trade_structure WHERE pca_signal_id IS NOT NULL)"
 )
 
+# A booked position's own timeline is kept whole while the position lives,
+# however old its first row (a six-month option is charted from its opening).
+_BOOKED_POSITION_ENDED = (
+    "AND position_id NOT IN (SELECT id FROM booked_position WHERE state IN ('open', 'closing'))"
+)
+
 RISK_ENGINE_TABLES: tuple[PruneSpec, ...] = (
     PruneSpec("open_position_history"),
     PruneSpec("account_history"),
+    # Written by the position monitor every cycle for each booked position:
+    # the third largest table, with no pruner until 2026-12-03 (audit 05,
+    # DI-21). Same for the alerts it raises.
+    PruneSpec("booked_position_metric_history", extra_where=_BOOKED_POSITION_ENDED),
+    PruneSpec("exit_alert", extra_where=_BOOKED_POSITION_ENDED),
 )
 VOL_ENGINE_TABLES: tuple[PruneSpec, ...] = (
     PruneSpec("vol_surface_history"),
@@ -50,6 +61,20 @@ VOL_ENGINE_TABLES: tuple[PruneSpec, ...] = (
 )
 
 _ALLOWED_TABLES = frozenset(s.table for s in (*RISK_ENGINE_TABLES, *VOL_ENGINE_TABLES))
+
+# Tables that only grow and are NOT pruned, each with the reason (audit 05,
+# DI-21 / DI-37: the decision was never written). A test fails when an
+# append-only table is in neither list, so a new one cannot grow unnoticed.
+KEPT_FOR_EVER: dict[str, str] = {
+    "regime_snapshot_history": "input of the regime model's refit; about 12 MB for five months",
+    "feature_history": "input of the regime model's refit; about 7 MB for five months",
+    "pca_surface_snapshot_history": "input of the PCA fit and of the rolling z-scores; about 1 MB for five months",
+    "trade_event": "audit trail of every order action; about 1 MB for five months",
+    "position_event": "audit trail of every position change; one row per fill",
+    "book_state_snapshot_history": "one row per fill, the book as each order saw it",
+    "db_writer_dead_letter": "rows the writer could not store, kept until someone has looked at them",
+    "portfolio_daily": "one row a day: the series the P&L and VaR history are read from",
+}
 
 # Off-peak schedule and batch size (#373, hot/cold T9): one run a night at
 # 02:30 UTC (after the IB Gateway's 23:59 UTC restart, before the London

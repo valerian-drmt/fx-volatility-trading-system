@@ -104,6 +104,11 @@ async def reap_stale_orders(
     # NOT "IB is flat" — acting on it would fabricate expirations.
     if not executor.account_is_reporting():
         return {"reaped": 0, "expired": [], "skipped": "account_not_reporting"}
+    # A read-only session is not sent its open orders (the gateway refuses
+    # reqAutoOpenOrders), so an empty list there is not "nothing is working"
+    # (audit 04, EX-20). Nothing can be proven dead: no pass.
+    if getattr(executor, "readonly", False) is True:
+        return {"reaped": 0, "expired": [], "skipped": "read_only_session"}
 
     now = now or datetime.now(UTC)
     cutoff = now - timedelta(seconds=tau_stale_s)

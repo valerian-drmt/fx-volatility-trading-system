@@ -62,13 +62,13 @@ export function SystemView(): JSX.Element {
               <div
                 className="eng-fill"
                 style={{
-                  width: Math.min(100, (e.hb / e.stale) * 100) + "%",
-                  background: e.hb / e.stale > 0.7 ? "var(--warn)" : "var(--pos)",
+                  width: e.hb == null ? "0%" : Math.min(100, (e.hb / e.stale) * 100) + "%",
+                  background: e.hb != null && e.hb / e.stale > 0.7 ? "var(--warn)" : "var(--pos)",
                 }}
               />
             </div>
             <span className="dim mono">
-              {e.hb}s / {e.stale}s
+              {e.hb == null ? "no age" : `${e.hb}s / ${e.stale}s`}
             </span>
           </div>
         ))}

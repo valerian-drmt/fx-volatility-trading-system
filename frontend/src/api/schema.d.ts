@@ -6028,6 +6028,8 @@ export interface components {
              * Format: date-time
              */
             as_of: string;
+            /** Fair Timestamp */
+            fair_timestamp?: string | null;
             /** Pillars */
             pillars: components["schemas"]["TermStructureRow"][];
             /**

@@ -268,13 +268,13 @@ redeploy. See [`docs/ops/deployment.md`](docs/ops/deployment.md).
 
 ```bash
 python -m ruff check src tests                       # lint
-PYTHONPATH=src python -m pytest                       # ~730 unit tests, < 15s
+PYTHONPATH=src python -m pytest                       # the unit suite, a few minutes
 PYTHONPATH=src lint-imports                           # architecture contracts
 
 # Integration suites (gated by env)
-$env:DB_RUN_INTEGRATION = "1";    python -m pytest -m db_integration
-$env:REDIS_RUN_INTEGRATION = "1"; python -m pytest -m redis_integration
-$env:IB_RUN_INTEGRATION = "1";    python -m pytest -m integration
+DB_RUN_INTEGRATION=1    python -m pytest -m db_integration
+REDIS_RUN_INTEGRATION=1 python -m pytest -m redis_integration
+IB_RUN_INTEGRATION=1    python -m pytest -m integration
 
 # Frontend
 cd frontend
@@ -298,7 +298,7 @@ fx-volatility-trading-system/
 │   ├── api/                       → api container: main, 17 routers, ws, middleware, schemas, orchestration/events
 │   ├── engines/                   6 long-running services (market_data, vol, risk, db_writer, analytics, execution)
 │   ├── core/                      pure algos — vol (svi/ssvi/garch/har_rv/pca/gmm/…), pricing/bs, risk/greeks
-│   ├── persistence/               DB adapter — models (34 ORM classes), db, writer, migrations/ (81 revisions)
+│   ├── persistence/               DB adapter — models (34 ORM classes), db, writer, migrations/ (83 revisions)
 │   ├── bus/                       Redis adapter — client, publisher, channels, keys
 │   └── shared/                    config, logging, ib_connection, observability
 ├── frontend/                      React + TS + Vite — 7 voldesk views + a dev console (/dev)

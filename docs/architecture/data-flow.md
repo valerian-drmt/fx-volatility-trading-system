@@ -19,7 +19,7 @@ client ID (a single userid allows one session per client ID):
 | `risk-engine` | 3 | positions, greeks | portfolio greeks + P&L → Redis + Postgres |
 | `execution-engine` | 5 | order acks, fills | order/fill/position rows → Postgres, events → Redis |
 
-(clientID 4 is reserved for a legacy path.)
+(No clientID 4: the api holds no IB session.)
 
 ## Redis: pub/sub + last-value cache
 

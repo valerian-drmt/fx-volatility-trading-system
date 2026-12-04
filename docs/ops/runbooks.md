@@ -90,6 +90,12 @@ cd /opt/fxvol && sudo docker compose ps --format '{{.Name}} {{.Status}}' | grep 
 If nginx stays down: `sudo docker compose up -d --force-recreate nginx`
 (it resolves the upstreams once at config load).
 
+The same rule holds outside a reboot: **whenever the frontend or the api
+container is recreated by hand, reload nginx after it**
+(`docker exec fxvol-nginx nginx -s reload`). The container gets a new address
+and nginx keeps the old one: the site answers 502 until the reload. A deploy
+does it by itself.
+
 **Record:** time from `reboot` to all healthy, nginx restarts, any manual step.
 **Walked:** 2026-11-14, with a pending kernel reboot (13 days of uptime).
 `fxvol-compose.service` was active at 14:52:08 UTC and, checked 73 seconds

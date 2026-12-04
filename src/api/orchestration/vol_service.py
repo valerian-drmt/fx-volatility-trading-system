@@ -20,7 +20,7 @@ from api.schemas.vol import (
     VolSource,
 )
 from bus import keys
-from core.vol.tenors import DISPLAY_PILLARS, to_display_surface
+from core.vol.tenors import DISPLAY_PILLARS, LABEL_DTE, to_display_surface
 from persistence.models import VolSurface
 
 # Smile point extraction — (pillar field for IV, pillar field for strike, label).
@@ -168,6 +168,18 @@ async def get_term_structure(
     surface = await get_latest_surface(redis, symbol, db=db)
     fair_q = surface.surface.get("_fair_q") or {}
     rv_full = surface.surface.get("_rv_full_pct")
+    # On the database fallback the implied vols come from the last FULL grid.
+    # The model kept running after it (its rows carry no pillars), so the fair
+    # vol of that grid row can be older than the freshest stored one. Read it
+    # from the latest row that has one, and say when it is from (audit 05,
+    # DI-20).
+    fair_timestamp: datetime | None = None
+    if db is not None and surface.source == "last-complete":
+        newer = await _latest_fair_row(db, symbol, after=surface.timestamp)
+        if newer is not None:
+            fair_q = newer.surface_data.get("_fair_q") or {}
+            rv_full = newer.surface_data.get("_rv_full_pct", rv_full)
+            fair_timestamp = newer.timestamp
     rv_full_f = float(rv_full) if isinstance(rv_full, (int, float)) else None
 
     # Iterate the canonical display ladder, not only the live IV pillars: markets
@@ -227,7 +239,22 @@ async def get_term_structure(
     return TermStructureResponse(
         symbol=surface.symbol, timestamp=surface.timestamp, pillars=rows,
         as_of=surface.as_of, source=surface.source, stale=surface.stale, age_s=surface.age_s,
+        fair_timestamp=fair_timestamp,
     )
+
+
+async def _latest_fair_row(db: AsyncSession, symbol: str, *, after: datetime) -> VolSurface | None:
+    """The latest stored surface row newer than ``after`` that carries a
+    fair-vol block; None when the row already used is the freshest."""
+    stmt = (
+        select(VolSurface)
+        .where(VolSurface.underlying == symbol, VolSurface.timestamp > after)
+        .where(func.jsonb_exists(VolSurface.surface_data, "_fair_q"))
+        .order_by(VolSurface.timestamp.desc())
+        .limit(1)
+    )
+    row = (await db.execute(stmt)).scalar_one_or_none()
+    return row if row is not None and isinstance(row.surface_data, dict) else None
 
 
 async def get_smile(
@@ -278,11 +305,10 @@ async def get_smile(
     )
 
 
-# Approximate year-fraction per tenor label — matches engines.vol.engine.
-_TENOR_YEARS: dict[str, float] = {
-    "1W": 7 / 365, "1M": 1 / 12, "2M": 2 / 12,
-    "3M": 3 / 12, "4M": 4 / 12, "5M": 5 / 12, "6M": 6 / 12, "1Y": 1.0,
-}
+# Year fraction per tenor label: THE tenor map (``core.vol.tenors``), the same
+# one the vol engine fits with (audit 06, A6-03), plus the 1W the smile
+# endpoint also accepts.
+_TENOR_YEARS: dict[str, float] = {"1W": 7 / 365, **{t: d / 365.0 for t, d in LABEL_DTE.items()}}
 
 
 def _fit_svi_if_possible(

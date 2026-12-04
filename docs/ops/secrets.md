@@ -70,6 +70,16 @@ core-only public box never holds broker credentials on disk. Auth params are
 appended only when present in SSM, so an unprovisioned host keeps the api's
 fail-closed defaults rather than serving with a forgeable key.
 
+## Characters a secret may hold
+
+`/opt/fxvol/.env` is read by docker compose and, at boot, by systemd
+(`EnvironmentFile` of `fxvol-compose.service`). The two do not treat a space,
+a quote, `#`, `$` or a backslash alike, and `REDIS_PASSWORD` is also placed
+inside a URL. A value holding one of them can work on a deploy and break on
+the next reboot. Rule: letters, digits and `- _ . ~` only, for every secret.
+The deploy prints a warning naming the variables (never the values) that
+break it.
+
 ## Writing secrets
 
 Parameters are created and edited **exclusively via the AWS console**

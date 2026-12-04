@@ -9,7 +9,7 @@
     3. Load the secrets from AWS SSM
     4. docker compose up -d --build (unless -NoBuild) on ALL profiles
        (engines + ib + obs) to build every container of the project
-       (api, frontend, nginx, 5 engines, ib-gateway, prometheus, loki,
+       (api, frontend, nginx, 6 engines, ib-gateway, prometheus, loki,
         alloy, tempo, otel-collector, grafana).
     5. Wait for Postgres healthy
     6. Alembic upgrade head
@@ -45,7 +45,7 @@
 
 .PARAMETER Core
   Starts ONLY the core (api + frontend + nginx + postgres + redis):
-  no engines / ib / obs profile. The 5 engines (vol/risk/...) need an IB
+  no engines / ib / obs profile. The 6 engines (vol/risk/...) need an IB
   session to become healthy -- without IB logged in they stay 'unhealthy' (the
   IB connection retries forever before the 1st heartbeat). For front / api /
   nginx / security dev, the core is enough and avoids that noise. Combinable

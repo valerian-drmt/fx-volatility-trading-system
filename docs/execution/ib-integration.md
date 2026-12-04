@@ -24,7 +24,7 @@ via `IB_CLIENT_ID` (`docker-compose.yml`):
 | `risk-engine` | 3 |
 | `execution-engine` | 5 |
 
-The api's own `OrderExecutor` (used by `api.routers.orders`) uses clientId 4. A
+The api opens no IB session: it asks the execution engine over HTTP. A
 cycle engine (market-data/vol/risk) re-checks `ib.isConnected()` at the top of its
 loop and reconnects inline; the request-driven execution engine instead runs a
 `maintain_ib_connection` watchdog that polls `is_connected()` every 10s and calls

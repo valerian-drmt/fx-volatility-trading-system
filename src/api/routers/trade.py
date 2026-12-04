@@ -49,7 +49,7 @@ from core.trade_preview import (
     run_pre_submit_checks,
     simulate_scenarios,
 )
-from core.trade_preview_regime import apply_regime_to_limits, regime_label
+from core.trade_preview_regime import regime_label
 from core.units import EUR_FOP_MULTIPLIER
 from core.vol.cadence import is_surface_fresh, surface_age_limit_s
 from persistence.models import (
@@ -379,13 +379,10 @@ async def create_preview(req: PreviewRequest, db: DbDep, symbol: str = Query("EU
     if not free_legs and req.structure_type is None:
         raise HTTPException(400, "legs or structure_type required (or use ?scenario=…)")
 
-    # 2. Limits + book + surface + regime. Regime conditions both the
-    #    sizing multiplier (compute_sizing) and the *limits* themselves
-    #    (apply_regime_to_limits → tightens max_book_vega in stressed,
-    #    collapses to zero in pre_event).
-    raw_limits = await _load_limits(db)
+    # 2. Settings + book + surface + regime. The regime conditions the
+    #    sizing multiplier (compute_sizing); it scales no limit.
+    limits = await _load_limits(db)
     regime = await _load_regime(db, symbol=symbol)
-    limits = apply_regime_to_limits(raw_limits, regime)
     book = await _load_book(db, symbol, limits.get("starting_capital_usd", 100000.0))
     surface, surface_age_s = await _read_surface_redis(symbol)
     surface_source = "live"
@@ -1500,9 +1497,11 @@ def _fixture_preview(name: str) -> dict[str, Any]:
 
     Available scenarios :
       - valid_long_straddle    : full green, ready for submit
-      - blocked_max_loss       : sized too big → max_loss_under_capital_limit fails
       - blocked_signal_flipped : armed_z=+2 but current_z=-0.8 → signal_still_actionable fails
-      - blocked_stale_data     : surface_age=300s → iv_data_fresh fails
+
+    The checks listed are the four ``run_pre_submit_checks`` runs. Two more
+    scenarios failed checks that no longer exist (a max-loss limit, an IV age
+    limit) and went with them (audit 11, M-24).
     """
     base_legs_straddle = [
         {"leg_idx": 0, "contract_type": "call", "tenor": "3M", "expiry": "2026-08-02", "dte": 90,
@@ -1550,26 +1549,14 @@ def _fixture_preview(name: str) -> dict[str, Any]:
         "pre_submit_checks": [
             {"name": "regime_not_pre_event", "passed": True, "details": {}},
             {"name": "signal_still_actionable", "passed": True, "details": {"current_z": -2.0, "armed_z": -2.0}},
-            {"name": "max_loss_under_capital_limit", "passed": True, "details": {"max_loss_pct": 0.34, "limit_pct": 2.0}},
-            {"name": "vega_under_book_limit", "passed": True, "details": {"post_trade_vega": 1247, "limit": 5000}},
-            {"name": "iv_data_fresh", "passed": True, "details": {"data_age_seconds": 87, "limit": 120}},
             {"name": "no_arb_violation_on_legs", "passed": True, "details": {}},
-            {"name": "minimum_liquidity", "passed": True, "details": {"min_quoted_size": 25, "limit": 10}},
+            {"name": "minimum_liquidity", "passed": None, "details": {"reason": "no quoted size available"}},
         ],
         "state": "valid_for_submit",
         "blocking_reasons": [],
         "surface_age_seconds": 87.0,
     }
     if name == "valid_long_straddle":
-        return base
-    if name == "blocked_max_loss":
-        base["pre_submit_checks"][2] = {
-            "name": "max_loss_under_capital_limit", "passed": False,
-            "details": {"max_loss_pct": 3.4, "limit_pct": 2.0},
-        }
-        base["state"] = "blocked"
-        base["blocking_reasons"] = ["max_loss_under_capital_limit"]
-        base["pricing"]["max_loss_usd"] = 6800.0
         return base
     if name == "blocked_signal_flipped":
         base["pre_submit_checks"][1] = {
@@ -1578,14 +1565,5 @@ def _fixture_preview(name: str) -> dict[str, Any]:
         }
         base["state"] = "blocked"
         base["blocking_reasons"] = ["signal_still_actionable"]
-        return base
-    if name == "blocked_stale_data":
-        base["pre_submit_checks"][4] = {
-            "name": "iv_data_fresh", "passed": False,
-            "details": {"data_age_seconds": 305, "limit": 120},
-        }
-        base["state"] = "blocked"
-        base["blocking_reasons"] = ["iv_data_fresh"]
-        base["surface_age_seconds"] = 305.0
         return base
     raise HTTPException(404, f"unknown fixture scenario: {name}")

@@ -19,6 +19,7 @@ import itertools
 import json
 import logging
 import math
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -1756,6 +1757,29 @@ async def _daily_closes(redis: aioredis.Redis, symbol: str = "EURUSD") -> list[f
     return [float(r["c"]) for r in rows if isinstance(r, dict) and r.get("c")]
 
 
+# The replay is a pure-Python loop over positions x scenarios. It ran inline
+# on the event loop, once per request of two public endpoints, so a few
+# refreshes stalled every other route (audit 03, R3-20). It now runs in a
+# thread, and the last result is reused for a few seconds when the book, the
+# spot and the scenarios are the same (the screen asks /var and /marginal-var
+# together: one replay serves both).
+_SIM_TTL_S = 5.0
+_sim_lock = asyncio.Lock()
+_sim_last: tuple[str, float, list[list[float]]] | None = None
+
+
+async def _simulated(baselines: list[dict[str, Any]], spot: float, shocks: list[Any]) -> list[list[float]]:
+    global _sim_last
+    key = json.dumps([baselines, spot, shocks], sort_keys=True, default=str)
+    async with _sim_lock:
+        last = _sim_last
+        if last is not None and last[0] == key and time.monotonic() - last[1] < _SIM_TTL_S:
+            return last[2]
+        out = await asyncio.to_thread(simulate_pnl_by_position, baselines, spot, shocks)
+        _sim_last = (key, time.monotonic(), out)
+        return out
+
+
 async def _hist_sim(db: AsyncSession, redis: aioredis.Redis) -> dict[str, Any] | None:
     """Replay a year of daily EURUSD moves through the current book.
 
@@ -1769,7 +1793,7 @@ async def _hist_sim(db: AsyncSession, redis: aioredis.Redis) -> dict[str, Any] |
     shocks = market_shocks(await _daily_closes(redis))
     if len(shocks) < _HIST_SIM_MIN_SCENARIOS:
         return None
-    by_position = simulate_pnl_by_position(baselines, spot, shocks)
+    by_position = await _simulated(baselines, spot, shocks)
     return {
         "pnl": portfolio_pnl(by_position),
         "by_id": {str(b["id"]): vec for b, vec in zip(baselines, by_position, strict=True)},

@@ -892,7 +892,7 @@ def compute_sizing(
 
 
 # ────────────────────────────────────────────────────────────────
-# Pre-submit validator (7 checks)
+# Pre-submit validator (4 checks; the limit checks went with the owner rule)
 # ────────────────────────────────────────────────────────────────
 
 

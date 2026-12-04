@@ -81,6 +81,11 @@ uvicorn worker); a restart clears it.
 
 ## WebSocket streams
 
+Every write route applies the same Origin allowlist (`require_write`, since
+2026-12-03): a write a browser sends from another site is refused with 403
+even with a valid cookie. The cookie stays `SameSite=Lax`; it is no longer
+the only guard.
+
 Every `/ws/*` upgrade is checked against an Origin allowlist
 (`CORS_ORIGINS` + `WS_ALLOWED_ORIGINS`, by default `http://localhost` and
 `https://valeriandarmente.dev`): a page on another site cannot open the

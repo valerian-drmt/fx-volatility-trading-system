@@ -7,9 +7,9 @@ Endpoints :
     GET    /api/v1/admin/config/history?limit=50 -> audit trail, newest first
     POST   /api/v1/admin/config/revert/{version} -> duplicate a past version
 
-No auth for now (solo-trader cockpit, bound to localhost in dev and
-behind Nginx + Let's Encrypt in prod). When the cockpit opens to
-multiple users, wrap the PUT / POST routes in a ``Depends(require_admin)``.
+The reads are public; every route that changes something (PUT, POST)
+carries ``Depends(require_write)``: the trader's cookie, and a browser
+request from the desk's own origin.
 """
 from __future__ import annotations
 

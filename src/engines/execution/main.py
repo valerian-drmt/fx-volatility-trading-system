@@ -77,7 +77,7 @@ from persistence.projection import rebuild_all
 from shared.ib_connection import maintain_ib_connection
 from shared.internal_auth import INTERNAL_TOKEN_HEADER, internal_token, token_matches
 from shared.logging import configure_logging
-from shared.observability import start_metrics_server
+from shared.observability import audit_write_failures_total, start_metrics_server
 from shared.tasks import spawn_supervised
 from shared.trace import current_trace_id
 from shared.tracing import init_tracing
@@ -129,9 +129,10 @@ async def lifespan(app: FastAPI):
     app.state.redis = redis
     set_redis_client(redis)
 
-    # Must match the gateway's READ_ONLY_API: prod deliberately runs read-only,
-    # and a writable handshake against a read-only gateway fails outright rather
-    # than degrading (see OrderExecutor.readonly).
+    # Must match the gateway's READ_ONLY_API: a writable handshake against a
+    # read-only gateway fails outright rather than degrading (see
+    # OrderExecutor.readonly). Prod trades, so it runs writable; read-only is
+    # for a host that only watches the account.
     executor = OrderExecutor(
         host=_settings.IB_HOST,
         port=_settings.IB_PORT,
@@ -182,7 +183,9 @@ async def lifespan(app: FastAPI):
     )
     session.install()
     app.state.session = session
-    door.configure(sm, session)   # every order passes the kill switch and the ready gate (#491)
+    # every order passes the kill switch, the ready gate (#491) and the
+    # account-type check (audit 04, EX-17)
+    door.configure(sm, session, trading_mode=_settings.trading_mode)
     if executor.is_connected():
         # The startup connect ran before install(): wire the hooks onto the
         # live IB object now, then run the first pass before serving.
@@ -412,6 +415,10 @@ async def _log_event(
             ))
             await db.commit()
     except Exception:
+        # The order itself is not affected; the row that says it happened is
+        # missing. Counted, so it shows on a graph and not only in the logs
+        # (audit 04, EX-28).
+        audit_write_failures_total.labels(action=action_type.lower()).inc()
         logger.exception("order_event_log_failed action=%s", action_type)
 
 
@@ -559,6 +566,16 @@ async def place_order(
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
+def _raise_if_filled(ended: dict[str, Any] | None) -> None:
+    """An order that is not open because it FILLED is not a cancelled order
+    (audit 04, EX-21): answer 409 with what IB reports, so the caller does not
+    write "cancelled" over a fill whose event has not been handled yet."""
+    if ended is not None and (ended.get("status") == "Filled" or float(ended.get("filled") or 0) > 0):
+        raise HTTPException(status_code=409, detail={
+            "code": "order_filled", "status": ended.get("status"), "filled": ended.get("filled"),
+        })
+
+
 @router.delete("/orders/{order_id}")
 async def cancel_order(
     order_id: int,
@@ -572,6 +589,7 @@ async def cancel_order(
             await _log_event(sm, action_type="CANCEL", request_payload=payload,
                              response_payload=None, success=False,
                              error_message=f"order {order_id} not in open trades")
+            _raise_if_filled(ex.ended_trade(order_id=order_id))
             raise HTTPException(status_code=404, detail=f"order {order_id} not open")
         await _log_event(sm, action_type="CANCEL", request_payload=payload,
                          response_payload=result, success=True)
@@ -598,6 +616,7 @@ async def cancel_order_by_ref(
     except OrderExecutorUnavailable as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
     if result is None:
+        _raise_if_filled(ex.ended_trade(order_ref=ref))
         raise HTTPException(status_code=404, detail=f"no open order with ref {ref}")
     await _log_event(sm, action_type="CANCEL", request_payload=payload, response_payload=result, success=True)
     return result

@@ -155,7 +155,9 @@ describe("adaptSystem", () => {
     expect(out.engines).toHaveLength(4); // 3 + IB
     expect(out.engines[0]).toMatchObject({ name: "market-data", hb: 1.2, stale: 60, status: "up" });
     expect(out.engines[1]).toMatchObject({ name: "vol-engine", status: "warn" }); // STALE→warn
-    expect(out.engines[2]).toMatchObject({ name: "exec-engine", hb: 0, status: "down" });
+    expect(out.engines[2]).toMatchObject({ name: "exec-engine", hb: null, status: "down" }); // no age is not a zero age (FE-12)
+    expect(out.engines[3]).toMatchObject({ hb: null });
+    expect(out.stack.flatMap((l) => l.items.map((i) => i.name))).not.toContain("AWS SSM/KMS"); // nothing probes it
     expect(out.engines[3]).toMatchObject({ name: "IB Gateway", status: "down" });
     // DATA layer reflects component statuses (redis up, database down).
     const data = out.stack.find((l) => l.layer === "DATA")!;
@@ -533,9 +535,9 @@ describe("DataProvider (live-only)", () => {
         <SystemProbe />
       </DataProvider>,
     );
-    // 1 dev engine + IB = 2 rows; 5 stack layers always.
+    // 1 dev engine + IB = 2 rows; 4 stack layers always (edge, app, engines, data).
     await waitFor(() => expect(screen.getByTestId("sys-eng").textContent).toBe("2"));
-    expect(screen.getByTestId("sys-layers").textContent).toBe("5");
+    expect(screen.getByTestId("sys-layers").textContent).toBe("4");
     expect(screen.getByTestId("sys-status").textContent).toBe("live");
   });
 

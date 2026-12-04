@@ -181,20 +181,15 @@ async def publish_vol_update(
 async def publish_risk_update(
     redis: Redis,
     greeks: dict,
-    pnl_curve: dict | None = None,
     timestamp: datetime | float | None = None,
 ) -> None:
-    """Write latest_greeks + latest_pnl_curve and PUBLISH on risk_update."""
+    """Write latest_greeks and PUBLISH on risk_update. The timestamp in the
+    payload is the age of the numbers (read by the pre-trade gate)."""
     ts_str = _iso_utc(timestamp)
     greeks_payload = _dumps({"timestamp": ts_str, "greeks": greeks})
     await redis.set(
         keys.LATEST_GREEKS_PORTFOLIO, greeks_payload, ex=keys.TTL_GREEKS
     )
-    if pnl_curve is not None:
-        pnl_payload = _dumps({"timestamp": ts_str, "curve": pnl_curve})
-        await redis.set(
-            keys.LATEST_PNL_CURVE, pnl_payload, ex=keys.TTL_PNL_CURVE
-        )
     await redis.publish(channels.CH_RISK_UPDATE, greeks_payload)
 
 
@@ -214,7 +209,7 @@ async def set_heartbeat(
     engine_name: str,
     timestamp: datetime | float | None = None,
 ) -> None:
-    """SET heartbeat:{engine_name} with a 30s TTL.
+    """SET heartbeat:{engine_name}, expiring after ``TTL_HEARTBEAT`` (300 s).
 
     The value is the ISO-8601 UTC timestamp — handy for monitoring
     to compute ``now - ts`` age explicitly. Auto-expires if the engine

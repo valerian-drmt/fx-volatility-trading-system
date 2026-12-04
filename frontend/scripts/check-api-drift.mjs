@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const source = process.argv[2] ?? "http://localhost:8000/openapi.json";
+const source = process.argv[2] ?? "http://localhost:8000/api/openapi.json";
 const dir = mkdtempSync(join(tmpdir(), "fxvol-api-"));
 const generated = join(dir, "schema.d.ts");
 try {
