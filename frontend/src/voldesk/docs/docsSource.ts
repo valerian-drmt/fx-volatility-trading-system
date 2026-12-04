@@ -49,8 +49,37 @@ export interface DocPage {
 export interface DocGroup {
   id: string;
   label: string;
+  /** The section's own page (its README), opened by clicking the section. */
+  home: string | null;
+  /** The pages of the section, without its README. */
   pages: DocPage[];
 }
+
+/**
+ * The reading order inside a section, where one exists (file names without
+ * `.md`). A page not named here comes after, by name: a new file still
+ * appears by itself.
+ */
+const PAGE_ORDER: Record<string, string[]> = {
+  "start-here": ["what-it-does", "first-day", "glossary"],
+  components: [
+    "nginx", "desk", "api", "market-data-engine", "vol-engine", "risk-engine", "execution-engine",
+    "analytics-engine", "db-writer", "redis", "postgres", "ib-gateway", "observability",
+  ],
+  flows: ["tick-to-signal", "order-to-fill", "fill-to-pnl", "config-change", "data-flow"],
+  concepts: [
+    "volatility-surface", "forecasting", "pca-signals", "regime", "signals-to-trades", "structures",
+    "pricing", "risk-and-var", "greek-limits",
+  ],
+  operations: ["symptoms", "runbooks", "alerting", "deployment", "secrets", "security", "cost"],
+  contributing: ["local-setup", "code-layout", "git-workflow", "tests", "releases", "dependencies"],
+};
+
+/** Words a file name writes in lower case and a reader expects otherwise. */
+const SPELLING: Record<string, string> = {
+  api: "API", ib: "IB", db: "DB", pnl: "P&L", pca: "PCA", var: "VaR", github: "GitHub",
+  websockets: "WebSockets", nginx: "nginx", redis: "Redis", postgres: "Postgres",
+};
 
 /** Raw URL of a file given its path under `docs/`. */
 export function rawUrl(path: string): string {
@@ -63,8 +92,15 @@ export function githubUrl(path: string): string {
 }
 
 function words(s: string): string {
-  const t = s.replace(/\.md$/i, "").replace(/[-_]+/g, " ").trim();
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  const parts = s
+    .replace(/\.md$/i, "")
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((w) => SPELLING[w.toLowerCase()] ?? w);
+  const t = parts.join(" ");
+  // First letter upper case, unless the word has its own spelling (nginx).
+  const first = parts[0] ?? "";
+  return SPELLING[first.toLowerCase()] ? t : t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /** A page's label in the list: its file name, read as words. */
@@ -89,14 +125,18 @@ export function buildNav(paths: string[]): DocGroup[] {
     groups.set(id, list);
   }
   const out: DocGroup[] = [];
-  for (const [id, pages] of groups) {
-    // README first inside its folder, then by path.
-    pages.sort((a, b) => {
-      const ra = /readme\.md$/i.test(a.path) ? 0 : 1;
-      const rb = /readme\.md$/i.test(b.path) ? 0 : 1;
-      return ra - rb || a.path.localeCompare(b.path);
-    });
-    out.push({ id, label: id === "" ? "The map" : words(id), pages });
+  for (const [id, all] of groups) {
+    const prefix = id === "" ? "" : id + "/";
+    const isHome = (p: DocPage): boolean => p.path.toLowerCase() === prefix + "readme.md";
+    const home = all.find(isHome)?.path ?? null;
+    const order = PAGE_ORDER[id] ?? [];
+    const rankOf = (p: DocPage): number => {
+      const name = p.path.slice(prefix.length).replace(/\.md$/i, "");
+      const i = order.indexOf(name);
+      return i === -1 ? order.length : i;
+    };
+    const pages = all.filter((p) => !isHome(p)).sort((a, b) => rankOf(a) - rankOf(b) || a.path.localeCompare(b.path));
+    out.push({ id, label: id === "" ? "The map" : words(id), home, pages });
   }
   // The root first, then the sections in their fixed order, then the rest.
   const rank = (g: DocGroup): number => {
@@ -106,6 +146,16 @@ export function buildNav(paths: string[]): DocGroup[] {
   };
   out.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label));
   return out;
+}
+
+/** The sections and pages whose name holds every word typed, for the search box. */
+export function filterNav(groups: DocGroup[], query: string): DocGroup[] {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return groups;
+  const hit = (text: string): boolean => terms.every((t) => text.toLowerCase().includes(t));
+  return groups
+    .map((g) => (hit(g.label) ? g : { ...g, pages: g.pages.filter((p) => hit(`${g.label} ${p.title} ${p.path}`)) }))
+    .filter((g) => g.id !== "" && (hit(g.label) || g.pages.length > 0));
 }
 
 /** Collapse `a/b/../c` and `./c`; null when the path climbs above `docs/`. */

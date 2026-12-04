@@ -49,8 +49,14 @@ describe("DocsView", () => {
     render(<DocsView path="" go={vi.fn()} />);
     expect(await screen.findByRole("heading", { level: 1, name: "Documentation" })).toBeInTheDocument();
     const nav = await screen.findByRole("navigation", { name: /documentation pages/i });
-    expect(nav).toHaveTextContent("Runbooks");
+    // Sections are folded: their names show, their pages do not, until one is opened.
+    const operations = await screen.findByRole("button", { name: /operations/i });
+    expect(operations).toHaveAttribute("aria-expanded", "false");
+    expect(nav).not.toHaveTextContent("Runbooks");
     expect(nav).not.toHaveTextContent("system-context"); // an image is not a page
+    // The search box opens whatever matches.
+    fireEvent.change(screen.getByRole("searchbox", { name: /find a page/i }), { target: { value: "runb" } });
+    expect(nav).toHaveTextContent("Runbooks");
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
@@ -78,6 +84,9 @@ describe("DocsView", () => {
   it("renders the page named in the route and says so when it does not exist", async () => {
     const { rerender } = render(<DocsView path="operations/runbooks.md" go={vi.fn()} />);
     expect(await screen.findByRole("heading", { level: 2, name: "Rollback" })).toHaveAttribute("id", "rollback");
+    // The section that holds the page shown is open, and the page is marked.
+    expect(await screen.findByRole("button", { name: /operations/i })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Runbooks" })).toHaveAttribute("aria-current", "page");
     rerender(<DocsView path="missing.md" go={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/No page at .*missing.md/));
   });
