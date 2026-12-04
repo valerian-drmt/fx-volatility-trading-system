@@ -56,6 +56,37 @@ def _gated(route: APIRoute) -> bool:
     return require_write in calls
 
 
+# One line per tag, shown as the section header in any OpenAPI viewer. The
+# names are the routers' own; two of them are close (`trade` is the ticket
+# and its previews, `trades` the booked structures) and are kept because the
+# generated client keys on paths, not tags (audit 11, M-13 / M-15).
+TAG_TEXT: dict[str, str] = {
+    "health": "Liveness and readiness of the api, the engines, the database and Redis.",
+    "auth": "The trader session: login, logout, who am I.",
+    "vol": "The volatility surface, smiles and term structure.",
+    "signals": "PCA signals on the surface and their history.",
+    "regime": "The market regime, its history and the macro calendar.",
+    "pricing": "Option prices and greeks from the one Black-76 kernel.",
+    "analytics": "Rollups computed by the analytics engine.",
+    "trade": "The order ticket: previews, checks, limits typed by the trader, spot orders.",
+    "trades": "Booked trades (structures) and their legs.",
+    "orders": "Orders: submit, cancel, state.",
+    "positions": "Open positions, closes, book-versus-broker breaks.",
+    "portfolio-panel": "The portfolio and risk panels: account, P&L, attribution, VaR.",
+    "cockpit": "Older dashboard reads and a structure preview; not used by the desk.",
+    "admin": "Configuration, its history, and the trading halt. Trader cookie.",
+    "dev": "The dev console: stack, engines, schema, logs. Part public, part trader cookie.",
+    "metrics": "Prometheus metrics of the api.",
+}
+
+# Where the paths below are served. Prod sits under the project prefix behind
+# nginx; a local stack serves them at the root.
+SERVERS: list[dict[str, str]] = [
+    {"url": "https://valeriandarmente.dev/fx-volatility-trading-system", "description": "Production (reads are public)"},
+    {"url": "/", "description": "This host (local stack)"},
+]
+
+
 def install(app: FastAPI) -> None:
     def custom_openapi() -> dict[str, Any]:
         if app.openapi_schema:
@@ -63,6 +94,10 @@ def install(app: FastAPI) -> None:
         schema = get_openapi(
             title=app.title, version=app.version, description=app.description, routes=app.routes,
         )
+        schema["servers"] = SERVERS
+        used = {t for item in schema["paths"].values() for op in item.values()
+                if isinstance(op, dict) for t in op.get("tags", [])}
+        schema["tags"] = [{"name": t, "description": TAG_TEXT[t]} for t in TAG_TEXT if t in used]
         components = schema.setdefault("components", {})
         components.setdefault("schemas", {})["ErrorResponse"] = _ERROR_SCHEMA
         components.setdefault("securitySchemes", {})["traderCookie"] = {

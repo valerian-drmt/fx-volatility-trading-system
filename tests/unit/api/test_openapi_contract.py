@@ -49,3 +49,12 @@ def test_prod_serves_the_spec_but_no_swagger_ui(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@db/x")
     app = create_app()
     assert app.docs_url is None and app.redoc_url is None and app.openapi_url == "/api/openapi.json"
+
+
+def test_the_spec_says_where_it_is_served_and_what_each_tag_is(spec: dict) -> None:
+    """Audit 11, M-13: no `servers`, no tag text."""
+    assert any("fx-volatility-trading-system" in s["url"] for s in spec["servers"])
+    used = {t for item in spec["paths"].values() for op in item.values()
+            if isinstance(op, dict) for t in op.get("tags", [])}
+    described = {t["name"] for t in spec["tags"] if t.get("description")}
+    assert used == described, used ^ described

@@ -206,7 +206,8 @@ Tags           : Project=fxvol
 | `/fxvol/engines` | 14 days | Project=fxvol |
 | `/fxvol/nginx` | 14 days | Project=fxvol |
 
-→ Intended to receive the Docker containers' stdout/stderr via `--log-driver awslogs --log-opt awslogs-group=/fxvol/api`.
+→ Were intended to receive the containers' stdout/stderr through the `awslogs` driver. That was never wired:
+logs go to Loki. The three groups are empty and can be deleted (audit 08, OPS-33).
 
 → Cost: $0 while nothing writes. Steady state: <$1/mo.
 
