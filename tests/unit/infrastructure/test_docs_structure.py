@@ -17,7 +17,8 @@ LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)")
 
 
 def _pages() -> list[Path]:
-    return sorted(DOCS.rglob("*.md"))
+    # The repo's front page links into docs/ too: it is checked with them.
+    return [ROOT / "README.md", *sorted(DOCS.rglob("*.md"))]
 
 
 def test_the_sections_are_the_eight_and_the_desk_lists_them_in_that_order() -> None:

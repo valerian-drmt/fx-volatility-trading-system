@@ -9,8 +9,6 @@ tradeable signals. All the maths is pure `numpy` in
 `_compute_pca_signals`) only supplies history from Postgres and persists the
 output.
 
-> Runnable deep-dive: [`notebooks/pca_signal_pipeline_explained.ipynb`](notebooks/pca_signal_pipeline_explained.ipynb)
-> walks the whole pipeline on real snapshots, step by step.
 
 ![PCA signal pipeline: surface to PCA to z-score to regime gate to signals](../diagrams/signal-pipeline.svg)
 
