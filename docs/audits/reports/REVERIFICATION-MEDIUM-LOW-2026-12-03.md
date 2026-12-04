@@ -72,7 +72,7 @@ Still partial after these commits:
 
 | Finding | What remains |
 |---|---|
-| OPS-19 | The deploy now warns, by variable name, when a value holds a character systemd and compose read differently, and `docs/ops/secrets.md` states the rule. The unit still reads the file: dropping `EnvironmentFile` needs a reboot test on the host. |
+| OPS-19 | Closed in the repo 2026-12-04: the unit has no `EnvironmentFile` (compose reads the file from its project directory, checked locally: profiles and the nginx file choice are read), and the deploy installs the unit when it differs. Not yet proven on the host: the next reboot is the test (`docs/ops/runbooks.md` section 1). |
 | OPS-15 | Closed 2026-12-04: the prod config re-resolves both upstreams every 10 s (`resolve` + `zone`), tried on a throwaway Docker network with the prod image (502 without it, 200 with it after a recreate). The runbook rule "reload nginx after a recreate" is removed. Not yet seen on the host. |
 
 ## Open or partial, and worth fixing

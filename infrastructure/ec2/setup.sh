@@ -98,10 +98,10 @@ ufw --force enable
 
 echo "[setup] systemd unit for docker compose stack"
 # Prefer the versioned unit (present once a deploy payload has landed); the
-# heredoc fallback below MUST stay byte-identical to
-# infrastructure/ec2/fxvol-compose.service — EnvironmentFile included, or a
-# boot-time compose up misses COMPOSE_PROFILES/NGINX_CONF_FILE and brings up
-# the wrong stack shape.
+# heredoc fallback below is a first-boot stand-in, replaced by the versioned
+# unit on the first deploy (remote-deploy.sh installs it). No EnvironmentFile:
+# compose reads /opt/fxvol/.env from WorkingDirectory by itself, profiles and
+# nginx config choice included (audit 08, OPS-19).
 if [ -f "$APP_DIR/infrastructure/ec2/fxvol-compose.service" ]; then
     install -m 0644 "$APP_DIR/infrastructure/ec2/fxvol-compose.service" \
         /etc/systemd/system/fxvol-compose.service
@@ -116,7 +116,6 @@ After=docker.service network-online.target
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/opt/fxvol
-EnvironmentFile=/opt/fxvol/.env
 ExecStart=/usr/bin/docker compose up -d --remove-orphans
 ExecStop=/usr/bin/docker compose down --remove-orphans
 

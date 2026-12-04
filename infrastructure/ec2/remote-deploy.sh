@@ -148,14 +148,14 @@ esac
   echo "AUTH_COOKIE_SECURE=true"
 } >> /opt/fxvol/.env
 
-# The file is read by compose and, at boot, by systemd (EnvironmentFile),
-# which do not treat quotes, spaces, '#', '$' or a backslash alike: a value
-# holding one of them works on a deploy and breaks on the next reboot. Say so
-# NOW, by variable name only, never the value (audit 08, OPS-19).
+# Only compose reads the file now (the systemd unit no longer does, audit
+# 08, OPS-19), but compose itself gives a meaning to quotes, spaces, '#', '$'
+# and a backslash: a value holding one may not arrive as it was typed. Say
+# so NOW, by variable name only, never the value.
 odd="$( { grep -E '^[A-Z_][A-Z0-9_]*=.*[[:space:]"$#\\]' /opt/fxvol/.env || true; grep -E "^[A-Z_][A-Z0-9_]*=.*'" /opt/fxvol/.env || true; } | cut -d= -f1 | sort -u | tr '\n' ' ')"
 if [ -n "${odd}" ]; then
-  echo "WARNING: these variables hold a character that compose and systemd read differently (space, quote, #, dollar, backslash): ${odd}" >&2
-  echo "WARNING: the stack may not come back identical after a reboot; use URL-safe values (docs/ops/secrets.md)" >&2
+  echo "WARNING: these variables hold a character compose gives a meaning to (space, quote, #, dollar, backslash): ${odd}" >&2
+  echo "WARNING: the value may not reach the containers as typed; use URL-safe values (docs/ops/secrets.md)" >&2
 fi
 
 # --- host cron: keep the nightly backup wrapper current -----------------------
@@ -210,6 +210,17 @@ install -m 0755 /dev/stdin /etc/cron.daily/fxvol-cert-check <<'CRON'
 # Managed by infrastructure/ec2/setup.sh + remote-deploy.sh — do not edit by hand.
 exec /bin/sh /opt/fxvol/infrastructure/ec2/cert_check.sh >> /var/log/fxvol-cert-check.log 2>&1
 CRON
+
+# The unit that starts the stack at boot follows the repo: setup.sh installed
+# it once and a later change never reached the host. daemon-reload only makes
+# systemd read the file; it starts and stops nothing.
+unit_src=/opt/fxvol/infrastructure/ec2/fxvol-compose.service
+unit_dst=/etc/systemd/system/fxvol-compose.service
+if [ -f "${unit_src}" ] && ! cmp -s "${unit_src}" "${unit_dst}"; then
+  install -m 0644 "${unit_src}" "${unit_dst}"
+  systemctl daemon-reload
+  echo "remote-deploy: systemd unit fxvol-compose.service updated from the repo"
+fi
 
 # --- pull + migrate + restart ------------------------------------------------
 if [ -n "${GHCR_TOKEN}" ]; then

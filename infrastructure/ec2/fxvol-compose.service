@@ -19,8 +19,12 @@ RemainAfterExit=yes
 # A cold boot pulls nothing but may wait on healthchecks (ib-gateway 90 s,
 # vol-engine 240 s start_period); do not let systemd kill it at 90 s.
 TimeoutStartSec=600
+# No EnvironmentFile: compose reads /opt/fxvol/.env from its project
+# directory by itself (COMPOSE_PROFILES and NGINX_CONF_FILE included), the
+# same way a deploy does. Read by systemd too, the file went through two
+# parsers that disagree on quotes, spaces, '#' and '$', and a value could work
+# on a deploy and break at the next boot (audit 08, OPS-19).
 WorkingDirectory=/opt/fxvol
-EnvironmentFile=/opt/fxvol/.env
 ExecStart=/usr/bin/docker compose up -d --remove-orphans
 ExecStop=/usr/bin/docker compose down --remove-orphans
 
