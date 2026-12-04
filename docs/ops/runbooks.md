@@ -81,11 +81,18 @@ Acceptance, after about two minutes:
 ```bash
 systemctl status fxvol-compose.service --no-pager         # active (exited)
 cd /opt/fxvol && sudo docker compose ps --format '{{.Name}} {{.Status}}' | grep -v healthy   # expect empty
+sudo docker compose ps --format '{{.Name}}' | grep -c -E 'execution|ib-gateway|prometheus'   # 3: the three profiles came up
+grep -c EnvironmentFile /etc/systemd/system/fxvol-compose.service                            # 0 since 2026-12-04
 ```
 ```powershell
 .\scripts\aws\ec2.ps1 health
 .\scripts\aws\ec2.ps1 inventory     # "no reboot pending"
 ```
+
+The last two bash lines test the unit without `EnvironmentFile` (audit 08,
+OPS-19): compose alone reads `/opt/fxvol/.env`, so the engines, the gateway
+and the obs containers must be there after a boot. Not yet walked with the
+new unit.
 
 If nginx stays down: `sudo docker compose up -d --force-recreate nginx`.
 
