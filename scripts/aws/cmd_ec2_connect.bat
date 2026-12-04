@@ -14,6 +14,6 @@ title fxvol EC2 shell (SSM)
 set "PS=powershell.exe"
 where pwsh.exe >nul 2>&1 && set "PS=pwsh.exe"
 
-"%PS%" -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -File "%~dp0scripts\aws\ec2.ps1" connect
+"%PS%" -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -File "%~dp0ec2.ps1" connect
 
 if errorlevel 1 pause
