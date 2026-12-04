@@ -186,3 +186,14 @@ def test_the_boot_unit_leaves_the_env_file_to_compose_and_the_deploy_installs_it
     assert not any(line.startswith("EnvironmentFile") for line in setup.splitlines())
     deploy = (ROOT / "infrastructure" / "ec2" / "remote-deploy.sh").read_text(encoding="utf-8")
     assert "infrastructure/ec2/fxvol-compose.service" in deploy and "systemctl daemon-reload" in deploy
+
+
+def test_the_deploy_restarts_nginx_when_its_config_file_changed() -> None:
+    """A bind-mounted file replaced by tar is a new inode the running
+    container does not see: a reload re-read the old text (2026-12-04). The
+    deploy compares the container's view with the file and restarts."""
+    deploy = (ROOT / "infrastructure" / "ec2" / "remote-deploy.sh").read_text(encoding="utf-8")
+    block = deploy.split("nginx_stale=0", 1)[1].split("\nfi\n", 1)[0]
+    assert "cmp -s" in block and "/etc/nginx/conf.d/default.conf" in block
+    assert "docker compose run --rm --no-deps -T nginx nginx -t" in block
+    assert block.index("nginx nginx -t") < block.index("docker compose restart nginx")

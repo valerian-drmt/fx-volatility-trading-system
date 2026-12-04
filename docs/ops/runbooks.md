@@ -99,8 +99,12 @@ If nginx stays down: `sudo docker compose up -d --force-recreate nginx`.
 A frontend or api container recreated by hand needs no nginx reload: nginx
 looks the two names up again every 10 seconds (`resolve` in
 `infrastructure/nginx/nginx.conf`), so a new address is followed within that
-time. A reload is still what applies a changed config file or a renewed
-certificate.
+time. A reload applies a renewed certificate. A changed **config file** needs
+a restart, not a reload (`sudo docker compose restart nginx`): the file is
+bind-mounted, the deploy's tar replaces it by a new file, and the running
+container keeps reading the old one. The deploy does this by itself since
+2026-12-04 (it compares the container's view with the file on disk); before,
+it reloaded, reported success and changed nothing.
 
 **Record:** time from `reboot` to all healthy, nginx restarts, any manual step.
 **Walked:** 2026-11-14, with a pending kernel reboot (13 days of uptime).
