@@ -469,8 +469,9 @@ services:
     networks:
       fxvol-internal:
         ipv4_address: 172.20.0.14
-    # P0 obs : Prometheus /metrics endpoint. Spec § Phase 0 step 3.
+    # 8001: the HTTP endpoints the api calls. 9104: Prometheus /metrics.
     expose:
+      - "8001"
       - "9104"
     healthcheck:
       # /health answers 503 when IB is not connected or the position-sync loop
@@ -570,15 +571,11 @@ services:
       # Initial setup (one-shot after first compose up): connect to VNC
       # on 127.0.0.1:5900, Configure → Settings → API → Settings:
       #   - uncheck "Allow connections from localhost only"
-      #   - Trusted IPs (one by one, the GUI rejects CIDRs):
-      #       127.0.0.1     (loopback, IBC always re-adds it)
-      #       172.20.0.10   (market-data, static IP pinned in compose)
-      #       172.20.0.11   (vol-engine,  static IP pinned in compose)
-      #       172.20.0.12   (risk-engine, static IP pinned in compose)
       #   - OK + File → Save Settings
-      # Subsequent boots reload these settings from the volume — no need
-      # to touch the GUI again as long as the IPs do not move (and they
-      # no longer move, cf. ipam.config.subnet below).
+      # No Trusted IPs to type: the four engines connect through the
+      # image's socat relay (port 4004), so TWS sees 127.0.0.1, which it
+      # always trusts. A list typed by hand did not survive anyway (TWS
+      # rewrites jts.ini at every boot).
       - ib_gateway_jts:/home/ibgateway/Jts
     healthcheck:
       # tcp probe — gnzsnz/ib-gateway is minimal (no nc, netstat, curl,
@@ -633,7 +630,8 @@ services:
   # ── P1 obs — LGTM stack (Loki + Grafana + Tempo + Prometheus) ────────
   # Opt-in via `docker compose --profile obs up -d`. All 7 services live on
   # fxvol-internal so Prometheus reaches the engine /metrics ports without any
-  # host-side mapping. Grafana also gets fxvol-public for browser access.
+  # host-side mapping. Grafana is on fxvol-internal only and publishes
+  # 127.0.0.1:3000 on the host (reached through an SSM port-forward).
   #
   # `metrics` is a deliberate SUBSET of `obs`: prometheus + cadvisor only, i.e.
   # exactly what the /dev Hardware tab needs to plot per-container CPU/RAM. It
@@ -648,8 +646,8 @@ services:
     image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
     container_name: fxvol-prometheus
     profiles: ["obs", "metrics"]
-    # Measured ~91 MB with the full 17-container local stack; the prod box is
-    # a t3.small (2 GB) running core-only, so the ceiling is ~3x headroom.
+    # Measured ~91 MB with a 17-container local stack (2026-07; the file
+    # defines more services today, not re-measured); the ceiling is ~3x that.
     mem_limit: 256m
     cpu_shares: 128
     restart: unless-stopped

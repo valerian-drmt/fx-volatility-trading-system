@@ -38,12 +38,15 @@ This split reflects the nature of the tests:
 src/                            tests/unit/
 ├── api/                  →     ├── api/
 │   ├── orchestration/    →     │   ├── orchestration/
-│   ├── schemas/          →     │   └── (schemas/ — Pydantic, no logic to test)
-│   ├── routers/          →     │   └── (routers/ — covered by integration)
+│   ├── schemas/          →     │   ├── (schemas/ — Pydantic, no logic to test)
+│   ├── routers/          →     │   ├── routers/
+│   ├── middleware/       →     │   ├── middleware/
+│   └── (ws.py)           →     │   └── ws/
 ├── bus/                  →     ├── bus/
 ├── core/                 →     ├── core/
 ├── persistence/          →     ├── persistence/
 ├── engines/              →     ├── engines/
+│   ├── analytics/        →     │   ├── analytics/
 │   ├── db_writer/        →     │   ├── db_writer/
 │   ├── execution/        →     │   ├── execution/
 │   ├── market_data/      →     │   ├── market_data/
@@ -51,6 +54,10 @@ src/                            tests/unit/
 │   └── vol/              →     │   └── vol/
 └── shared/               →     └── shared/
 ```
+
+Three folders under `tests/unit/` mirror nothing in `src/`: `infrastructure/`
+(compose, nginx, workflows, host scripts and alert rules read as files),
+`scripts/` (the repo's `scripts/`), and `fixtures/` (recorded payloads).
 
 **No `tests/unit/postgres/`, `tests/unit/redis/`, `tests/unit/ib-gateway/` folders** because those containers use off-the-shelf images (postgres:16, redis:7, gnzsnz/ib-gateway) with no custom Python code to unit-test. Their validation goes through the manual smoke of the full stack.
 
@@ -196,7 +203,7 @@ A: The project's smoke tests are **interactive** (notebooks with OK/FAIL output 
 A: Probably two distinct tests. The unit layer mocks the I/O; the integration layer actually exercises it. If you can't split them, classify as integration (the wider safety net wins).
 
 **Q: Is `tests/unit/engines/` mandatory or can I flatten to `tests/unit/{db_writer,market_data,risk,vol}/`?**
-A: Mirror `src/`. `src/engines/` exists to group the 5 engines, so `tests/unit/engines/` does too. Path-to-path mapping consistency > saving depth.
+A: Mirror `src/`. `src/engines/` exists to group the engines, so `tests/unit/engines/` does too (six engines today). Path-to-path mapping consistency > saving depth.
 
 ---
 

@@ -131,6 +131,9 @@ stops unless explicitly allowed.
    ```
    Without the switch, a deploy whose database is ahead of the target image
    fails with "this is a rollback past a migration" and changes nothing.
+   The chain cannot be downgraded below `028_positions_panel_exact` (its
+   downgrade raises), and the downgrades of 022, 026 and 049 lose or invent
+   data: for a target that old, restore a dump (section 3) instead.
    With it, the running image runs `alembic downgrade <target head>` after the
    pre-deploy dump. A downgrade drops what the newer migrations added (columns,
    tables, rows in them); the dump `s3://fxvol-backups/postgres/pre-deploy/fxvol-pre-sha-<bad>-*.dump`

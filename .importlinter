@@ -72,7 +72,8 @@ forbidden_modules =
 # ────────────────────────────────────────────────────────────────────
 # Contract 4 — engines do not depend on api
 #
-# Long-running services (market_data, vol, risk, db_writer, execution)
+# Long-running services (market_data, vol, risk, db_writer, execution,
+# analytics)
 # publish to Redis and read from the DB ; they never call the FastAPI
 # app. This rules out subtle service-back-into-api loops.
 # ────────────────────────────────────────────────────────────────────

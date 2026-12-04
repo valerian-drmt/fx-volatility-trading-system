@@ -117,6 +117,9 @@ page lists every diagram with the note that owns it.
 | [ops/redis-durability.md](ops/redis-durability.md) | What Redis holds, its TTLs, the eviction policy, and what a restart costs. |
 | [ops/alerting.md](ops/alerting.md) | Prometheus rules → Alertmanager → SNS, the host disk guard, the IB watchdog, one-time IAM / IMDS setup. |
 | [ops/security.md](ops/security.md) | The auth boundary: public reads, the trader cookie, the api-only internal token, the public-route decisions. |
+| [../SECURITY.md](../SECURITY.md) | The security policy at the repo root: what is public by decision, the trigger that voids it (`TRADING_MODE=live`), how to report. |
+| [../infrastructure/ec2/RESTORE.md](../infrastructure/ec2/RESTORE.md) | Backup and restore of Postgres: test restore, real restore, freshness, the log of every walk. |
+| [../infrastructure/aws/README.md](../infrastructure/aws/README.md) | The AWS setup notes (EC2, IAM, SSM bootstrap). Written in 2026-07 and dated: `ops/deployment.md` is the document of record. |
 
 ## Diagram index
 

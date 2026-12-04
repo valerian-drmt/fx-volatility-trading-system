@@ -21,7 +21,9 @@ A blocker at any step → card ⛔ Blocked, with an issue comment explaining the
 
 ## 2. Branches
 
-- **`main`**: permanent, protected. **Only receives PRs**, squash-merged. Never a direct commit.
+- **`main`** on GitHub (`origin/main`): permanent, protected. **Only receives PRs**, squash-merged. Never a direct commit.
+  The owner's *local* `main` is another thing: an integration branch that runs ahead of `origin/main`, committed to
+  directly, and shipped as stacked PRs by `git update` (section 6).
 - **Work branch**: ephemeral, one per issue. Naming:
 
   ```

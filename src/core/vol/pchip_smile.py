@@ -4,8 +4,9 @@ Given a set of (delta, iv, strike) observations at a single tenor, build
 two monotone PCHIP splines (iv vs. delta, strike vs. delta) and evaluate
 them at the canonical pillars (50∆, 25∆C, 25∆P, 10∆C, 10∆P).
 
-PCHIP itself does **not** extrapolate : a target delta outside the
-observed range returns ``None`` from the native spline. Callers may
+This module does **not** extrapolate : a target delta outside the
+observed range returns ``None`` (the guard is ``_at`` below; scipy's
+PCHIP would extrapolate if asked). Callers may
 inject a ``fallback`` callable (typically a calibrated SVI evaluated at
 the target delta) — it is consulted only when PCHIP cannot deliver and
 the requested delta is within ``max_extrapolation_distance`` of the

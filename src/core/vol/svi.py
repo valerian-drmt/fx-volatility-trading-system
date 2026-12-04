@@ -20,7 +20,7 @@ parameterization", Global Derivatives 2004.
 
 This implementation keeps scope minimal :
 - five data points per tenor fit cleanly in practice (we scan 5 pillars
-  10P/25P/ATM/25C/10P after ``interpolate_delta_pillars``)
+  10P/25P/ATM/25C/10C after ``interpolate_delta_pillars``)
 - no butterfly / calendar arbitrage constraints — bounded-least-squares
   with sane parameter bounds is enough to avoid degenerate fits
 - single tenor (no SSVI surface fit) — each smile is fit independently
