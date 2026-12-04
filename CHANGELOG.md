@@ -10,6 +10,9 @@ pull requests; the issues they close carry the detail.
 Merged on `main`, deployed continuously, not yet tagged.
 
 ### Added
+- A Docs view in the desk (book icon in the left bar): the repo's `docs/`
+  folder, read from GitHub and rendered; a Markdown file pushed to `main`
+  appears without a build or a deploy.
 - Book-vs-broker break alerting: warning log, counter, open-breaks gauge and a
   `ReconciliationBreakOpen` alert; stale-booking auto-close is a warning event (#323).
 - Schema-aware rollback: the previous release's images stay on the host, a
