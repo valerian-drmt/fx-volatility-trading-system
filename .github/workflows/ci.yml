@@ -313,17 +313,6 @@ jobs:
 
       # Seed a market through the real bus code (no IB in CI): the vol engine's
       # canonical surface payload, and ticks every 500 ms for the whole run.
-      - name: Seed the market (surface + ticks) through the bus
-        run: |
-          docker compose exec -T api python scripts/e2e/seed_market.py surface < tests/fixtures/payloads/vol_update.json
-          docker compose exec -d api python scripts/e2e/seed_market.py ticks --bid 1.12345 --ask 1.12347 --seconds 900
-          # the api answers the seeded surface before the browser starts
-          for i in $(seq 1 15); do
-            curl -fsS http://localhost/api/v1/vol/surface | grep -q '"1M"' && exit 0
-            sleep 2
-          done
-          echo "seeded surface not served"; curl -sS http://localhost/api/v1/vol/surface; exit 1
-
       - name: Set up Node 22
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -338,6 +327,20 @@ jobs:
       - name: Install Playwright browsers
         working-directory: frontend
         run: npx playwright install --with-deps chromium
+
+      # Seeded LAST, right before the tests: the surface key lives 10 minutes,
+      # and on 2026-12-04 a browser install that took 10 minutes (it follows
+      # the seed no more) left the Signals test looking at an expired surface.
+      - name: Seed the market (surface + ticks) through the bus
+        run: |
+          docker compose exec -T api python scripts/e2e/seed_market.py surface < tests/fixtures/payloads/vol_update.json
+          docker compose exec -d api python scripts/e2e/seed_market.py ticks --bid 1.12345 --ask 1.12347 --seconds 900
+          # the api answers the seeded surface before the browser starts
+          for i in $(seq 1 15); do
+            curl -fsS http://localhost/api/v1/vol/surface | grep -q '"1M"' && exit 0
+            sleep 2
+          done
+          echo "seeded surface not served"; curl -sS http://localhost/api/v1/vol/surface; exit 1
 
       - name: Run Playwright e2e against http://localhost
         working-directory: frontend
