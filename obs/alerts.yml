@@ -165,6 +165,16 @@ groups:
           summary: "the {{ $labels.loop }} loop of the execution engine has not completed a pass for {{ $value | humanizeDuration }}"
           description: "Orders are no longer followed to their end by this loop. `docker logs fxvol-execution | grep -i {{ $labels.loop }}`; restart the engine if it does not recover. Runbook: docs/ops/runbooks.md section 6."
 
+      # Every order action writes a trade_event row. When that write fails the
+      # order still goes through and the record of it is missing (audit 04,
+      # EX-28). One failure is enough: the trail has a hole.
+      - alert: AuditTrailWriteFailing
+        expr: sum by (action) (increase(audit_write_failures_total[1h])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "the audit row of an order action ({{ $labels.action }}) could not be written in the last hour"
+          description: "The order itself was not affected; its trade_event row is missing. `docker logs fxvol-execution | grep order_event_log_failed` gives the error; check Postgres."
+
   - name: fxvol-host
     rules:
       # The host's root filesystem, measured by the api (one series). Not

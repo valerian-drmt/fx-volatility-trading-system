@@ -394,7 +394,8 @@ async def session_state(request: Request) -> Any:
 async def _log_event(
     sessionmaker: async_sessionmaker[AsyncSession],
     *,
-    action_type: Literal["SUBMIT", "CANCEL", "CLOSE_POSITION", "CLOSE_POSITION_BY_SYMBOL", "SYNC_POSITIONS"],
+    action_type: Literal["SUBMIT", "CANCEL", "CLOSE_POSITION", "CLOSE_POSITION_BY_SYMBOL",
+                         "SYNC_POSITIONS", "HALT_CANCEL_ALL"],
     request_payload: dict,
     response_payload: dict | None,
     success: bool,

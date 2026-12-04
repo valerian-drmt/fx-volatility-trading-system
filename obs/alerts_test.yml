@@ -122,3 +122,25 @@ tests:
             exp_annotations:
               summary: "the reaper loop of the execution engine has not completed a pass for 20m 0s"
               description: "Orders are no longer followed to their end by this loop. `docker logs fxvol-execution | grep -i reaper`; restart the engine if it does not recover. Runbook: docs/ops/runbooks.md section 6."
+
+  # ── an order action whose audit row could not be written ─────────────────
+  - interval: 1m
+    input_series:
+      - series: 'audit_write_failures_total{action="cancel"}'
+        values: '0x9 1x120'         # one failed write at minute 10
+      - series: 'audit_write_failures_total{action="submit"}'
+        values: '0x130'             # registered, never failed
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AuditTrailWriteFailing
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: AuditTrailWriteFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, action: cancel}
+            exp_annotations:
+              summary: "the audit row of an order action (cancel) could not be written in the last hour"
+              description: "The order itself was not affected; its trade_event row is missing. `docker logs fxvol-execution | grep order_event_log_failed` gives the error; check Postgres."
+      - eval_time: 90m              # an hour after the failure: resolved
+        alertname: AuditTrailWriteFailing
+        exp_alerts: []

@@ -25,6 +25,7 @@ KNOWN_METRICS = {
     # the order path (#495): api gate counters, execution-engine gauges
     "order_gate_decisions_total", "order_refusals_total", "orders_waiting",
     "orders_oldest_waiting_seconds", "order_loop_last_run_timestamp_seconds",
+    "audit_write_failures_total",
     # prometheus / cadvisor
     "up", "container_start_time_seconds", "container_fs_usage_bytes", "container_fs_limit_bytes",
     "container_memory_working_set_bytes", "container_spec_memory_limit_bytes", "machine_memory_bytes",

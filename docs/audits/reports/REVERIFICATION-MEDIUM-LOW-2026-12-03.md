@@ -46,7 +46,7 @@ check; none was exercised on the host.
 | EX-17 | The account-type check sits in the one door every order passes (`engines/execution/door.py`): an order is refused unless every account of the IB session is the kind `TRADING_MODE` names. The execution engine now receives `TRADING_MODE` in compose. |
 | EX-20 | The reaper does nothing on a read-only session (it is not sent its open orders). The two comments saying prod runs read-only are corrected. |
 | EX-21 | The engine answers 409 when the order to cancel is not open because it filled; the api then leaves the row to the fill handler and no longer writes `cancelled`. |
-| EX-28 | A failed audit-row write increments `audit_write_failures_total`. No alert rule reads it yet. |
+| EX-28 | A failed audit-row write increments `audit_write_failures_total`; the rule `AuditTrailWriteFailing` (added 2026-12-04) alerts on it, with a firing test. |
 | R3-17 | The pre-trade gate reads the age of the risk numbers (the timestamp inside `latest_greeks:portfolio`), not the engine's heartbeat. The heartbeat stays the liveness of the process. |
 | R3-20 | The historical replay behind `/var` and `/marginal-var` runs in a thread, and one result is reused for 5 s when the book, the spot and the scenarios are the same. |
 | P&L curve | `_compute_pnl_curve` and its Redis key are removed: no reader, and no contract multiplier. |

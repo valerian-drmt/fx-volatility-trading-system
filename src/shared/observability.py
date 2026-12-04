@@ -192,6 +192,13 @@ audit_write_failures_total = Counter(
     "Order actions whose audit row (trade_event) could not be written, by action.",
     ["action"],
 )
+# A labelled counter has no series until its first increment, and Prometheus
+# reads no increase on a series born at 1: the first failure would not alert.
+# Each action is exported at 0 from the start.
+AUDIT_ACTIONS = ("submit", "cancel", "close_position", "close_position_by_symbol",
+                 "sync_positions", "halt_cancel_all")
+for _action in AUDIT_ACTIONS:
+    audit_write_failures_total.labels(action=_action)
 
 order_refusals_total = Counter(
     "order_refusals_total",
