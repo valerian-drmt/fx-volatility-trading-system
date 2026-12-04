@@ -28,7 +28,7 @@ function mockGithub(): void {
         tree: [
           { path: "docs/README.md", type: "blob" },
           { path: "docs/ops/runbooks.md", type: "blob" },
-          { path: "docs/planning/iteration-plan.md", type: "blob" },
+          { path: "docs/hot-cold-path/README.md", type: "blob" },
           { path: "docs/diagrams/system-context.svg", type: "blob" },
         ],
       }),

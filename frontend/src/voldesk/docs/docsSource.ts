@@ -23,7 +23,7 @@ const TREE_CACHE_KEY = "voldesk.docs.tree.v1";
 const TREE_CACHE_MS = 10 * 60 * 1000;
 
 /** Folders shown last and closed: finished campaigns, not the living docs. */
-const ARCHIVE_GROUPS = new Set(["planning", "hot-cold-path"]);
+const ARCHIVE_GROUPS = new Set(["hot-cold-path"]);
 
 export interface DocPage {
   /** path under `docs/`, e.g. `architecture/overview.md` */

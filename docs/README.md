@@ -63,12 +63,6 @@ page lists every diagram with the note that owns it.
 | REST reference | `/api/openapi.json` (public; Swagger at `/api/docs` locally): every operation described, `traderCookie` on the gated ones, error codes per route. |
 | [architecture/hot-cold-paths.md](architecture/hot-cold-paths.md) | Hot path (orders, fills, positions, account) vs cold path (surface, PCA, rollups): the six engines, the three collision points behind the November 2026 incidents, and the changes that separate them. |
 
-## Planning
-
-| Doc | Covers |
-|---|---|
-| [planning/iteration-plan.md](planning/iteration-plan.md) | The operational plan: 15 two-week iterations over the 71 open work tickets (audit campaign + hot / cold programme), ordering rules, dependency map, capacity model, review cadence. |
-
 ## Hot / cold path programme
 
 | Doc | Covers |
@@ -163,7 +157,6 @@ Generated from the embeds in each note (one row per embed).
 | [`hot-cold-ui-bundle.svg`](diagrams/hot-cold-ui-bundle.svg) | [architecture/hot-cold-paths.md](architecture/hot-cold-paths.md) | The portfolio bundle before and after PR 289 |
 | [`hot-cold-ui-bundle.svg`](diagrams/hot-cold-ui-bundle.svg) | [hot-cold-path/01-problems.md](hot-cold-path/01-problems.md) | The portfolio bundle before and after PR 289 |
 | [`ib-session-reconnect.svg`](diagrams/ib-session-reconnect.svg) | [execution/ib-integration.md](execution/ib-integration.md) | The execution engine loses IB at the nightly restart, the watchdog reconnects, and a pass reopens the gate |
-| [`iteration-timeline.svg`](diagrams/iteration-timeline.svg) | [planning/iteration-plan.md](planning/iteration-plan.md) | All 16 iterations shipped between 6 and 10 November 2026, against a plan of two weeks each |
 | [`obs-cycle-correlation.svg`](diagrams/obs-cycle-correlation.svg) | [observability/runbooks.md](observability/runbooks.md) | A cycle's log lines and its trace are joined in Grafana by trace_id one way and cycle_id + engine the other |
 | [`obs-hardware-tab-source.svg`](diagrams/obs-hardware-tab-source.svg) | [observability/runbooks.md](observability/runbooks.md) | The Hardware tab reads cAdvisor through Prometheus and falls back to the Docker socket only where the dev override mounts it |
 | [`obs-profile-components.svg`](diagrams/obs-profile-components.svg) | [observability/conventions.md](observability/conventions.md) | Logs go through alloy to Loki, traces through otel-collector to Tempo, metrics are scraped by Prometheus, and only Prometheus alerts leave the host, through Alertmanager and SNS |

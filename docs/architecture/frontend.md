@@ -46,7 +46,7 @@ never restarts the trading stack.
   source file opens on GitHub; the address bar holds the page
   (`#docs/ops/runbooks.md`), so a page can be linked.
 - The left list is the folder tree: one group per folder, `README.md` first.
-  Finished campaigns (`planning`, `hot-cold-path`) are folded under
+  A finished campaign (`hot-cold-path`) is folded under
   "archive".
 - Pages are rendered by `react-markdown`, which builds elements and never
   injects HTML: raw HTML in a page shows as text. The nginx CSP allows the two
