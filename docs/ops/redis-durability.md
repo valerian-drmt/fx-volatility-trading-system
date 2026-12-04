@@ -29,8 +29,8 @@ want to see.
 
 | Key family | Writer | TTL | On loss |
 |---|---|---|---|
-| `latest_spot:*`, `latest_bid:*`, `latest_ask:*` | market-data | 30 s | next tick rewrites it |
-| `bars:*`, `market_status:*` | market-data | 6 h / 5 min | rebuilt from IB history on the next fetch |
+| `latest_spot:*` | market-data | 30 s | next tick rewrites it |
+| `bars:*` | market-data | 6 h | rebuilt from IB history on the next fetch |
 | `latest_vol_surface:*`, `latest_signals:*` | vol-engine | 10 min | next cycle rewrites it; panels show a stale badge meanwhile |
 | `latest_greeks:portfolio`, `account_snapshot` | risk-engine / execution | 30 s to 60 s | next cycle rewrites it |
 | `analytics:*` | analytics-engine | 2 h | next cycle rewrites it |

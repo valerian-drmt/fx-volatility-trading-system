@@ -143,7 +143,8 @@ function Topbar({
 }): JSX.Element {
   const { mid, bid, ask, dir, status } = ticker;
   const has = mid !== null;
-  const arrow = dir >= 0 ? "▲" : "▼";
+  // dir is 0 until a second tick gives a direction: no arrow, no colour.
+  const arrow = dir > 0 ? "▲" : dir < 0 ? "▼" : "";
   // "no feed" only while the market is open: on a weekend the quiet stream
   // is the calendar, not an outage, and the badge says so.
   const marketOpen = useMarketOpen();
@@ -156,12 +157,12 @@ function Topbar({
         <span className="brand-mark">◤</span> VOLDESK <span className="brand-sub mono">FX VOL</span>
       </div>
       <div className="pair-sel">
-        <select defaultValue="EURUSD">
+        <select defaultValue="EURUSD" aria-label="Currency pair">
           <option>EURUSD</option>
         </select>
       </div>
       <div className="ticker">
-        <span className={"ticker-mid mono " + (dir >= 0 ? "pos" : "neg")}>
+        <span className={"ticker-mid mono " + (dir > 0 ? "pos" : dir < 0 ? "neg" : "")}>
           {has ? mid.toFixed(5) : "—"} {has ? arrow : ""}
         </span>
         <span className="ticker-ba mono dim">
@@ -293,7 +294,7 @@ export default function VoldeskApp(): JSX.Element {
     mid: liveMid,
     bid: tick.data?.bid ?? null,
     ask: tick.data?.ask ?? null,
-    dir: liveMid !== null && prevMid !== null && liveMid >= prevMid ? 1 : -1,
+    dir: liveMid === null || prevMid === null ? 0 : liveMid >= prevMid ? 1 : -1,
     status: tick.status,
   };
 

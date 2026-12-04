@@ -6,7 +6,10 @@ Backups: `/etc/cron.daily/fxvol-postgres-backup` (a wrapper installed by
 to `s3://fxvol-backups/postgres/` using the EC2 instance role — no static keys
 anywhere. `remote-deploy.sh` runs the same script before every schema
 migration, into `s3://fxvol-backups/postgres/pre-deploy/`. S3 lifecycle:
-30 d → Glacier IR, 365 d expiry. Freshness: §5.
+30 d → Glacier IR, 365 d expiry. Freshness: §5. The lifecycle rule filters
+on the prefix `postgres/`: the pre-deploy dumps are covered only because
+their path starts with it. A dump written elsewhere in the bucket would
+never expire.
 
 **An untested backup is not a backup.** Run §3 once after the first deploy and
 record the date at the bottom of this file; re-run monthly.

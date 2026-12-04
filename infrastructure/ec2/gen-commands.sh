@@ -36,11 +36,30 @@ compose_cmd up      'up -d --remove-orphans'   # CREATE/START up (recreate) - da
 compose_cmd create  'create'                   # CREATE up (make, not started)
 compose_cmd start   'start'                    # START up
 compose_cmd stop    'stop'                      # START down
-compose_cmd down    'down'                      # CREATE down (remove containers)
 compose_cmd pull    'pull'                      # PULL up (get new images)
-compose_cmd rmi     'down --rmi all'            # PULL down (remove images)
 compose_cmd logs    'logs -f --tail=100'        # logs (takes a service name)
 compose_cmd alembic 'exec -T api python -m alembic -c src/persistence/alembic.ini upgrade head'
+
+# down and rmi take the whole desk off the air, and sit next to `up` in the
+# same folder: they ask for the word to be typed (audit 08, OPS-35). `-y`
+# skips the question for a script.
+destructive_cmd() {  # $1 = filename, $2 = compose subcommand, $3 = what it does
+  cat > "$CMD/all/$1" <<DESTRUCTIVE
+#!/usr/bin/env bash
+if [ "\${1:-}" = "-y" ]; then
+  shift
+else
+  printf '%s\n' "This will $3. The site goes down until ./all/up."
+  printf 'Type %s to go on: ' "$1"
+  read -r answer
+  [ "\$answer" = "$1" ] || { echo "not confirmed, nothing done"; exit 1; }
+fi
+cd $APP && exec sudo docker compose $2 "\$@"
+DESTRUCTIVE
+  chmod +x "$CMD/all/$1"
+}
+destructive_cmd down 'down'           'stop and remove every container of the stack'       # CREATE down
+destructive_cmd rmi  'down --rmi all' 'remove every container and every image of the stack' # PULL down
 
 # full-up = PULL/CREATE/START up : get the new images, then recreate.
 printf '#!/usr/bin/env bash\ncd %s && sudo docker compose pull && exec sudo docker compose up -d --remove-orphans "$@"\n' "$APP" > "$CMD/all/full-up"
@@ -64,8 +83,8 @@ chmod +x "$CMD/all/stats"
 # Per-container: CREATE/START up ONE service (recreate from its current image;
 # no build on the VM). Profiles come from /opt/fxvol/.env which compose reads.
 for svc in postgres redis api market-data vol-engine risk-engine db-writer \
-           execution-engine frontend nginx ib-gateway \
-           prometheus cadvisor loki alloy tempo otel-collector grafana; do
+           execution-engine analytics-engine frontend nginx ib-gateway \
+           prometheus alertmanager cadvisor loki alloy tempo otel-collector grafana; do
   printf '#!/usr/bin/env bash\ncd %s && exec sudo docker compose up -d --no-deps %s "$@"\n' "$APP" "$svc" > "$CMD/containers/$svc"
   chmod +x "$CMD/containers/$svc"
 done

@@ -191,7 +191,7 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ env.OWNER }}/fx-options-${{ matrix.service.image }}:sha-${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.OWNER }}/fx-options-${{ matrix.service.image }}:latest
-          # Distinct buildx scope per service so the four parallel matrix
+          # Distinct buildx scope per service so the six parallel matrix
           # jobs never thrash each other's layer cache.
           cache-from: type=gha,scope=engines-${{ matrix.service.image }}
           cache-to: type=gha,mode=max,scope=engines-${{ matrix.service.image }}

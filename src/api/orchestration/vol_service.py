@@ -74,7 +74,7 @@ async def get_latest_surface(
             symbol=payload.get("symbol", symbol),
             timestamp=payload["timestamp"],
             # Re-key the raw listed-tenor surface onto the 6 display pillars
-            # (1M,2M,3M,6M,9M,1Y), interpolating gaps + flagging source.
+            # (DISPLAY_PILLARS, 1M to 6M), interpolating gaps + flagging source.
             surface=to_display_surface(payload.get("surface", {})),
             **staleness(payload["timestamp"], "live"),
         )

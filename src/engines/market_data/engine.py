@@ -20,7 +20,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 from bus import keys, publisher
-from shared.market_hours import is_fx_market_open, loop_interval
+from shared.market_hours import loop_interval
 
 logger = logging.getLogger(__name__)
 
@@ -117,11 +117,6 @@ class MarketDataEngine:
                 if time.monotonic() - last_heartbeat >= HEARTBEAT_S:
                     last_heartbeat = time.monotonic()
                     await publisher.set_heartbeat(self.redis, keys.ENGINE_MARKET_DATA)
-                    # market_status:{symbol} had readers and a TTL but no writer (#327).
-                    try:
-                        await publisher.set_market_status(self.redis, self.symbol, is_fx_market_open())
-                    except Exception:
-                        logger.debug("market_status_publish_failed", exc_info=True)
                 await self._maybe_refresh_bars()
                 try:
                     await asyncio.wait_for(

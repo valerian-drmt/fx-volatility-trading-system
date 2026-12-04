@@ -41,6 +41,7 @@ third leg: it restarts the gateway and the four IB-bound engines
 | `DbWriterDroppingFrames` | writer queue full, frames dropped in the last 10 min | critical | Postgres behind; `db_writer_queue_depth`, writer log (#324) |
 | `DbWriterDeadLetters` | rows parked in `db_writer_dead_letter` in the last hour | warning | read the row's `error`, fix the producer, replay by hand (#324) |
 | `HistoryPruneFailing` | a retention prune failed for a table in the last 2 days | warning | `grep history_prune_failed` in the engine log; the table grows until fixed (#330) |
+| `AuditTrailWriteFailing` | the `trade_event` row of an order action could not be written in the last hour | warning | the order went through, its record is missing: `grep order_event_log_failed` in the execution log, check Postgres (audit 04, EX-28) |
 
 Routing (`obs/alertmanager.yml`): one group per alert name, 30 s initial
 wait, critical repeats every 4 h, warning every 24 h, resolved messages

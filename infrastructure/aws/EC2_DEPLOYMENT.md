@@ -36,8 +36,9 @@
 | Prod login (SSM `AUTH_SECRET`/`AUTH_PASSWORD_HASH`) | ✅ provisioned + tested |
 | Site serving | ❌ **down as of 2026-07-17** (CloudFront 504 observed at the URL) |
 
-**Remaining ops items** (non-blocking): CloudWatch alarms (CPU/disk/health → SNS), AWS budget $10→$25,
-`awslogs` driver (container logs → CloudWatch), verify the Postgres→S3 backup cron. Cf. §6.
+**Remaining ops items** as written in July 2026: CloudWatch alarms, AWS budget $10→$25, `awslogs` driver,
+verify the backup cron. Since then: alerts go Prometheus → Alertmanager → SNS, logs go to Loki, the backup is
+restored and logged (`infrastructure/ec2/RESTORE.md`). Cf. §6.
 
 ---
 
@@ -128,7 +129,8 @@ Everything is driven from the laptop via **`scripts/aws/ec2.ps1`** (SSM, no SSH)
 .\scripts\ops\ec2.ps1 instance-stop     # CUTS the compute cost (~$15/mo) ; instance-start to relaunch
 ```
 - **Redeploy**: automatic on each main push *when `DEPLOY_ENABLED=true`*. Manual: `ec2.ps1 deploy` or re-tag.
-- **Logs**: `ec2.ps1 logs <svc>` (host) ; CloudWatch `/fxvol/{api,engines,nginx}` (awslogs driver still to wire).
+- **Logs**: `ec2.ps1 logs <svc>` (host), and Loki through Grafana. The CloudWatch groups `/fxvol/{api,engines,nginx}`
+  receive nothing: the `awslogs` driver was never wired and is not planned (audit 08, OPS-33).
 - **Nginx config gotcha**: the nginx conf is bind-mounted — after a conf change,
   `ec2.ps1 restart nginx` is required for it to apply.
 - **Cost**: ~$22/mo while running (t3.small + EBS + EIP + transfer). Stopped instance ≈ $7-8/mo (EBS+EIP+KMS+Route53).
@@ -139,7 +141,8 @@ Everything is driven from the laptop via **`scripts/aws/ec2.ps1`** (SSM, no SSH)
 
 - [ ] CloudWatch alarms (CPU/disk/healthcheck) → SNS `fxvol-alarms`
 - [ ] AWS budget $10 → $25
-- [ ] `awslogs` driver on the containers (logs → CloudWatch, otherwise lost on `down`)
+- [x] ~~`awslogs` driver on the containers~~ dropped: logs go to Loki (`obs` profile). The three empty
+  CloudWatch groups can be deleted.
 - [ ] Verify the Postgres→S3 backup cron (`fxvol-backups/postgres/`) runs + test a restore —
       restore procedure: `infrastructure/ec2/RESTORE.md`
 - [ ] Delete the dead repo secrets `EC2_HOST`/`EC2_USER`/`EC2_SSH_KEY` (legacy SSH)

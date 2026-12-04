@@ -72,13 +72,13 @@ fail-closed defaults rather than serving with a forgeable key.
 
 ## Characters a secret may hold
 
-`/opt/fxvol/.env` is read by docker compose and, at boot, by systemd
-(`EnvironmentFile` of `fxvol-compose.service`). The two do not treat a space,
-a quote, `#`, `$` or a backslash alike, and `REDIS_PASSWORD` is also placed
-inside a URL. A value holding one of them can work on a deploy and break on
-the next reboot. Rule: letters, digits and `- _ . ~` only, for every secret.
-The deploy prints a warning naming the variables (never the values) that
-break it.
+`/opt/fxvol/.env` is read by docker compose only, at a deploy and at boot
+alike (the systemd unit dropped its `EnvironmentFile` on 2026-12-04; before,
+systemd parsed the file too, with other quoting rules). Compose still gives a
+meaning to a space, a quote, `#`, `$` and a backslash, and `REDIS_PASSWORD` is
+also placed inside a URL. Rule: letters, digits and `- _ . ~` only, for every
+secret. The deploy prints a warning naming the variables (never the values)
+that break it.
 
 ## Writing secrets
 

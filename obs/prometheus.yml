@@ -1,4 +1,4 @@
-# Prometheus config — single-binary scrape of the 5 engine /metrics
+# Prometheus config — single-binary scrape of the 6 engine /metrics
 # endpoints (+ Prometheus + Loki self-scrape). Metric definitions live
 # in src/shared/observability.py ; naming conventions in
 # docs/observability/conventions.md.

@@ -1,11 +1,13 @@
-"""Async wrapper around ib_async for place/cancel/close from the api.
+"""Async wrapper around ib_async: place, cancel, close.
 
-IB connection shared by the FastAPI lifespan (a single `IB` instance,
-clientId=4). All methods are safe to call concurrently inside the
-FastAPI event loop (ib_async uses asyncio internally).
+One `IB` instance, owned by the execution engine (clientId 5,
+``IB_CLIENT_ID`` in compose); the api holds no IB session and reaches
+these methods over the engine's HTTP endpoints (`engines/execution/main.py`).
+All methods are safe to call concurrently on the engine's event loop
+(ib_async uses asyncio internally).
 
-Used by `api.routers.orders`. If the IB connection is DOWN (Gateway
-unreachable, TrustedIPs broken), the endpoints return 503.
+If the IB connection is down (gateway unreachable, session lost), the
+engine's endpoints answer 503.
 """
 from __future__ import annotations
 

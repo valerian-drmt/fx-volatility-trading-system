@@ -35,8 +35,6 @@ export const fmt = {
 
 /** Reference spot for the OrderBuilder preview maths (NOT live market data). */
 export const SPOT = 1.0842;
-// Cash dollar-delta scale (notional × spot), matching the backend `delta_usd`.
-const DELTA_CASH = SPOT * 100;
 export const tenors = ["1M", "2M", "3M", "4M", "5M", "6M"];
 export const deltas = ["10Δp", "25Δp", "ATM", "25Δc", "10Δc"];
 
@@ -257,16 +255,6 @@ export interface Greeks {
   netVanna: number; netVolga: number; netNominal: number; netUnreal: number;
 }
 
-// Default risk caps — overridden per-key by /trade/limits when configured.
-export const limits = {
-  gamma: { cap: 20400, unit: "$/pip" },
-  vega: { cap: 48000, unit: "$/vp" },
-  vanna: { cap: 260, unit: "$k/vp·fig" },
-  var99: { cap: 420, unit: "$k" },
-  deltaBandUsd: Math.round(5000 * DELTA_CASH), // cash dollar-delta band
-  skewVarPct: 20,
-};
-export type Limits = typeof limits;
 
 /** Preview/axis constants consumed as `DATA.*` (OrderBuilder, wing tags, axes). */
 export const DATA = {

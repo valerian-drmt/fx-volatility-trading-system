@@ -43,7 +43,7 @@ class Leg:
 
 @dataclass(frozen=True)
 class NetGreeks:
-    vega: float                # $/vol_pt (per 1% IV change)
+    vega: float                # price points per vol point, summed over contracts; NOT USD (no multiplier)
     gamma: float               # per unit of F²
     theta: float               # per day
     delta: float               # net delta (hedged = 0)

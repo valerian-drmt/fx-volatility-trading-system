@@ -111,3 +111,13 @@ services:
       - sh
       - -c
       - "pip install -q --no-warn-script-location 'watchdog[watchmedo]' && exec python -m watchdog.watchmedo auto-restart --directory /app/src --pattern '*.py' --recursive -- python -m engines.db_writer.main"
+
+  analytics-engine:
+    volumes:
+      - ./src:/app/src
+    environment:
+      PYTHONPATH: /app/src
+    command:
+      - sh
+      - -c
+      - "pip install -q --no-warn-script-location 'watchdog[watchmedo]' && exec python -m watchdog.watchmedo auto-restart --directory /app/src --pattern '*.py' --recursive -- python -m engines.analytics.main"

@@ -50,8 +50,10 @@ up` brings up the API demo without a live IB connection. `ib-gateway` is opt-in 
 Three bridge networks isolate traffic (see [`docker-compose.yml`](../../docker-compose.yml)):
 
 - **`fxvol-public`** — only `nginx` is exposed to the internet.
-- **`fxvol-internal`** — every service; the subnet `172.20.0.0/24` is pinned so the
-  engines get stable IPs (`.10`–`.14`) that IB Gateway can trust.
+- **`fxvol-internal`** — every service; the subnet `172.20.0.0/24` is pinned. The
+  four IB-facing engines have fixed addresses (`.10`, `.11`, `.12`, `.14`), the api
+  `.13` and nginx `.15` (the api trusts `X-Forwarded-For` from that one address);
+  db-writer and the analytics engine take a dynamic one.
 - **`fxvol-external`** — outbound-only lane for `ib-gateway` to reach IB servers.
 
 ### Observability (opt-in)

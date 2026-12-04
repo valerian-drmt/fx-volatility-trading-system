@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, ValidationError
 from redis import asyncio as aioredis
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth import require_write
@@ -80,6 +81,16 @@ async def update_config(
                 "errors": json.loads(e.json()),
             },
         ) from e
+    except IntegrityError as e:
+        # The version number is MAX(version)+1: two saves at the same moment
+        # pick the same one and the second insert hits the primary key. It
+        # was a 500 (audit 05, DI-25).
+        await db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "config_version_conflict",
+                    "message": "another change was saved at the same moment; reload and save again"},
+        ) from e
     return _to_response(record)
 
 
@@ -104,6 +115,13 @@ async def revert_config(
         )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+    except IntegrityError as e:
+        await db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "config_version_conflict",
+                    "message": "another change was saved at the same moment; reload and save again"},
+        ) from e
     return _to_response(record)
 
 

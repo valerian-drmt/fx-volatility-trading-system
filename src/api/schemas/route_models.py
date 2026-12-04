@@ -475,7 +475,6 @@ class PortfolioMarginalVarFallback(_Open):
 
 class PortfolioMarginalVarPositionsItem(_Open):
     component_usd: Lenient[float | None] = None
-    factor: Lenient[str | None] = None
     id: Lenient[str | None] = None
     label: Lenient[str | None] = None
     pct: Lenient[float | None] = None
@@ -489,6 +488,7 @@ class PortfolioMarginalVarTotal(_Open):
 
 
 class PortfolioVarFactors(_Open):
+    convention: Lenient[str | None] = None
     current_spot: Lenient[float | None] = None
     dropped: Lenient[list[Any] | None] = None
     factors: Lenient[list[PortfolioVarFactorsFactorsItem] | None] = None

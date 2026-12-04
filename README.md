@@ -142,6 +142,13 @@ otel-collector, opt-in via `--profile obs`).
 Networks: `fxvol-public` (nginx), `fxvol-internal` (services), `fxvol-external` (IB
 outbound). The 6 Python engines live behind the `engines` compose profile, `ib-gateway` behind `ib`.
 
+Ports: 8000 (api) and 8001 (execution engine) are container ports, reachable
+only inside `fxvol-internal`; the browser goes through nginx (80/443). What
+the host publishes is bound to loopback: Grafana `127.0.0.1:3000`, the IB
+gateway API `127.0.0.1:4002` and its VNC `127.0.0.1:5900`, a read-only
+Postgres door `127.0.0.1:15432`, and in local dev Postgres `5433` and Redis
+`6380` (`docker-compose.override.yml`).
+
 Shared Python libs under `src/` (no container of their own):
 - **`core/`** — pure pricing + vol + risk algorithms (no I/O)
 - **`persistence/`** — SQLAlchemy 2 ORM (34 classes) + Alembic revisions + `AsyncDatabaseWriter`

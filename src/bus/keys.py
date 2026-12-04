@@ -21,8 +21,6 @@ from __future__ import annotations
 
 # Per-symbol live quotes (Market Data Engine → everyone)
 LATEST_SPOT: str = "latest_spot:{symbol}"
-LATEST_BID: str = "latest_bid:{symbol}"
-LATEST_ASK: str = "latest_ask:{symbol}"
 
 # Per-symbol vol snapshot (Vol Engine → Risk Engine, FastAPI)
 LATEST_VOL_SURFACE: str = "latest_vol_surface:{symbol}"
@@ -48,9 +46,6 @@ ACCOUNT_SNAPSHOT: str = "account_snapshot"
 # Value = JSON list of {t, o, h, l, c}. Broker-backed cache, refreshed on a timer.
 BARS: str = "bars:{symbol}:{timeframe}"
 
-# Market open/closed state per symbol (Market Data → everyone)
-MARKET_STATUS: str = "market_status:{symbol}"
-
 # Per-engine liveness (each engine writes its own key → monitoring)
 HEARTBEAT: str = "heartbeat:{engine_name}"
 
@@ -69,7 +64,6 @@ CYCLE_PROGRESS: str = "cycle_progress:{engine_name}"
 # Short TTL : data is refreshed many times per TTL window. If a producer
 # dies, consumers see a stale/missing key within 30s and can flag an issue.
 TTL_SPOT: int = 30
-TTL_BID_ASK: int = 30
 TTL_GREEKS: int = 30
 # 300s = above the cycle of the slowest engine (vol-engine, 180s) plus
 # compute margin (~5s GARCH/SVI/SSVI). All compose healthchecks are
@@ -105,9 +99,6 @@ TTL_ANALYTICS: int = 2 * 60 * 60
 # Bars are a broker-backed cache refreshed every ~15 min; 6h TTL keeps the
 # chart populated through a missed refresh / brief engine restart.
 TTL_BARS: int = 6 * 60 * 60
-
-# Semi-static : market_status rarely flips, 5 min refresh is fine.
-TTL_MARKET_STATUS: int = 300
 
 
 

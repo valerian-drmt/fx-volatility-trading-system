@@ -12,17 +12,15 @@ from bus import channels
 
 logger = logging.getLogger("api.ws.bridge")
 
-# Channels forwarded from Redis to WebSocket clients. Matches the
-# publish_* helpers in ``bus.publisher`` (publish_tick, publish_account,
-# publish_vol_update, publish_risk_update) and the ``system_alerts``
-# channel reserved for engine errors. Keep this list in sync with
-# ``bus.channels``.
+# Channels forwarded from Redis to WebSocket clients: one per socket that
+# ``api.routers.ws`` serves. ``system_alerts`` is not here: the halt
+# publishes on it for the execution engine, and no socket serves it (it was
+# subscribed and dropped; audit 05, DI-18).
 _FORWARDED: tuple[str, ...] = (
     channels.CH_TICKS,
     channels.CH_ACCOUNT,
     channels.CH_VOL_UPDATE,
     channels.CH_RISK_UPDATE,
-    channels.CH_SYSTEM_ALERTS,
     channels.CH_POSITIONS,
     channels.CH_EXIT_ALERTS,
     channels.CH_SPOT_ORDERS,

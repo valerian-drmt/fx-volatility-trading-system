@@ -117,3 +117,19 @@ async def test_a_failed_audit_write_is_counted() -> None:
         broken, action_type="CANCEL", request_payload={}, response_payload=None, success=False,
     )
     assert audit_write_failures_total.labels(action="cancel")._value.get() == before + 1
+
+
+def test_every_audit_action_is_exported_at_zero_before_any_failure() -> None:
+    """Prometheus reads no increase on a series born at 1 (EX-28 alert)."""
+    import re
+    from pathlib import Path
+
+    from prometheus_client import REGISTRY
+
+    from shared.observability import AUDIT_ACTIONS
+
+    src = Path(__file__).resolve().parents[4] / "src" / "engines" / "execution" / "main.py"
+    used = {a.lower() for a in re.findall(r'action_type="([A-Z_]+)"', src.read_text(encoding="utf-8"))}
+    assert used == set(AUDIT_ACTIONS)
+    for action in AUDIT_ACTIONS:
+        assert REGISTRY.get_sample_value("audit_write_failures_total", {"action": action}) is not None

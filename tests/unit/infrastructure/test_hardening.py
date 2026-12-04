@@ -172,3 +172,17 @@ def test_memory_limits_are_complete_and_their_sum_is_the_documented_one() -> Non
     assert total == MEM_LIMIT_TOTAL_MB, "update docs/ops/deployment.md (Memory budget) with the new total"
     doc = (ROOT / "docs" / "ops" / "deployment.md").read_text(encoding="utf-8")
     assert f"{MEM_LIMIT_TOTAL_MB} MB" in doc and f"{must_run} MB" in doc
+
+
+def test_the_boot_unit_leaves_the_env_file_to_compose_and_the_deploy_installs_it() -> None:
+    """One parser for /opt/fxvol/.env (audit 08, OPS-19): systemd does not read
+    it, compose finds it in WorkingDirectory; the deploy keeps the host's unit
+    equal to the repo's."""
+    unit = (ROOT / "infrastructure" / "ec2" / "fxvol-compose.service").read_text(encoding="utf-8")
+    directives = [line for line in unit.splitlines() if line and not line.startswith("#")]
+    assert not any(line.startswith("EnvironmentFile") for line in directives)
+    assert "WorkingDirectory=/opt/fxvol" in directives
+    setup = (ROOT / "infrastructure" / "ec2" / "setup.sh").read_text(encoding="utf-8")
+    assert not any(line.startswith("EnvironmentFile") for line in setup.splitlines())
+    deploy = (ROOT / "infrastructure" / "ec2" / "remote-deploy.sh").read_text(encoding="utf-8")
+    assert "infrastructure/ec2/fxvol-compose.service" in deploy and "systemctl daemon-reload" in deploy

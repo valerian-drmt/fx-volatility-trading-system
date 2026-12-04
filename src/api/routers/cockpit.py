@@ -130,6 +130,11 @@ async def trade_preview(
 ) -> TradePreviewResponse:
     """Price a structure (legs, greeks, premium) from the latest vol surface without placing anything. Requires the trader cookie."""
     from core import structures as S
+    from core.vol.tenors import tenor_years
+
+    for label in (body.tenor, body.tenor_far):
+        if label and tenor_years(label) is None:
+            raise HTTPException(status_code=400, detail=f"unsupported tenor {label!r}")
 
     try:
         surface = await vol_service.get_latest_surface(redis, "EURUSD")

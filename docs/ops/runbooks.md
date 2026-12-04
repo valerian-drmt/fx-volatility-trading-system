@@ -81,20 +81,26 @@ Acceptance, after about two minutes:
 ```bash
 systemctl status fxvol-compose.service --no-pager         # active (exited)
 cd /opt/fxvol && sudo docker compose ps --format '{{.Name}} {{.Status}}' | grep -v healthy   # expect empty
+sudo docker compose ps --format '{{.Name}}' | grep -c -E 'execution|ib-gateway|prometheus'   # 3: the three profiles came up
+grep -c EnvironmentFile /etc/systemd/system/fxvol-compose.service                            # 0 since 2026-12-04
 ```
 ```powershell
 .\scripts\aws\ec2.ps1 health
 .\scripts\aws\ec2.ps1 inventory     # "no reboot pending"
 ```
 
-If nginx stays down: `sudo docker compose up -d --force-recreate nginx`
-(it resolves the upstreams once at config load).
+The last two bash lines test the unit without `EnvironmentFile` (audit 08,
+OPS-19): compose alone reads `/opt/fxvol/.env`, so the engines, the gateway
+and the obs containers must be there after a boot. Not yet walked with the
+new unit.
 
-The same rule holds outside a reboot: **whenever the frontend or the api
-container is recreated by hand, reload nginx after it**
-(`docker exec fxvol-nginx nginx -s reload`). The container gets a new address
-and nginx keeps the old one: the site answers 502 until the reload. A deploy
-does it by itself.
+If nginx stays down: `sudo docker compose up -d --force-recreate nginx`.
+
+A frontend or api container recreated by hand needs no nginx reload: nginx
+looks the two names up again every 10 seconds (`resolve` in
+`infrastructure/nginx/nginx.conf`), so a new address is followed within that
+time. A reload is still what applies a changed config file or a renewed
+certificate.
 
 **Record:** time from `reboot` to all healthy, nginx restarts, any manual step.
 **Walked:** 2026-11-14, with a pending kernel reboot (13 days of uptime).
@@ -125,6 +131,9 @@ stops unless explicitly allowed.
    ```
    Without the switch, a deploy whose database is ahead of the target image
    fails with "this is a rollback past a migration" and changes nothing.
+   The chain cannot be downgraded below `028_positions_panel_exact` (its
+   downgrade raises), and the downgrades of 022, 026 and 049 lose or invent
+   data: for a target that old, restore a dump (section 3) instead.
    With it, the running image runs `alembic downgrade <target head>` after the
    pre-deploy dump. A downgrade drops what the newer migrations added (columns,
    tables, rows in them); the dump `s3://fxvol-backups/postgres/pre-deploy/fxvol-pre-sha-<bad>-*.dump`

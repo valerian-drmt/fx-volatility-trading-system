@@ -192,7 +192,7 @@ async def test_marginal_var_decomposes_the_simulated_book(book):
     assert out["method"] == "historical-simulation"
     assert out["n_days"] > 200                    # scenarios, not calendar days
     assert {r["id"] for r in out["positions"]} == {"11", "12"}
-    assert all(r["factor"] == "level" for r in out["positions"])   # vega-dominant
+    assert all("factor" not in r for r in out["positions"])        # the tag is gone (R3-11)
     assert all(r["label"].startswith("EUR ") and r["trade"] == "T-7" for r in out["positions"])
     # Euler allocation: the components add back up to the portfolio VaR.
     assert sum(r["component_usd"] for r in out["positions"]) == pytest.approx(

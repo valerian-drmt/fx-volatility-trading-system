@@ -1,10 +1,10 @@
 # fx-options-frontend
 
-React 18 + TypeScript (strict) + Vite 5 frontend for the FX options desk. Consumes the FastAPI backend delivered in R4 (REST + WebSocket).
+React 18 + TypeScript (strict) + Vite frontend for the FX options desk. Consumes the FastAPI backend (REST + WebSocket).
 
 ## Prerequisites
 
-- **Node 20 LTS** (CI pins this version; local 18+/24 works for dev)
+- **Node 22** (CI pins it; `package.json` requires `>=22.12`)
 - FastAPI backend running on `http://localhost:8000` (see project root `README.md`)
 
 ## Quick start
@@ -29,6 +29,11 @@ Vite dev server listens on <http://localhost:5173> and proxies `/api` and `/ws` 
 | `npm run lint:fix` | ESLint auto-fix |
 | `npm run format` | Prettier write |
 
-## Roadmap (R5)
+## What the app is
 
-This PR ships the **scaffold only**: Vite config, TS strict, ESLint, Prettier, empty App shell. Subsequent R5 PRs layer OpenAPI typegen, Zustand stores, WebSocket hooks, panels, charts and Playwright e2e.
+The trading desk ("voldesk", `src/voldesk/`): seven views over one typed
+client generated from the api's OpenAPI document (`src/api/schema.d.ts`,
+`npm run gen:api`, checked for drift in CI), WebSocket hooks for the live
+streams, zustand stores, Plotly charts. Tests: vitest with MSW
+(`npm test`) and a Playwright boot smoke (`npm run test:e2e`). The design
+is described in [`docs/architecture/frontend.md`](../docs/architecture/frontend.md).
