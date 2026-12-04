@@ -8,7 +8,7 @@ Gateway: connect, account values, positions and open orders read back, in
 read-only mode (no order can be placed).
 
 Run (weekend window; the paper session is single and prod owns it, so stop the
-prod gateway first, docs/ops/runbooks.md 4.5):
+prod gateway first, docs/operations/runbooks.md 4.5):
 
     IB_RUN_INTEGRATION=1 IB_HOST=127.0.0.1 IB_PORT=4002 python -m pytest -m integration -rs
 

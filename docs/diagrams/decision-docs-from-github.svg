@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="213" viewBox="0 0 1100 213" font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <title>A docs page, from the editor to the site</title>
+  <rect width="1100" height="213" fill="#ffffff"/>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 z" fill="#3a3f47"/></marker></defs>
+  <text x="30" y="30" font-size="16" font-weight="bold" fill="#1c2026">A docs page, from the editor to the site</text>
+  <line x1="218.0" y1="104.0" x2="312.0" y2="104.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="503.0" y1="104.0" x2="597.0" y2="104.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="788.0" y1="104.0" x2="882.0" y2="104.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <rect x="30.0" y="75.0" width="185" height="58" rx="8" fill="#dbe6f4" stroke="#3b6ea8" stroke-width="1.5"/>
+  <text x="122.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Author</text>
+  <text x="122.5" y="115.0" text-anchor="middle" fill="#3a3f47">Markdown in docs/</text>
+  <rect x="315.0" y="75.0" width="185" height="58" rx="8" fill="#eceff3" stroke="#5b6472" stroke-width="1.5"/>
+  <text x="407.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">GitHub, main</text>
+  <text x="407.5" y="115.0" text-anchor="middle" fill="#3a3f47">the pushed file</text>
+  <rect x="600.0" y="75.0" width="185" height="58" rx="8" fill="#d1e7dd" stroke="#146c43" stroke-width="1.5"/>
+  <text x="692.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Desk: Docs view</text>
+  <text x="692.5" y="115.0" text-anchor="middle" fill="#3a3f47">reads at view time</text>
+  <rect x="885.0" y="75.0" width="185" height="58" rx="8" fill="#d1e7dd" stroke="#146c43" stroke-width="1.5"/>
+  <text x="977.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Rendered page</text>
+  <text x="977.5" y="115.0" text-anchor="middle" fill="#3a3f47">within 5 minutes</text>
+  <rect x="237.1" y="95.0" width="55.8" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
+  <text x="265.0" y="107.5" text-anchor="middle" font-size="11" fill="#3a3f47">git push</text>
+  <rect x="531.2" y="95.0" width="37.5" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
+  <text x="550.0" y="107.5" text-anchor="middle" font-size="11" fill="#3a3f47">fetch</text>
+  <rect x="813.2" y="95.0" width="43.6" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
+  <text x="835.0" y="107.5" text-anchor="middle" font-size="11" fill="#3a3f47">render</text>
+  <rect x="30" y="157.0" width="14" height="14" rx="3" fill="#dbe6f4" stroke="#3b6ea8"/>
+  <text x="50" y="168.5" font-size="11" fill="#5b6472">person / browser</text>
+  <rect x="163" y="157.0" width="14" height="14" rx="3" fill="#d1e7dd" stroke="#146c43"/>
+  <text x="183" y="168.5" font-size="11" fill="#5b6472">api / desk</text>
+  <rect x="259" y="157.0" width="14" height="14" rx="3" fill="#eceff3" stroke="#5b6472"/>
+  <text x="279" y="168.5" font-size="11" fill="#5b6472">external</text>
+  <rect x="342" y="157.0" width="14" height="14" rx="3" fill="#d1e7dd" stroke="#146c43"/>
+  <text x="362" y="168.5" font-size="11" fill="#5b6472">result</text>
+  <text x="30" y="197.0" font-size="11" fill="#5b6472">No build and no deploy: the trading stack is not touched by a docs change.</text>
+</svg>

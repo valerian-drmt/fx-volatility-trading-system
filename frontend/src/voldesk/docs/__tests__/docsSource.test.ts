@@ -4,49 +4,50 @@ import { buildNav, headingId, pageTitle, rawUrl, resolveImage, resolveLink } fro
 
 describe("docs navigation built from the git tree", () => {
   const nav = buildNav([
+    "docs/reference/websockets.md",
+    "docs/operations/runbooks.md",
+    "docs/operations/alerting.md",
+    "docs/flows/data-flow.md",
     "docs/README.md",
-    "docs/ops/runbooks.md",
-    "docs/ops/alerting.md",
-    "docs/architecture/data-flow.md",
-    "docs/audits/README.md",
-    "docs/audits/reports/01-security-findings.md",
+    "docs/start-here/what-it-does.md",
+    "docs/zz-notes/" + "later.md",
     "docs/diagrams/data-flow.svg", // not Markdown: not a page
     "README.md", // outside docs/: not a page
   ]);
 
-  it("puts the root first, living folders by name, finished campaigns last and marked", () => {
-    expect(nav.map((g) => [g.id, g.archive])).toEqual([
-      ["", false],
-      ["architecture", false],
-      ["ops", false],
-      ["audits", true],
-    ]);
+  it("puts the map first, then the sections from the broadest to the most precise", () => {
+    expect(nav.map((g) => g.id)).toEqual(["", "start-here", "flows", "operations", "reference", "zz-notes"]);
+    expect(nav[0]?.label).toBe("The map");
   });
 
-  it("lists a folder's README first and names pages from their file", () => {
-    expect(nav.find((g) => g.id === "audits")?.pages.map((p) => p.path)).toEqual([
-      "audits/README.md",
-      "audits/reports/01-security-findings.md",
-    ]);
-    expect(nav.find((g) => g.id === "ops")?.pages.map((p) => p.title)).toEqual(["Alerting", "Runbooks"]);
-    expect(pageTitle("architecture/data-flow.md")).toBe("Data flow");
+  it("names pages from their file and sorts them inside a section", () => {
+    expect(nav.find((g) => g.id === "operations")?.pages.map((p) => p.title)).toEqual(["Alerting", "Runbooks"]);
+    expect(pageTitle("flows/data-flow.md")).toBe("Data flow");
     expect(pageTitle("README.md")).toBe("Overview");
   });
 });
 
 describe("links inside a page", () => {
   it("opens another docs page in the view, with its anchor", () => {
-    expect(resolveLink("ops/runbooks.md", "alerting.md")).toEqual({ kind: "doc", path: "ops/alerting.md", anchor: "" });
-    expect(resolveLink("ops/runbooks.md", "../architecture/data-flow.md#redis")).toEqual({
+    expect(resolveLink("operations/runbooks.md", "alerting.md")).toEqual({
       kind: "doc",
-      path: "architecture/data-flow.md",
+      path: "operations/alerting.md",
+      anchor: "",
+    });
+    expect(resolveLink("operations/runbooks.md", "../flows/data-flow.md#redis")).toEqual({
+      kind: "doc",
+      path: "flows/data-flow.md",
       anchor: "redis",
     });
-    expect(resolveLink("README.md", "ops/runbooks.md")).toEqual({ kind: "doc", path: "ops/runbooks.md", anchor: "" });
+    expect(resolveLink("README.md", "operations/runbooks.md")).toEqual({
+      kind: "doc",
+      path: "operations/runbooks.md",
+      anchor: "",
+    });
   });
 
   it("sends a file outside docs/ to GitHub, and leaves web links alone", () => {
-    expect(resolveLink("strategy/risk.md", "../../src/core/pricing/bs.py")).toEqual({
+    expect(resolveLink("concepts/pricing.md", "../../src/core/pricing/bs.py")).toEqual({
       kind: "external",
       href: "https://github.com/valerian-drmt/fx-volatility-trading-system/blob/main/src/core/pricing/bs.py",
     });
@@ -64,7 +65,9 @@ describe("links inside a page", () => {
 
 describe("images and headings", () => {
   it("loads a relative image from the raw host", () => {
-    expect(resolveImage("ops/alerting.md", "../diagrams/alerting-paths.svg")).toBe(rawUrl("diagrams/alerting-paths.svg"));
+    expect(resolveImage("operations/alerting.md", "../diagrams/alerting-paths.svg")).toBe(
+      rawUrl("diagrams/alerting-paths.svg"),
+    );
     expect(resolveImage("README.md", "diagrams/system-context.svg")).toBe(
       "https://raw.githubusercontent.com/valerian-drmt/fx-volatility-trading-system/main/docs/diagrams/system-context.svg",
     );

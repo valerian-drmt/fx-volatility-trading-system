@@ -199,7 +199,7 @@ async def lifespan(app: FastAPI):
 
     # Every loop runs under run_supervised (#337): an unexpected exit is
     # logged, counted and restarted after a capped backoff; cancellation
-    # (shutdown) passes through. docs/architecture/backend.md, "Error policy".
+    # (shutdown) passes through. docs/contributing/code-layout.md, "Error policy".
     _ENGINE = "execution_engine"
     sync_task = spawn_supervised(
         lambda: position_sync_loop(sm, executor, redis=redis, interval_s=SYNC_INTERVAL_S),

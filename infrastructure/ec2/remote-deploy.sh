@@ -16,7 +16,7 @@
 #                     database to the target image's alembic head (#345)
 #
 # Rollback: deploy-prod via workflow_dispatch with deploy_sha=<previous sha>
-# (docs/ops/runbooks.md, "Rollback"). The previous release's images stay on the
+# (docs/operations/runbooks.md, "Rollback"). The previous release's images stay on the
 # host (prune_images.sh keeps current + previous tag). When the database is
 # ahead of the target image, the deploy stops unless ALLOW_SCHEMA_DOWNGRADE is
 # true; then the RUNNING image (which knows both revisions) downgrades after
@@ -24,7 +24,7 @@
 # AUTH_SALT is rendered when /fxvol/prod/AUTH_SALT exists (#346); absent, the
 # api keeps its code default and logs auth_salt_is_repo_default. Provision it
 # together with a new AUTH_PASSWORD_HASH computed with that salt
-# (docs/ops/secrets.md, "Inventory").
+# (docs/operations/secrets.md, "Inventory").
 set -euo pipefail
 
 cd /opt/fxvol
@@ -155,7 +155,7 @@ esac
 odd="$( { grep -E '^[A-Z_][A-Z0-9_]*=.*[[:space:]"$#\\]' /opt/fxvol/.env || true; grep -E "^[A-Z_][A-Z0-9_]*=.*'" /opt/fxvol/.env || true; } | cut -d= -f1 | sort -u | tr '\n' ' ')"
 if [ -n "${odd}" ]; then
   echo "WARNING: these variables hold a character compose gives a meaning to (space, quote, #, dollar, backslash): ${odd}" >&2
-  echo "WARNING: the value may not reach the containers as typed; use URL-safe values (docs/ops/secrets.md)" >&2
+  echo "WARNING: the value may not reach the containers as typed; use URL-safe values (docs/operations/secrets.md)" >&2
 fi
 
 # --- host cron: keep the nightly backup wrapper current -----------------------
@@ -374,13 +374,33 @@ until docker compose up -d --remove-orphans; do
   sleep 5
 done
 
-# The nginx config is a bind-mounted file. `compose up -d` only recreates a
-# container when its image/spec changes, so a config-only change leaves the
-# running nginx on the OLD config (the new file sits on disk, unused). Validate
-# + hot-reload to actually apply it. set -e aborts the deploy if the new config
-# is invalid, leaving the previous (working) nginx running.
-docker compose exec -T nginx nginx -t
-docker compose exec -T nginx nginx -s reload
+# The nginx config is a bind-mounted FILE, and the payload is extracted with
+# tar, which replaces a file by a new one (new inode). The running container
+# stays bound to the old inode: `nginx -t` and `nginx -s reload` inside it
+# re-read the OLD text, report success, and the new config sits on disk
+# unused. Seen on 2026-12-04: three config changes "deployed" over two days
+# were not live. So compare what the container sees with the file on disk:
+# when they differ, validate the new file in a throwaway container (fresh
+# mounts) and RESTART nginx, which binds the new file. set -e aborts the
+# deploy on an invalid config, leaving the previous nginx running.
+nginx_stale=0
+for pair in \
+  "infrastructure/nginx/nginx.conf:/etc/nginx/conf.d/default.conf" \
+  "infrastructure/nginx/log-format-json.conf:/etc/nginx/conf.d/00-log-format.conf"; do
+  on_host="/opt/fxvol/${pair%%:*}"
+  in_container="${pair#*:}"
+  if ! docker compose exec -T nginx cat "${in_container}" | cmp -s - "${on_host}"; then
+    nginx_stale=1
+  fi
+done
+if [ "${nginx_stale}" = "1" ]; then
+  docker compose run --rm --no-deps -T nginx nginx -t
+  docker compose restart nginx
+  echo "remote-deploy: nginx restarted on a changed config file"
+else
+  docker compose exec -T nginx nginx -t
+  docker compose exec -T nginx nginx -s reload
+fi
 
 # Same for the log shipper: its config is a bind-mounted file, so a config-only
 # change is not picked up by `compose up -d`. It keeps its read positions in a
@@ -394,7 +414,7 @@ fi
 # idempotent re-run is a no-op on the normal path.
 docker compose exec -T api python -m alembic -c src/persistence/alembic.ini upgrade head
 
-# --- read-only analysis role (migration 064, docs/ops/runbooks.md section 5) --------
+# --- read-only analysis role (migration 064, docs/operations/runbooks.md section 5) --------
 # LOGIN only while /fxvol/prod/DB_READONLY_PASSWORD exists; deleting the
 # parameter and redeploying closes the access. The password goes to Postgres as
 # a SCRAM verifier over stdin: never in clear on the server, never in argv.

@@ -7,7 +7,7 @@ published ``risk_update`` payload) with neither, so the same 10-lot call was
 persisted ``delta_usd`` was EUR notional under a USD name (R3-13). Both
 paths now call :func:`position_greeks` and sum its output.
 
-Units (see ``docs/vol-modeling/units.md``; ``qty`` is SIGNED, ``mult`` is the
+Units (see ``docs/reference/units.md``; ``qty`` is SIGNED, ``mult`` is the
 contract notional in EUR, ``F`` the published spot / forward):
 
     delta_eur              = bs_delta × qty × mult          EUR-equivalent exposure

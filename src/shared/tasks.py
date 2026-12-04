@@ -1,6 +1,6 @@
 """Background-task supervision for the engines (#337, audit 06#10).
 
-The error policy, in one place (``docs/architecture/backend.md`` says the
+The error policy, in one place (``docs/contributing/code-layout.md`` says the
 same in prose):
 
 * a **cyclic engine** (market-data, vol, risk, analytics, db-writer) is its

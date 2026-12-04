@@ -890,7 +890,7 @@ class VolEngine:
         # SSVI (which need the raw listed strikes) but BEFORE fair-vol + z, so an
         # interpolated pillar (e.g. 6M) gets a fair value + z too, not just IV.
         # _svi/_ssvi meta are carried through (raw-keyed, internal). The run_cycle
-        # transform then no-ops (idempotent). See docs/vol-modeling/volatility-surface.md.
+        # transform then no-ops (idempotent). See docs/concepts/volatility-surface.md.
         out = to_display_surface(out)
 
         # Fair vol per tenor (R11) : OHLC -> Yang-Zhang RV -> HAR/GARCH (P) ->

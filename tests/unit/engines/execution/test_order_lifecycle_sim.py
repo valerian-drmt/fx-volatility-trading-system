@@ -4,8 +4,8 @@ Each test drives the REAL engine code (live submit, the fill and status
 handlers, the reaper, the reconciler, the order-state module) against
 ``tests/fixtures/sim_broker.SimBroker`` and ends on one statement: the book
 equals the broker. The scenarios are those of the audit of 2026-11-13
-(``docs/audits/reports/order-lifecycle/05-how-it-can-collapse.md``, S2 to
-S8), which were derived from reading the code and had never been run.
+(scenarios S2 to S8 of its order-lifecycle report, since removed from the
+repo and kept in the git history), which were derived from reading the code and had never been run.
 
 No IB, no network: the suite runs in the unit job.
 """

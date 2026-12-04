@@ -69,7 +69,7 @@ class MoneyNumeric(TypeDecorator):
     int or a Decimal binds (floats go through ``str`` so 2.37 stays 2.37) and
     the value reads back as a plain float, so the call sites, the JSON
     payloads and the tests that compare with float literals are untouched.
-    Policy table: ``docs/architecture/database.md``.
+    Policy table: ``docs/reference/database.md``.
     """
 
     impl = Numeric
@@ -1384,7 +1384,7 @@ class PnlAttributionLatest(Base):
 class DbWriterDeadLetter(Base):
     """A streamed row the db-writer could not insert on its own after the
     per-row fallback (#324, DI-04): kept with the error instead of being
-    dropped with its batch. Replay is manual (``docs/ops/redis-durability.md``)."""
+    dropped with its batch. Replay is manual (``docs/components/redis.md``)."""
     __tablename__ = "db_writer_dead_letter"
     __table_args__ = (
         Index("ix_db_writer_dead_letter_created", "created_at"),  # migration 059

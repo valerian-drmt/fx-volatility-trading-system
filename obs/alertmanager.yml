@@ -1,7 +1,7 @@
 # Alertmanager (#342): Prometheus alerts -> SNS topic fxvol-alarms (its email
 # subscription is already confirmed). Credentials come from the EC2 instance
 # role through IMDS (the container reaches 169.254.169.254; the instance's
-# metadata hop limit must be >= 2, see docs/ops/alerting.md) and the role
+# metadata hop limit must be >= 2, see docs/operations/alerting.md) and the role
 # needs sns:Publish on the topic (infrastructure/aws/host-additions.json).
 # Locally there is no role: alerts show in the Alertmanager UI (:9093) and
 # the SNS send fails harmlessly.

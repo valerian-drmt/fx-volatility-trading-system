@@ -124,7 +124,7 @@ def test_every_ssm_name_the_deploy_reads_is_in_the_inventory() -> None:
 
     deploy = (ROOT / "infrastructure" / "ec2" / "remote-deploy.sh").read_text(encoding="utf-8")
     read = set(re.findall(r"ssm /fxvol/prod/([A-Z_]+)", deploy))
-    inventory = (ROOT / "docs" / "ops" / "secrets.md").read_text(encoding="utf-8")
+    inventory = (ROOT / "docs" / "operations" / "secrets.md").read_text(encoding="utf-8")
     missing = sorted(name for name in read if f"`{name}`" not in inventory and f"`{name}`," not in inventory)
     assert "AUTH_SALT" in read
     assert missing == [], missing
@@ -145,7 +145,7 @@ def test_the_log_shipper_selects_containers_by_a_name_every_service_carries() ->
     assert unnamed == []
 
 
-# docs/ops/deployment.md, "Memory budget" (audit 08, OPS-06).
+# docs/operations/deployment.md, "Memory budget" (audit 08, OPS-06).
 HOST_MEMORY_MB = 3800
 HOST_SWAP_MB = 2048
 MEM_LIMIT_TOTAL_MB = 7324
@@ -169,8 +169,8 @@ def test_memory_limits_are_complete_and_their_sum_is_the_documented_one() -> Non
     )
     total = sum(_limit_mb(s["mem_limit"]) for s in services.values())
     assert must_run <= HOST_MEMORY_MB + HOST_SWAP_MB, "the stack the desk needs no longer fits in memory plus swap"
-    assert total == MEM_LIMIT_TOTAL_MB, "update docs/ops/deployment.md (Memory budget) with the new total"
-    doc = (ROOT / "docs" / "ops" / "deployment.md").read_text(encoding="utf-8")
+    assert total == MEM_LIMIT_TOTAL_MB, "update docs/operations/deployment.md (Memory budget) with the new total"
+    doc = (ROOT / "docs" / "operations" / "deployment.md").read_text(encoding="utf-8")
     assert f"{MEM_LIMIT_TOTAL_MB} MB" in doc and f"{must_run} MB" in doc
 
 
@@ -186,3 +186,14 @@ def test_the_boot_unit_leaves_the_env_file_to_compose_and_the_deploy_installs_it
     assert not any(line.startswith("EnvironmentFile") for line in setup.splitlines())
     deploy = (ROOT / "infrastructure" / "ec2" / "remote-deploy.sh").read_text(encoding="utf-8")
     assert "infrastructure/ec2/fxvol-compose.service" in deploy and "systemctl daemon-reload" in deploy
+
+
+def test_the_deploy_restarts_nginx_when_its_config_file_changed() -> None:
+    """A bind-mounted file replaced by tar is a new inode the running
+    container does not see: a reload re-read the old text (2026-12-04). The
+    deploy compares the container's view with the file and restarts."""
+    deploy = (ROOT / "infrastructure" / "ec2" / "remote-deploy.sh").read_text(encoding="utf-8")
+    block = deploy.split("nginx_stale=0", 1)[1].split("\nfi\n", 1)[0]
+    assert "cmp -s" in block and "/etc/nginx/conf.d/default.conf" in block
+    assert "docker compose run --rm --no-deps -T nginx nginx -t" in block
+    assert block.index("nginx nginx -t") < block.index("docker compose restart nginx")

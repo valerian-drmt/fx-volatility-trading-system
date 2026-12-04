@@ -4,7 +4,7 @@ Reads the metadata of every distribution installed in the current
 environment (CI: ``uv sync --locked --all-extras``) and fails when one is
 copyleft or unidentified, unless it is listed in ``EXCEPTIONS`` with the
 reason. No third-party dependency: ``importlib.metadata`` only. The policy
-and the triage log live in ``docs/ops/dependency-policy.md``.
+and the triage log live in ``docs/contributing/dependencies.md``.
 
     python scripts/ci/check_licenses.py            # table + exit 1 on a violation
 """

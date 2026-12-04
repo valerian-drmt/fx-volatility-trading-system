@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class BookGreeks:
-    """Live book greeks in desk units (docs/vol-modeling/units.md)."""
+    """Live book greeks in desk units (docs/reference/units.md)."""
     delta_usd: float
     vega_usd_per_volpt: float
     gamma_usd_per_pip: float

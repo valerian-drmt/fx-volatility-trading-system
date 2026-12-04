@@ -142,5 +142,5 @@ def test_the_order_metrics_exist_where_the_rules_expect_them() -> None:
         assert hasattr(o, name), name
     dash = (ROOT / "obs/grafana/dashboards/desk-fluidity.json").read_text(encoding="utf-8")
     assert "Submits refused, by reason" in dash and "order_refusals_total" in dash
-    runbook = (ROOT / "docs/ops/runbooks.md").read_text(encoding="utf-8")
+    runbook = (ROOT / "docs/operations/runbooks.md").read_text(encoding="utf-8")
     assert "## 6. An order is stuck" in runbook

@@ -44,9 +44,9 @@ function NavList({
 }): JSX.Element {
   return (
     <nav className="docs-nav" aria-label="Documentation pages">
-      {groups.map((g) => {
-        const holdsCurrent = g.pages.some((p) => p.path === current);
-        const items = (
+      {groups.map((g) => (
+        <div key={g.id} className="docs-nav-group">
+          <div className="docs-nav-head">{g.label}</div>
           <ul>
             {g.pages.map((p) => (
               <li key={p.path}>
@@ -61,21 +61,8 @@ function NavList({
               </li>
             ))}
           </ul>
-        );
-        return g.archive ? (
-          <details key={g.id} className="docs-nav-group" open={holdsCurrent}>
-            <summary>
-              {g.label} <span className="dim">· archive</span>
-            </summary>
-            {items}
-          </details>
-        ) : (
-          <div key={g.id} className="docs-nav-group">
-            <div className="docs-nav-head">{g.label}</div>
-            {items}
-          </div>
-        );
-      })}
+        </div>
+      ))}
     </nav>
   );
 }

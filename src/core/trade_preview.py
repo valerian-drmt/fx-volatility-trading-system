@@ -4,7 +4,7 @@ Pure-Python module : numpy / dataclasses, no IB / Redis / DB access.
 DB lookups (signal, surface, book, risk_limits) happen in the api router
 which then calls the helpers below.
 
-Cf. docs/strategy/signals-to-trades.md
+Cf. docs/concepts/signals-to-trades.md
 
 Modules collapsed in one file (vs spec §7.1-7.7 split) for compactness :
 this entire file is the single dependency of the api router. Each
@@ -225,7 +225,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
 
 
 # No "in-strategy" recommendation set: the desk surfaces indicators, it does not
-# advise (see docs/strategy/structures.md). Structure templates remain buildable references,
+# advise (see docs/concepts/structures.md). Structure templates remain buildable references,
 # never a prescribed catalogue.
 
 
@@ -418,7 +418,7 @@ def _strangle_delta_bucket(opts: list[Leg], spot: float | None) -> str:
 
 def classify_legs(legs: list[Leg], spot: float | None = None) -> str:
     """Name what a free leg-set *expresses* — vocabulary, not prescription
-    (cf. docs/strategy/structures.md). Returns ``"custom"`` when no common shape matches.
+    (cf. docs/concepts/structures.md). Returns ``"custom"`` when no common shape matches.
 
     Pure display: the trader composes freely; this only labels the result so the
     preview can say "this reads as a long strangle" without ever imposing it.
@@ -479,7 +479,7 @@ def build_from_legs(
 
     Each spec: ``{contract_type, side, tenor, delta_pillar?, strike?, qty_factor?,
     future_contract_size?}``. The trader picks products/delta/tenor/side freely
-    (docs/strategy/structures.md) — nothing is imposed. Pricing/greeks are template-
+    (docs/concepts/structures.md) — nothing is imposed. Pricing/greeks are template-
     agnostic, so the resulting Structure flows through the same downstream
     pipeline (price_structure / compute_net_greeks / scenarios / pnl_grid).
     """

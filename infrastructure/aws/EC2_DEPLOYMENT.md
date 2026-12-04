@@ -5,8 +5,8 @@
 > to `main` builds eight images and deploys them), the site serves behind
 > CloudFront, the host is a t3.medium running the `engines`, `ib` and `obs`
 > profiles, and logs go to Loki (the `awslogs` driver was never adopted). The
-> documents of record are [`docs/ops/deployment.md`](../../docs/ops/deployment.md)
-> and [`docs/ops/runbooks.md`](../../docs/ops/runbooks.md).
+> documents of record are [`docs/operations/deployment.md`](../../docs/operations/deployment.md)
+> and [`docs/operations/runbooks.md`](../../docs/operations/runbooks.md).
 
 > **Status of record lives in `STATE.md`** — this file is the *procedure* runbook.
 > Summary as of 2026-07-17: the AWS resources and the EC2 instance are provisioned,

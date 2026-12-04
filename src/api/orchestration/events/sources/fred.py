@@ -4,7 +4,7 @@ Single source covering 95%+ of US high-impact events (CPI, NFP, PCE, GDP,
 PPI, FOMC, retail sales, ISM). Free API key obtained via
 https://fredaccount.stlouisfed.org/apikeys (~30s, no payment).
 
-Spec : docs/vol-modeling/regime.md
+Spec : docs/concepts/regime.md
 """
 from __future__ import annotations
 

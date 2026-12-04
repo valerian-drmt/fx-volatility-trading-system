@@ -355,7 +355,7 @@ async def stack_overview(
     for entry in STACK_LAYOUT:
         out.append({**entry, "status": container_status[entry["name"]]})
 
-    # Edges = relations cf. docs/architecture/overview.md (A → B = B depends on A).
+    # Edges = relations cf. docs/start-here/what-it-does.md (A → B = B depends on A).
     edges = [
         {"from": "postgres",    "to": "api"},
         {"from": "redis",       "to": "api"},

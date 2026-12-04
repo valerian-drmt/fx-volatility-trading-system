@@ -120,7 +120,7 @@ by the maintainer — never run automatically.
 
 Deploys stay continuous from `main` (deploy.yml); a tag never rebuilds or
 redeploys. Rolling back to a release = deploying its commit
-([runbooks](../docs/ops/runbooks.md#2-rollback)).
+([runbooks](../docs/operations/runbooks.md#2-rollback)).
 
 The local tags `v1.0`, `v1.1.0` to `v1.12.0` and `oms-v1.0` predate this
 procedure, were never pushed and are not on `main`'s history; they are kept

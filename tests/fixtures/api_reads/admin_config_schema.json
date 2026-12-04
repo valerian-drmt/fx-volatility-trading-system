@@ -1,7 +1,7 @@
 {
  "$defs": {
   "CapacityConfig": {
-   "description": "The capacity dial: cadence, window, thread cap and chain-scan width of\nthe cold path, hot-reloaded over ``config:changed`` (#371 / #372).\n\nThe analytics engine reads ``analytics_interval_min``,\n``training_window_days``, ``thread_cap`` (BLAS / scikit-learn threads via\n``threadpoolctl``), ``pca_snapshot_interval_min`` and ``rollup_interval_s``\nat the start of each cycle; the vol engine reads ``strikes_per_side`` and\n``max_concurrent_scans`` on every chain fetch (wing coverage against IB\nGateway load: ``docs/vol-modeling/volatility-surface.md``).",
+   "description": "The capacity dial: cadence, window, thread cap and chain-scan width of\nthe cold path, hot-reloaded over ``config:changed`` (#371 / #372).\n\nThe analytics engine reads ``analytics_interval_min``,\n``training_window_days``, ``thread_cap`` (BLAS / scikit-learn threads via\n``threadpoolctl``), ``pca_snapshot_interval_min`` and ``rollup_interval_s``\nat the start of each cycle; the vol engine reads ``strikes_per_side`` and\n``max_concurrent_scans`` on every chain fetch (wing coverage against IB\nGateway load: ``docs/concepts/volatility-surface.md``).",
    "properties": {
     "analytics_interval_min": {
      "default": 60,

@@ -1,7 +1,7 @@
 # Prometheus config — single-binary scrape of the 6 engine /metrics
 # endpoints (+ Prometheus + Loki self-scrape). Metric definitions live
 # in src/shared/observability.py ; naming conventions in
-# docs/observability/conventions.md.
+# docs/reference/metrics.md.
 
 global:
   scrape_interval: 15s
@@ -12,7 +12,7 @@ global:
     environment: ${FXVOL_ENVIRONMENT}
 
 # Alert rules + their router (#342). Rules: obs/alerts.yml ; routing and the
-# SNS receiver: obs/alertmanager.yml ; runbook: docs/ops/alerting.md.
+# SNS receiver: obs/alertmanager.yml ; runbook: docs/operations/alerting.md.
 rule_files:
   - /etc/prometheus/alerts.yml
 

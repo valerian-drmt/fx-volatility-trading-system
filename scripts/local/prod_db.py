@@ -1,6 +1,6 @@
 """Read-only SQL against the prod database: one command, nothing to prepare.
 
-Each call (docs/ops/runbooks.md section 5):
+Each call (docs/operations/runbooks.md section 5):
   1. reads the read-only role's password from SSM into memory (profile
      ``fxvol-dev``), unless ``DB_READONLY_PASSWORD`` is already in the environment;
   2. opens an SSM port-forwarding session to the host (profile ``admin``),

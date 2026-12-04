@@ -1,6 +1,6 @@
 """Events pipeline — multi-source aggregator for the regime gating event_dampener.
 
-See docs/vol-modeling/regime.md for the full design.
+See docs/concepts/regime.md for the full design.
 
 Public surface :
     from api.orchestration.events.scheduler import EventsScheduler

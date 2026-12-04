@@ -1,7 +1,7 @@
 # Prometheus alert rules (#342, audit 08#13). Evaluated by the obs-profile
 # Prometheus, routed by Alertmanager to the SNS topic fxvol-alarms (email).
 # Metric names: src/shared/observability.py (engines), cAdvisor (containers),
-# src/api/routers/health.py (backup age). Runbook: docs/ops/alerting.md.
+# src/api/routers/health.py (backup age). Runbook: docs/operations/alerting.md.
 groups:
   - name: fxvol-trading-core
     rules:
@@ -41,7 +41,7 @@ groups:
         labels: {severity: critical}
         annotations:
           summary: "an engine's IB API session is disconnected"
-          description: "Nightly IBC restart lasts ~2 min; longer = gateway dead, competing login, or 2FA. docs/execution/ib-integration.md."
+          description: "Nightly IBC restart lasts ~2 min; longer = gateway dead, competing login, or 2FA. docs/components/ib-gateway.md."
 
       # Crash loop: a container restarted 3+ times in 15 min.
       - alert: ContainerCrashLoop
@@ -53,7 +53,7 @@ groups:
           description: "OOM (check `docker inspect --format '{{.State.OOMKilled}}'`) or a boot error in `docker logs`."
 
       # db-writer: cycles stop when its Redis subscriber is down; frames published
-      # meanwhile are lost (docs/ops/redis-durability.md). Tighter than the
+      # meanwhile are lost (docs/components/redis.md). Tighter than the
       # generic stall rule because the loss is silent.
       - alert: DbWriterLag
         expr: time() - engine_last_cycle_timestamp_seconds{engine="db_writer"} > 180
@@ -94,7 +94,7 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: "db-writer parked {{ $value }} rows for {{ $labels.table }}"
-          description: "`SELECT table_name, error, created_at FROM db_writer_dead_letter ORDER BY id DESC LIMIT 20` (docs/ops/redis-durability.md)."
+          description: "`SELECT table_name, error, created_at FROM db_writer_dead_letter ORDER BY id DESC LIMIT 20` (docs/components/redis.md)."
 
       # Book vs broker (#323): a break that stays open means the desk's book and
       # IB disagree on a holding; 15 min rides out an in-flight fill.
@@ -130,7 +130,7 @@ groups:
         labels: {severity: critical}
         annotations:
           summary: "an order has been pending for {{ $value | humanizeDuration }}: it never left for the broker"
-          description: "The reaper ends a pending row after 5 min; it did not. Runbook: docs/ops/runbooks.md section 6 (an order is stuck)."
+          description: "The reaper ends a pending row after 5 min; it did not. Runbook: docs/operations/runbooks.md section 6 (an order is stuck)."
 
       # Every order is DAY. A row still working 36 h after its submission
       # outlived the day it could fill in.
@@ -140,7 +140,7 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: "an order has been {{ $labels.state }} for {{ $value | humanizeDuration }}: a DAY order ends with its day"
-          description: "IB ended it and the book did not hear, or the book lost the order. Runbook: docs/ops/runbooks.md section 6 (an order is stuck)."
+          description: "IB ended it and the book did not hear, or the book lost the order. Runbook: docs/operations/runbooks.md section 6 (an order is stuck)."
 
       # Three submits or more in an hour and none accepted. On 2026-11-13 the
       # gate refused every standard trade for a day before anyone counted.
@@ -163,7 +163,7 @@ groups:
         labels: {severity: critical}
         annotations:
           summary: "the {{ $labels.loop }} loop of the execution engine has not completed a pass for {{ $value | humanizeDuration }}"
-          description: "Orders are no longer followed to their end by this loop. `docker logs fxvol-execution | grep -i {{ $labels.loop }}`; restart the engine if it does not recover. Runbook: docs/ops/runbooks.md section 6."
+          description: "Orders are no longer followed to their end by this loop. `docker logs fxvol-execution | grep -i {{ $labels.loop }}`; restart the engine if it does not recover. Runbook: docs/operations/runbooks.md section 6."
 
       # Every order action writes a trade_event row. When that write fails the
       # order still goes through and the record of it is missing (audit 04,
@@ -225,7 +225,7 @@ groups:
           summary: "{{ $labels.name }} above 90 % of its memory cap"
           description: "An OOM kill follows. Raise the cap in docker-compose.yml or find the leak."
 
-      # The caps add up to more than the host holds (docs/ops/deployment.md,
+      # The caps add up to more than the host holds (docs/operations/deployment.md,
       # "Memory budget"): a cap bounds one container, this rule watches the sum.
       - alert: HostMemoryHigh
         expr: |
