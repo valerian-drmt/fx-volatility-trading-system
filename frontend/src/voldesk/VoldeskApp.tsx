@@ -29,6 +29,7 @@ import { RiskView } from "./views/RiskView";
 import { PortfolioView } from "./views/PortfolioView";
 import { SystemView } from "./views/SystemView";
 import { SettingsView } from "./views/SettingsView";
+import { DocsView } from "./views/DocsView";
 import { useMarketOpen } from "../hooks/useMarketOpen";
 import { FEED_TONE_COLOR, feedState } from "../utils/marketHours";
 
@@ -79,6 +80,12 @@ const ICONS: Record<string, ReactNode> = {
       <rect x="2" y="13" width="14" height="3.5" rx="1" />
     </g>
   ),
+  docs: (
+    <g>
+      <path d="M9 4 C7 2.6 4.5 2.4 2 3 V14.5 C4.5 13.9 7 14.1 9 15.5 C11 14.1 13.5 13.9 16 14.5 V3 C13.5 2.4 11 2.6 9 4 Z" />
+      <line x1="9" y1="4" x2="9" y2="15.5" />
+    </g>
+  ),
   settings: (
     <g>
       <line x1="2" y1="5" x2="16" y2="5" />
@@ -109,6 +116,7 @@ const TITLES: Record<string, [string, string]> = {
   risk: ["Risk", ""],
   portfolio: ["Portfolio", ""],
   system: ["System", "Infrastructure & diagnostics"],
+  docs: ["Docs", "How the system is built and why · read from the repo's docs/ folder"],
   settings: ["Settings", "Versioned configuration"],
 };
 
@@ -232,6 +240,15 @@ function Rail({
       ))}
       <div className="rail-sep" />
       <button
+        className={"rail-item " + (route === "docs" ? "on" : "")}
+        onClick={() => go("docs")}
+        title="Docs"
+      >
+        <NavIcon id="docs" fill="none" />
+        {labels && <span>Docs</span>}
+        {route === "docs" && <span className="rail-active" />}
+      </button>
+      <button
         className={"rail-item " + (route === "settings" ? "on" : "")}
         onClick={() => go("settings")}
         title="Settings"
@@ -308,14 +325,19 @@ export default function VoldeskApp(): JSX.Element {
     document.documentElement.style.setProperty("--accent", t.accent);
   }, [t.accent]);
 
-  const [title, sub] = TITLES[route] ?? (["Dashboard", ""] as [string, string]);
+  // "docs/architecture/overview.md" is the Docs view on that page: the view is
+  // the part before the first slash, the rest is the page.
+  const slash = route.indexOf("/");
+  const view = slash === -1 ? route : route.slice(0, slash);
+  const docPath = view === "docs" && slash !== -1 ? route.slice(slash + 1) : "";
+  const [title, sub] = TITLES[view] ?? (["Dashboard", ""] as [string, string]);
   const tweaks = { density: t.density, showGreeks: t.showGreeks };
 
   return (
     <div className={"shell density-" + t.density}>
       <Topbar ticker={ticker} clock={clock} authed={authenticated} onAuthClick={onAuthClick} />
       <div className="body">
-        <Rail route={route} go={go} labels={t.railLabels} />
+        <Rail route={view} go={go} labels={t.railLabels} />
         <main className="content">
           <div className="page-head">
             <div>
@@ -328,14 +350,15 @@ export default function VoldeskApp(): JSX.Element {
                 shows an inline error there and leaves the shell, the rail and
                 the other views usable; keyed on the route so navigating away
                 and back retries. */}
-            <ErrorBoundary key={route} label={title}>
-              {route === "dashboard" && <DashboardView go={go} />}
-              {route === "trade" && <TradeView tweaks={tweaks} />}
-              {route === "signals" && <SignalsView />}
-              {route === "risk" && <RiskView />}
-              {route === "portfolio" && <PortfolioView />}
-              {route === "system" && <SystemView />}
-              {route === "settings" && <SettingsView />}
+            <ErrorBoundary key={view} label={title}>
+              {view === "dashboard" && <DashboardView go={go} />}
+              {view === "trade" && <TradeView tweaks={tweaks} />}
+              {view === "signals" && <SignalsView />}
+              {view === "risk" && <RiskView />}
+              {view === "portfolio" && <PortfolioView />}
+              {view === "system" && <SystemView />}
+              {view === "settings" && <SettingsView />}
+              {view === "docs" && <DocsView path={docPath} go={go} />}
             </ErrorBoundary>
           </div>
         </main>

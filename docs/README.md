@@ -15,6 +15,16 @@ is read-only; trading, config, and the `/dev` console sit behind an auth boundar
 These docs describe the system as it is built. Diagrams are **SVG** files under
 [`diagrams/`](diagrams/), embedded inline in the relevant `.md`.
 
+## Adding or changing a page
+
+Write Markdown in this folder and push it to `main`: the desk's **Docs** view
+(the book icon in the left bar,
+[valeriandarmente.dev/fx-volatility-trading-system/#docs](https://valeriandarmente.dev/fx-volatility-trading-system/#docs))
+reads the folder from GitHub and shows the page within about five minutes.
+There is no build step and no list to update: a new file appears in the left
+list under its folder, named after its file (`data-flow.md` reads "Data
+flow"). Link pages and images with relative paths, as GitHub expects.
+
 ## How the diagrams are drawn
 
 Prose walks one path and can silently skip an interaction; a diagram puts every
@@ -47,7 +57,7 @@ page lists every diagram with the note that owns it.
 | [architecture/overview.md](architecture/overview.md) | The platform in one page: what it trades, the 12-container core stack (8 images of our code) + optional obs stack, the live deployment. |
 | [architecture/backend.md](architecture/backend.md) | The `src/` layout (`api` / `core` / `engines` / `persistence` / `bus` / `shared`) and the five import-linter contracts. |
 | [architecture/data-flow.md](architecture/data-flow.md) | The live path: IB → engines → Redis pub/sub + cache → db-writer → Postgres; api reads DB + Redis; frontend via REST + WS. |
-| [architecture/frontend.md](architecture/frontend.md) | The voldesk React app: 7 views, zustand stores, the typed OpenAPI client, WS hooks, the `/dev` console. |
+| [architecture/frontend.md](architecture/frontend.md) | The voldesk React app: 8 views (the Docs view renders this folder), zustand stores, the typed OpenAPI client, WS hooks, the `/dev` console. |
 | [architecture/database.md](architecture/database.md) | The Postgres schema: 34 ORM classes grouped by domain, Alembic flow, `VolConfig` versioning. |
 | [architecture/websockets.md](architecture/websockets.md) | Every `/ws/*` stream: Redis channel, cadence, desk reader, one message example each (generated from the payload fixtures). |
 | REST reference | `/api/openapi.json` (public; Swagger at `/api/docs` locally): every operation described, `traderCookie` on the gated ones, error codes per route. |

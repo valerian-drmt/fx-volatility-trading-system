@@ -17,7 +17,7 @@ API and WebSockets from the same origin.
 Inside the desk, views route by hash (`#trade`, `#risk`, …) for cheap navigation; the
 Rail's **Dev** item does a full-page nav to `${BASE_URL}dev`.
 
-## The 7 views
+## The 8 views
 
 Each rail tab is one component under `voldesk/views/`:
 
@@ -30,6 +30,30 @@ Each rail tab is one component under `voldesk/views/`:
 | `TradeView` | Multi-leg order builder and submit (write-gated). |
 | `SystemView` | Engine health / connectivity surfaced from the backend. |
 | `SettingsView` | The versioned vol config editor (write-gated). |
+| `DocsView` | This documentation, read from the repo's `docs/` folder and rendered in the desk (below). Added after the diagram above was drawn. |
+
+### The Docs view
+
+`DocsView` shows the Markdown under `docs/` on the `main` branch. The browser
+reads it from GitHub when the view opens: the list of pages from the git tree
+API, each page and its images from `raw.githubusercontent.com`
+(`voldesk/docs/docsSource.ts`). Nothing is bundled in the frontend image, so
+a Markdown file pushed to `main` appears on the site within about five
+minutes (GitHub's cache) with no build and no deploy, and a docs change
+never restarts the trading stack.
+
+- A link to another page of `docs/` opens inside the view; a link to a
+  source file opens on GitHub; the address bar holds the page
+  (`#docs/ops/runbooks.md`), so a page can be linked.
+- The left list is the folder tree: one group per folder, `README.md` first.
+  Finished campaigns (`audits`, `planning`, `hot-cold-path`) are folded under
+  "archive".
+- Pages are rendered by `react-markdown`, which builds elements and never
+  injects HTML: raw HTML in a page shows as text. The nginx CSP allows the two
+  GitHub hosts for `fetch` and images only.
+- Limits: the repo must stay public; GitHub's unauthenticated tree API allows
+  60 calls an hour per visitor address (the list is kept ten minutes per tab,
+  and a page still loads when the list cannot be read).
 
 ## Data wiring
 

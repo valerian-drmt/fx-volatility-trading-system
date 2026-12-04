@@ -31,7 +31,7 @@ Vite dev server listens on <http://localhost:5173> and proxies `/api` and `/ws` 
 
 ## What the app is
 
-The trading desk ("voldesk", `src/voldesk/`): seven views over one typed
+The trading desk ("voldesk", `src/voldesk/`): eight views (one renders the repo's `docs/` folder) over one typed
 client generated from the api's OpenAPI document (`src/api/schema.d.ts`,
 `npm run gen:api`, checked for drift in CI), WebSocket hooks for the live
 streams, zustand stores, Plotly charts. Tests: vitest with MSW
