@@ -19,7 +19,7 @@ scripts and has not been exercised yet.
 | [Orientation](#0-orientation) | 2026-11-14 |
 | [Reboot](#1-reboot) | 2026-11-14 |
 | [Rollback](#2-rollback) | 2026-11-14 (past a migration), 2026-12-03 (plain) |
-| [Restore](#3-restore-from-backup) | 2026-12-03: test restore (3.1), 65 s; the real restore (3.2) has not been run |
+| [Restore](#3-restore-from-backup) | 2026-12-03: test restore (3.1), 65 s. 2026-12-04: real restore over the live database (3.2), 51 s |
 | [IB session recovery](#4-ib-session-recovery) | 2026-11-14 (manual recovery 4.3); the volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
 ## 0. Orientation
@@ -201,9 +201,14 @@ the RTO of 3.2.
 ### 3.2 Real restore over the live database
 
 Destructive (`pg_restore --clean`). Follow `RESTORE.md` section 4: snapshot the
-current state, stop every writer, restore, `alembic upgrade head` with the
-running image if the dump is older than the code, start, verify with
-`/health/extended`.
+current state, turn the IB watchdog off, stop every writer, restore,
+`alembic upgrade head` with the running image if the dump is older than the
+code, put the watchdog back, start, verify with `/health/extended`.
+
+The watchdog step is not optional: its cron restarts stopped engines, and an
+engine writing during `pg_restore --clean` leaves the database without some
+of its constraints. A restore that prints an `error:` line is not finished;
+the stack stays stopped until a rerun prints none.
 
 What a restore does not bring back: anything the db-writer had not written
 (Redis pub/sub has no backlog), the `ib_gateway_jts` volume (Gateway install +
@@ -223,8 +228,23 @@ been renamed and read "absent". The restore was not timed that day.
 container in **65 s**: 35 tables, alembic `075_trade_legs_apart`, 131 trades,
 178 orders, 218 fills. That is the measured restore time of the database
 itself; a real restore adds stopping and starting the stack, about two
-minutes on the deploys of the same day. Section 3.2 (a real restore over the
-live database) has never been run.
+minutes on the deploys of the same day.
+
+**Walked:** 2026-12-04, section 3.2, a real restore over the live database,
+from a dump taken minutes before (57 MB). The first attempt failed: `pg_restore`
+ran 61 s and ended with five duplicate-key errors (`runtime_ib_session`,
+`instrument`, `reconciliation_break`, `open_position`), so five constraints or
+indexes were not created. Rows had been written while the restore ran. The
+procedure of that day did not turn the IB watchdog off, and at the next stop
+the risk and execution engines, stopped before the restore, were running
+again; the watchdog log was not read, so the watchdog is the likely cause, not
+a proven one. The stack was left stopped. Second attempt with the watchdog
+cron moved away and the seven writers confirmed `Exited`: **51 s**, no error,
+alembic `078_drop_unread_settings`, 35 tables each with its primary key, no
+invalid index, `/health/extended` OK with the six engines. The api was down
+about two hours, nearly all of it the diagnosis between the two attempts; the
+clean sequence is a few minutes. `RESTORE.md` section 4 now carries the
+watchdog step and the "no `error:` line" rule.
 
 ## 4. IB session recovery
 

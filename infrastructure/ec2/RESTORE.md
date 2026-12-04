@@ -49,21 +49,40 @@ rm /tmp/restore-test.dump
 
 ## 4. Real restore (live incident)
 
-1. Stop the app services, keep postgres up:
-   `cd /opt/fxvol && docker compose stop api execution-engine db-writer` (+ any engines).
+1. Turn the IB watchdog off, then stop **every** writer, keep postgres up:
+   ```bash
+   cd /opt/fxvol
+   sudo mv /etc/cron.d/fxvol-ib-watchdog /root/fxvol-ib-watchdog.off
+   sudo docker compose stop api execution-engine db-writer market-data vol-engine risk-engine analytics-engine
+   ```
+   The watchdog runs every two minutes and, when an engine reads unhealthy,
+   restarts the gateway and then `docker restart`s four engines, which
+   **starts stopped containers**. An engine that comes back in the middle of
+   `pg_restore --clean` writes into tables that are empty and have no
+   constraints yet; the restore then fails to create those constraints
+   (duplicate keys). A watchdog run already under way goes on for up to 75
+   seconds after the file is moved: wait two minutes, then check that the
+   seven services read `Exited` in `sudo docker compose ps -a` before going on.
 2. Fetch the chosen dump (see §1) to `/tmp/restore.dump`.
 3. Restore over the live database:
    ```bash
    docker compose exec -T postgres pg_restore -U fxvol -d fxvol --if-exists --clean < /tmp/restore.dump
    ```
+   It must print no `error:` line. If it does, do **not** start the stack:
+   find what wrote during the restore, stop it, and run the same command
+   again (the restore is repeatable).
 4. Verify the schema matches the running code:
    ```bash
    docker compose run --rm --no-deps api \
      python -m alembic -c src/persistence/alembic.ini current
    ```
    If the dump predates the current head, run `upgrade head`.
-5. `docker compose up -d --remove-orphans` and smoke:
-   `curl -s https://valeriandarmente.dev/fx-volatility-trading-system/api/v1/health`.
+5. Put the watchdog back, start, and smoke:
+   ```bash
+   sudo mv /root/fxvol-ib-watchdog.off /etc/cron.d/fxvol-ib-watchdog
+   sudo docker compose up -d --remove-orphans
+   curl -s https://valeriandarmente.dev/fx-volatility-trading-system/api/v1/health/extended
+   ```
 6. `rm /tmp/restore.dump`.
 
 ## 5. Freshness signal
@@ -102,4 +121,5 @@ paste below. Run it once after this lands, then monthly.
 | Date | Dump | Result |
 |---|---|---|
 | 2026-11-14 | fxvol-pre-sha-9e0e449f97ec5d339e12f139a3b259f5f0ca3f1a-20261114T143441Z.dump (56290650 bytes) | OK: 34 tables, alembic 071_order_state_one_writer, scratch container, host ip-172-31-45-105. 104 trades, 132 orders, 8 open positions, 239676 history rows. Duration not measured (the script did not time it yet). The dump was named by hand: listing the bucket is denied to the instance role. |
+| 2026-12-04 | fxvol-pre-restore-20261204T082616Z.dump (57510021 bytes) | **Real restore over the live database (section 4).** First attempt failed: 61 s, five duplicate-key errors, five constraints or indexes not created; the stack was left stopped. Second attempt, IB watchdog off and the seven writers confirmed `Exited`: OK in 51 s, no error, 35 tables, alembic 078_drop_unread_settings, 35 primary keys, no invalid index, no unvalidated constraint, `/health/extended` OK with the six engines. |
 | 2026-12-03 | fxvol-pre-sha-27e5911f28898146ddaf2d411584c9417992724b-20261203T162946Z.dump (57072120 bytes) | OK: 35 tables, alembic 075_trade_legs_apart, restored in 65s, scratch container, host ip-172-31-45-105. 131 trades, 178 orders, 218 fills, 18 open positions, 227588 history rows. The script named the dump itself, from the backup stamp. |
