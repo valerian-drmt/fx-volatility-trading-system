@@ -310,7 +310,7 @@ fx-volatility-trading-system/
 │   └── shared/                    config, logging, ib_connection, observability
 ├── frontend/                      React + TS + Vite — 7 voldesk views + a dev console (/dev)
 ├── infrastructure/
-│   ├── docker/                    api / web / execution Dockerfiles
+│   ├── docker/                    the eight Dockerfiles (api, web, six engines)
 │   ├── nginx/                     nginx confs (dev + prod TLS)
 │   ├── postgres/ redis/           init.sql + hardened redis.conf
 │   ├── ec2/                       host bootstrap + remote-deploy

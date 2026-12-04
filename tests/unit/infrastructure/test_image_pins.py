@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 PY_DOCKERFILES = [
     ROOT / "infrastructure/docker/api.Dockerfile",
     ROOT / "infrastructure/docker/execution.Dockerfile",
-    *(ROOT / "src/engines" / e / "Dockerfile" for e in ("analytics", "db_writer", "market_data", "risk", "vol")),
+    *(ROOT / "infrastructure/docker" / f"{e}.Dockerfile" for e in ("analytics", "db_writer", "market_data", "risk", "vol")),
 ]
 PINNED = re.compile(r"^[\w./-]+(?::[\w.-]+)?@sha256:[0-9a-f]{64}$")
 FLOATING = ("latest", "alpine", "slim")
@@ -89,8 +89,12 @@ def test_dependabot_covers_every_pin_source() -> None:
     cfg = (ROOT / ".github/dependabot.yml").read_text(encoding="utf-8")
     for eco in ("github-actions", "docker", "docker-compose", "uv", "npm"):
         assert f"package-ecosystem: {eco}" in cfg, eco
-    for d in ("/infrastructure/docker", "/src/engines/vol", "/frontend"):
-        assert d in cfg, d
+    assert "/frontend" in cfg
+    # Every Dockerfile sits in a folder Dependabot watches (all eight are in
+    # infrastructure/docker since 2026-12-04).
+    for dockerfile in PY_DOCKERFILES:
+        folder = "/" + dockerfile.parent.relative_to(ROOT).as_posix()
+        assert dockerfile.is_file() and folder in cfg, dockerfile
 
 
 def test_dependabot_never_proposes_a_datastore_major() -> None:
