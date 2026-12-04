@@ -34,4 +34,4 @@ pages from the git tree, each page and its images as raw files.
 - The site's security policy lets the browser fetch text and images from two
   GitHub hosts, and nothing else from them.
 
-Detail: [the desk](../components/desk.md).
+Detail: [frontend](../components/frontend.md).

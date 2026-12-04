@@ -14,11 +14,11 @@ views, the VaR and the pre-trade gate all read what this engine wrote.
 
 | Neighbour | How | Why |
 |---|---|---|
-| [Redis](redis.md) | reads `latest_spot`, `latest_vol_surface` | the two market inputs of a price |
-| [Postgres](postgres.md) | reads `open_position` | the book, as the broker reports it |
-| [Postgres](postgres.md) | writes greeks on `open_position`, a row of `open_position_history` every minute | the live numbers and their history |
-| [Redis](redis.md) | sets `latest_greeks:portfolio`, publishes `risk_update` | the book's totals, and the signal the desk refreshes on |
-| [IB gateway](ib-gateway.md) | IB client 3 | marks |
+| [redis](redis.md) | reads `latest_spot`, `latest_vol_surface` | the two market inputs of a price |
+| [postgres](postgres.md) | reads `open_position` | the book, as the broker reports it |
+| [postgres](postgres.md) | writes greeks on `open_position`, a row of `open_position_history` every minute | the live numbers and their history |
+| [redis](redis.md) | sets `latest_greeks:portfolio`, publishes `risk_update` | the book's totals, and the signal the desk refreshes on |
+| [ib-gateway](ib-gateway.md) | IB client 3 | marks |
 
 Where its numbers go next: [from a fill to the P&L](../flows/fill-to-pnl.md).
 What the numbers mean: [risk and VaR](../concepts/risk-and-var.md),
@@ -34,7 +34,7 @@ What the numbers mean: [risk and VaR](../concepts/risk-and-var.md),
 
 | What you see | Why | Where to go |
 |---|---|---|
-| Greeks or P&L frozen on the desk | cycles skipped: no spot, or no surface yet | fix [market-data](market-data-engine.md) or [vol-engine](vol-engine.md) first |
+| Greeks or P&L frozen on the desk | cycles skipped: no spot, or no surface yet | fix [market-data](market-data.md) or [vol-engine](vol-engine.md) first |
 | A position listed as "unpriced" | no volatility for its strike, or a symbol the parser does not know | the list on the Risk view names the row and the reason |
 | Orders refused: "risk numbers too old" | the gate reads the age of `latest_greeks:portfolio` | this engine is behind; alert `EngineCycleStalled` |
 | Alert `HistoryPruneFailing` | a nightly prune failed, the table keeps growing | [alerting](../operations/alerting.md) |

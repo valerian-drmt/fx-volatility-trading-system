@@ -14,8 +14,8 @@ history without holding a database connection or waiting for a write.
 
 | Neighbour | How | Why |
 |---|---|---|
-| [Redis](redis.md) | subscribes to `db_events` | the rows to write |
-| [Postgres](postgres.md) | batch `INSERT` into five tables | surface, features, regime, signals, PCA snapshots |
+| [redis](redis.md) | subscribes to `db_events` | the rows to write |
+| [postgres](postgres.md) | batch `INSERT` into five tables | surface, features, regime, signals, PCA snapshots |
 
 Only streamed history goes through it. Orders, fills, positions and risk
 numbers are written directly by their engines, in a transaction.

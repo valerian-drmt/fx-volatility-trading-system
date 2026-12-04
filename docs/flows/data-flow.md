@@ -92,12 +92,12 @@ The React desk consumes REST (typed against the OpenAPI schema) plus the three
 WebSocket streams. In voldesk the vol/risk WS beats are used only as
 REST-invalidation triggers — each open tab re-fetches its snapshot family at a
 bounded cadence rather than rendering raw WS payloads (see
-[frontend.md](../components/desk.md)). There is no mock fallback; empty backend state renders
+[frontend.md](../components/frontend.md)). There is no mock fallback; empty backend state renders
 zeros plus a freshness badge.
 
 ## Related
 
 - [backend.md](../contributing/code-layout.md) — the packages behind each box.
 - [database.md](../reference/database.md) — where the sinked payloads land.
-- [frontend.md](../components/desk.md) — the consuming views and hooks.
+- [frontend.md](../components/frontend.md) — the consuming views and hooks.
 - [hot-cold-paths.md](../decisions/hot-and-cold-paths.md) — which of these edges must stay fast, where the slow ones collide with them, and the fixes.

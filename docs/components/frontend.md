@@ -1,8 +1,12 @@
-# desk
+# frontend
 
 **Up:** [the map](../README.md) · [components](README.md)
 
-![The desk takes the trader's clicks, reads the api over REST and WebSocket, reads the docs from GitHub, and sends writes when signed in](../diagrams/component-desk.svg)
+The `frontend` container serves **the desk**: the React screen the trader
+uses. It only serves static files; everything the screen shows comes from
+`api`, through `nginx`.
+
+![The frontend takes the trader's clicks, reads api over REST and WebSocket, reads the docs from GitHub, and sends writes when signed in](../diagrams/component-frontend.svg)
 
 The frontend is **voldesk** — a React 18 + Vite + strict-TypeScript trading desk,
 with state in zustand, a typed OpenAPI client, and Plotly for charts. It is served

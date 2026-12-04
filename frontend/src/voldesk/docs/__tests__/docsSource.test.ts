@@ -36,13 +36,18 @@ describe("docs navigation built from the git tree", () => {
 
   it("writes names the way a reader expects them", () => {
     expect(pageTitle("flows/data-flow.md")).toBe("Data flow");
-    expect(pageTitle("components/api.md")).toBe("API");
-    expect(pageTitle("components/ib-gateway.md")).toBe("IB gateway");
-    expect(pageTitle("components/db-writer.md")).toBe("DB writer");
-    expect(pageTitle("components/nginx.md")).toBe("nginx");
+    expect(pageTitle("reference/rest-api.md")).toBe("Rest API");
+    expect(pageTitle("operations/ib-session.md")).toBe("IB session");
     expect(pageTitle("flows/fill-to-pnl.md")).toBe("Fill to P&L");
     expect(pageTitle("concepts/risk-and-var.md")).toBe("Risk and VaR");
     expect(pageTitle("decisions/docs-read-from-github.md")).toBe("Docs read from GitHub");
+  });
+
+  it("names a component page after its container, as docker-compose.yml does", () => {
+    expect(pageTitle("components/api.md")).toBe("api");
+    expect(pageTitle("components/ib-gateway.md")).toBe("ib-gateway");
+    expect(pageTitle("components/market-data.md")).toBe("market-data");
+    expect(pageTitle("components/frontend.md")).toBe("frontend");
   });
 
   it("finds pages by every word typed, across sections", () => {

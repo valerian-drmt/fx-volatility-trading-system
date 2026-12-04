@@ -1,4 +1,4 @@
-# market-data engine
+# market-data
 
 **Up:** [the map](../README.md) · [components](README.md)
 
@@ -9,14 +9,14 @@ quote stream, writes the latest mid to Redis, publishes ticks for the desk,
 and refreshes the historical bars the charts use. Every other engine starts
 its cycle by reading the spot this engine wrote.
 
-![The market-data engine reads quotes and bars from the IB gateway and writes the spot, the ticks and the bars to Redis](../diagrams/component-market-data.svg)
+![market-data reads quotes and bars from ib-gateway and writes the latest_spot key, the ticks channel and the bars keys in redis](../diagrams/component-market-data.svg)
 
 ## What it talks to
 
 | Neighbour | How | Why |
 |---|---|---|
-| [IB gateway](ib-gateway.md) | IB client 1 | the quote stream and the historical bars |
-| [Redis](redis.md) | sets `latest_spot:EURUSD` (30 s life), publishes `ticks` | the spot for the engines, the ticks for the desk |
+| [ib-gateway](ib-gateway.md) | IB client 1 | the quote stream and the historical bars |
+| [redis](redis.md) | sets `latest_spot:EURUSD` (30 s life), publishes `ticks` | the spot for the engines, the ticks for the desk |
 
 The path a quote takes after this engine: [from a quote to a signal](../flows/tick-to-signal.md).
 

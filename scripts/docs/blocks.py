@@ -1,44 +1,59 @@
-"""Coloured block diagrams for the docs, drawn from a few lines of Python.
+"""Block diagrams for the docs, drawn from a few lines of Python.
 
-A diagram is boxes on a grid and arrows between them. Each box has a role,
-and the role is its colour, the same in every diagram:
+A diagram is boxes on a grid, arrows between them, and optional zones around
+a group of boxes. Two things tell a reader what a box is, and they never
+change from one diagram to the next:
 
-    actor     a person or a browser              blue
-    edge      what faces the internet            violet
-    app       the api and the desk               green
-    engine    the six Python engines             orange
-    store     Postgres and Redis                 amber
-    external  what we do not run (IB, GitHub)    grey
-    obs       metrics, logs, alerts              teal
-    step      one step of an algorithm           light blue
-    result    what a pipeline produces           green
-    stop      a refusal or a failure             red
+**The shape says what kind of thing it is.**
 
-Three shapes cover the docs: ``Diagram`` (free placement on the grid),
+    container   rounded rectangle     a container of docker-compose.yml,
+                                      named exactly as the compose service
+    person      pill                  a human, or their browser
+    external    dashed sharp box      a system we do not run (the broker,
+                                      GitHub, S3)
+    data        parallelogram         a thing inside a store: a Redis key or
+                                      channel, a Postgres table
+    step        box with cut corners  one step of an algorithm or a procedure;
+                                      not a container, nothing is deployed
+    group       two stacked boxes     several containers named together
+                                      ("the engines")
+    zone        dashed frame          a group of containers (a compose profile)
+
+**The colour says which family a container belongs to.**
+
+    edge violet · app green · engine orange · store amber · third-party grey ·
+    observability teal
+
+A box that is not a container never takes a container's shape, so a concept
+cannot be mistaken for something that runs.
+
+Three builders cover the docs: ``Diagram`` (free placement on the grid),
 ``io_diagram`` (what comes in, the part, what goes out) and ``chain`` (the
-steps of a pipeline, left to right, wrapping). ``scripts/docs/gen_diagrams.py``
-holds the diagrams themselves and writes the SVG files.
-
-The output is plain SVG, 1100 px wide at most, Helvetica on a white ground:
-it renders the same on GitHub, in PyCharm and in the desk's Docs view.
+steps of a pipeline, snaking over rows). ``scripts/docs/gen_diagrams.py``
+holds the diagrams themselves and writes the SVG files: plain SVG, at most
+1100 px wide, Helvetica on a white ground, the same on GitHub, in PyCharm
+and in the Docs view.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from xml.sax.saxutils import escape
 
-ROLES: dict[str, tuple[str, str, str]] = {
-    # role: (fill, stroke, legend label)
-    "actor": ("#dbe6f4", "#3b6ea8", "person / browser"),
-    "edge": ("#e9e0f5", "#6f42c1", "internet-facing"),
-    "app": ("#d1e7dd", "#146c43", "api / desk"),
-    "engine": ("#fbe3d6", "#d9480f", "engine"),
-    "store": ("#fff3cd", "#b7791f", "store"),
-    "external": ("#eceff3", "#5b6472", "external"),
-    "obs": ("#d6f0f0", "#0f7b7b", "observability"),
-    "step": ("#e7f1fb", "#3b6ea8", "step"),
-    "result": ("#d1e7dd", "#146c43", "result"),
-    "stop": ("#f8d7da", "#b02a37", "refusal / failure"),
+# role: (shape, fill, stroke, legend label)
+ROLES: dict[str, tuple[str, str, str, str]] = {
+    "person": ("person", "#dbe6f4", "#3b6ea8", "person"),
+    "edge": ("container", "#e9e0f5", "#6f42c1", "container: internet-facing"),
+    "app": ("container", "#d1e7dd", "#146c43", "container: app"),
+    "engine": ("container", "#fbe3d6", "#d9480f", "container: engine"),
+    "store": ("container", "#fff3cd", "#b7791f", "container: store"),
+    "third": ("container", "#eceff3", "#5b6472", "container: third-party image"),
+    "obs": ("container", "#d6f0f0", "#0f7b7b", "container: observability"),
+    "group": ("group", "#fbe3d6", "#d9480f", "several containers"),
+    "external": ("external", "#ffffff", "#5b6472", "external system"),
+    "data": ("data", "#fffaf0", "#b7791f", "data: key, channel, table"),
+    "step": ("step", "#e7f1fb", "#3b6ea8", "step"),
+    "result": ("step", "#d1e7dd", "#146c43", "result"),
+    "stop": ("step", "#f8d7da", "#b02a37", "refusal / failure"),
 }
 
 BOX_W = 190
@@ -49,6 +64,9 @@ ROW_H = 112
 MARGIN_X = 30
 TOP = 64  # room for the title
 FONT = "Helvetica, Arial, sans-serif"
+MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+SKEW = 13  # parallelogram slant
+CUT = 10  # cut corner of a step
 
 
 @dataclass(frozen=True)
@@ -66,7 +84,6 @@ class Node:
         return PAD_Y * 2 + LINE_H * (1 + len(self.lines)) + 2
 
 
-
 @dataclass(frozen=True)
 class Edge:
     a: str
@@ -77,20 +94,58 @@ class Edge:
     shift: float = 0.5  # where the label sits along the line, 0 = at a, 1 = at b
 
 
+@dataclass(frozen=True)
+class Zone:
+    """A dashed frame around some nodes, with a label: a group of containers."""
+
+    label: str
+    nodes: tuple[str, ...]
+    pad: int = 14
+
+
+def _shape(shape: str, x: float, y: float, w: float, h: float, fill: str, stroke: str) -> str:
+    style = f'fill="{fill}" stroke="{stroke}" stroke-width="1.5"'
+    if shape == "container":
+        return f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{min(8.0, h / 3):.1f}" {style}/>'
+    if shape == "group":  # a stack: one box in front of another
+        off = min(6.0, h / 4)
+        rx = min(8.0, h / 3)
+        back = f'<rect x="{x + off:.1f}" y="{y - off:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx:.1f}" {style}/>'
+        return back + f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx:.1f}" {style}/>'
+    if shape == "person":
+        return f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{h / 2:.1f}" {style}/>'
+    if shape == "external":
+        return f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="0" {style} stroke-dasharray="6 4"/>'
+    if shape == "data":
+        skew = min(SKEW, w / 4)
+        pts = [(x + skew, y), (x + w, y), (x + w - skew, y + h), (x, y + h)]
+    elif shape == "step":
+        cut = min(CUT, h / 3.5)
+        pts = [
+            (x + cut, y), (x + w - cut, y), (x + w, y + cut), (x + w, y + h - cut),
+            (x + w - cut, y + h), (x + cut, y + h), (x, y + h - cut), (x, y + cut),
+        ]
+    else:
+        raise AssertionError(f"unknown shape {shape!r}")
+    return f'<polygon points="{" ".join(f"{px:.1f},{py:.1f}" for px, py in pts)}" {style}/>'
+
+
 @dataclass
 class Diagram:
     name: str
     title: str
     nodes: list[Node]
     edges: list[Edge] = field(default_factory=list)
+    zones: list[Zone] = field(default_factory=list)
     legend: bool = True
     note: str = ""
     col_w: int = COL_W  # distance between two columns of the grid
     row_h: int = ROW_H
 
     def svg(self) -> str:
-        first_w = min((n.width for n in self.nodes if n.col == min(m.col for m in self.nodes)), default=BOX_W)
-        cx = {n.id: MARGIN_X + first_w / 2 + n.col * self.col_w for n in self.nodes}
+        first_col = min(n.col for n in self.nodes)
+        first_w = max(n.width for n in self.nodes if n.col == first_col)
+        cx = {n.id: MARGIN_X + first_w / 2 + (n.col - first_col) * self.col_w for n in self.nodes}
         cy = {n.id: TOP + 40 + n.row * self.row_h for n in self.nodes}
         by_id = {n.id: n for n in self.nodes}
         assert len(by_id) == len(self.nodes), f"{self.name}: duplicate node id"
@@ -98,8 +153,22 @@ class Diagram:
             assert n.role in ROLES, f"{self.name}: unknown role {n.role!r}"
         right = max(cx[n.id] + n.width / 2 for n in self.nodes) + MARGIN_X
         bottom = max(cy[n.id] + n.height / 2 for n in self.nodes) + 24
+        if self.zones:
+            bottom += 8
         roles_used = [r for r in ROLES if any(n.role == r for n in self.nodes)]
-        legend_h = 34 if self.legend and len(roles_used) > 1 else 0
+        show_legend = self.legend and len(roles_used) > 1
+        # The legend wraps: a role's label is long now that it names the shape.
+        legend_rows: list[list[str]] = [[]]
+        if show_legend:
+            x = MARGIN_X
+            for r in roles_used:
+                w = 40 + int(6.0 * len(ROLES[r][3]))
+                if x + w > max(right, 520) and legend_rows[-1]:
+                    legend_rows.append([])
+                    x = MARGIN_X
+                legend_rows[-1].append(r)
+                x += w
+        legend_h = 24 * len(legend_rows) + 10 if show_legend else 0
         note_h = 22 if self.note else 0
         width = int(max(right, 520))
         height = int(bottom + legend_h + note_h)
@@ -113,6 +182,20 @@ class Diagram:
             '<path d="M0,0 L10,4 L0,8 z" fill="#3a3f47"/></marker></defs>',
             f'  <text x="{MARGIN_X}" y="30" font-size="16" font-weight="bold" fill="#1c2026">{escape(self.title)}</text>',
         ]
+        for z in self.zones:
+            members = [by_id[i] for i in z.nodes]
+            x0 = min(cx[m.id] - m.width / 2 for m in members) - z.pad
+            x1 = max(cx[m.id] + m.width / 2 for m in members) + z.pad
+            y0 = min(cy[m.id] - m.height / 2 for m in members) - z.pad - 16
+            y1 = max(cy[m.id] + m.height / 2 for m in members) + z.pad
+            out.append(
+                f'  <rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" rx="10" '
+                f'fill="#f7f8fa" stroke="#8a90a0" stroke-width="1.2" stroke-dasharray="7 5"/>'
+            )
+            out.append(
+                f'  <text x="{x0 + 10:.1f}" y="{y0 + 15:.1f}" font-size="11" font-weight="bold" fill="#5b6472" '
+                f'letter-spacing="0.6">{escape(z.label.upper())}</text>'
+            )
         labels: list[str] = []
         for e in self.edges:
             a, b = by_id[e.a], by_id[e.b]
@@ -135,17 +218,18 @@ class Diagram:
                     f"{escape(e.label)}</text>"
                 )
         for n in self.nodes:
-            fill, stroke, _ = ROLES[n.role]
+            shape, fill, stroke, _ = ROLES[n.role]
             ncx, ncy = cx[n.id], cy[n.id]
             x = ncx - n.width / 2
             y = ncy - n.height / 2
-            out.append(
-                f'  <rect x="{x:.1f}" y="{y:.1f}" width="{n.width}" height="{n.height}" rx="8" '
-                f'fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>'
-            )
+            out.append("  " + _shape(shape, x, y, n.width, n.height, fill, stroke))
             ty = y + PAD_Y + 12
+            # A container's title is its compose service name: set in monospace,
+            # like every name that can be typed in a terminal.
+            family = f' font-family="{MONO}"' if shape in ("container", "data") else ""
+            size = "12.5" if shape in ("container", "data") else "13"
             out.append(
-                f'  <text x="{ncx:.1f}" y="{ty:.1f}" text-anchor="middle" font-weight="bold" font-size="13" '
+                f'  <text x="{ncx:.1f}" y="{ty:.1f}" text-anchor="middle" font-weight="bold" font-size="{size}"{family} '
                 f'fill="#1c2026">{escape(n.title)}</text>'
             )
             for i, line in enumerate(n.lines, start=1):
@@ -155,14 +239,16 @@ class Diagram:
                 )
         out.extend(labels)  # labels above the boxes and the lines
         y = bottom
-        if legend_h:
-            x = MARGIN_X
-            for r in roles_used:
-                fill, stroke, label = ROLES[r]
-                out.append(f'  <rect x="{x}" y="{y}" width="14" height="14" rx="3" fill="{fill}" stroke="{stroke}"/>')
-                out.append(f'  <text x="{x + 20}" y="{y + 11.5}" font-size="11" fill="#5b6472">{escape(label)}</text>')
-                x += 34 + int(6.2 * len(label))
-            y += legend_h
+        if show_legend:
+            for row in legend_rows:
+                x = MARGIN_X
+                for r in row:
+                    shape, fill, stroke, label = ROLES[r]
+                    out.append("  " + _shape(shape, x, y, 24, 14, fill, stroke).replace('stroke-width="1.5"', 'stroke-width="1.2"'))
+                    out.append(f'  <text x="{x + 30}" y="{y + 11.5}" font-size="11" fill="#5b6472">{escape(label)}</text>')
+                    x += 40 + int(6.0 * len(label))
+                y += 24
+            y += 10
         if self.note:
             out.append(f'  <text x="{MARGIN_X}" y="{y + 6}" font-size="11" fill="#5b6472">{escape(self.note)}</text>')
         out.append("</svg>")

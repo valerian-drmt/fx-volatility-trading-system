@@ -6,16 +6,16 @@
   <line x1="218.0" y1="104.0" x2="312.0" y2="104.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
   <line x1="503.0" y1="104.0" x2="597.0" y2="104.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
   <line x1="788.0" y1="104.0" x2="882.0" y2="104.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <rect x="30.0" y="75.0" width="185" height="58" rx="8" fill="#f8d7da" stroke="#b02a37" stroke-width="1.5"/>
+  <polygon points="40.0,75.0 205.0,75.0 215.0,85.0 215.0,123.0 205.0,133.0 40.0,133.0 30.0,123.0 30.0,85.0" fill="#f8d7da" stroke="#b02a37" stroke-width="1.5"/>
   <text x="122.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Host lost</text>
-  <text x="122.5" y="115.0" text-anchor="middle" fill="#3a3f47">everything stops</text>
-  <rect x="315.0" y="75.0" width="185" height="58" rx="8" fill="#e7f1fb" stroke="#3b6ea8" stroke-width="1.5"/>
+  <text x="122.5" y="115.0" text-anchor="middle" fill="#3a3f47">every container stops</text>
+  <polygon points="325.0,75.0 490.0,75.0 500.0,85.0 500.0,123.0 490.0,133.0 325.0,133.0 315.0,123.0 315.0,85.0" fill="#e7f1fb" stroke="#3b6ea8" stroke-width="1.5"/>
   <text x="407.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">New server</text>
   <text x="407.5" y="115.0" text-anchor="middle" fill="#3a3f47">the setup script</text>
-  <rect x="600.0" y="75.0" width="185" height="58" rx="8" fill="#fff3cd" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="692.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Latest dump</text>
-  <text x="692.5" y="115.0" text-anchor="middle" fill="#3a3f47">from S3: nightly or pre-deploy</text>
-  <rect x="885.0" y="75.0" width="185" height="58" rx="8" fill="#d1e7dd" stroke="#146c43" stroke-width="1.5"/>
+  <rect x="600.0" y="75.0" width="185.0" height="58.0" rx="0" fill="#ffffff" stroke="#5b6472" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="692.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">S3</text>
+  <text x="692.5" y="115.0" text-anchor="middle" fill="#3a3f47">latest postgres dump</text>
+  <polygon points="895.0,75.0 1060.0,75.0 1070.0,85.0 1070.0,123.0 1060.0,133.0 895.0,133.0 885.0,123.0 885.0,85.0" fill="#d1e7dd" stroke="#146c43" stroke-width="1.5"/>
   <text x="977.5" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Running again</text>
   <text x="977.5" y="115.0" text-anchor="middle" fill="#3a3f47">gateway + certificate by hand</text>
   <rect x="240.2" y="95.0" width="49.7" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
@@ -24,12 +24,12 @@
   <text x="550.0" y="107.5" text-anchor="middle" font-size="11" fill="#3a3f47">restore</text>
   <rect x="813.2" y="95.0" width="43.6" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
   <text x="835.0" y="107.5" text-anchor="middle" font-size="11" fill="#3a3f47">deploy</text>
-  <rect x="30" y="157.0" width="14" height="14" rx="3" fill="#fff3cd" stroke="#b7791f"/>
-  <text x="50" y="168.5" font-size="11" fill="#5b6472">store</text>
-  <rect x="95" y="157.0" width="14" height="14" rx="3" fill="#e7f1fb" stroke="#3b6ea8"/>
-  <text x="115" y="168.5" font-size="11" fill="#5b6472">step</text>
-  <rect x="153" y="157.0" width="14" height="14" rx="3" fill="#d1e7dd" stroke="#146c43"/>
-  <text x="173" y="168.5" font-size="11" fill="#5b6472">result</text>
-  <rect x="224" y="157.0" width="14" height="14" rx="3" fill="#f8d7da" stroke="#b02a37"/>
-  <text x="244" y="168.5" font-size="11" fill="#5b6472">refusal / failure</text>
+  <rect x="30.0" y="157.0" width="24.0" height="14.0" rx="0" fill="#ffffff" stroke="#5b6472" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="60" y="168.5" font-size="11" fill="#5b6472">external system</text>
+  <polygon points="164.0,157.0 180.0,157.0 184.0,161.0 184.0,167.0 180.0,171.0 164.0,171.0 160.0,167.0 160.0,161.0" fill="#e7f1fb" stroke="#3b6ea8" stroke-width="1.2"/>
+  <text x="190" y="168.5" font-size="11" fill="#5b6472">step</text>
+  <polygon points="228.0,157.0 244.0,157.0 248.0,161.0 248.0,167.0 244.0,171.0 228.0,171.0 224.0,167.0 224.0,161.0" fill="#d1e7dd" stroke="#146c43" stroke-width="1.2"/>
+  <text x="254" y="168.5" font-size="11" fill="#5b6472">result</text>
+  <polygon points="304.0,157.0 320.0,157.0 324.0,161.0 324.0,167.0 320.0,171.0 304.0,171.0 300.0,167.0 300.0,161.0" fill="#f8d7da" stroke="#b02a37" stroke-width="1.2"/>
+  <text x="330" y="168.5" font-size="11" fill="#5b6472">refusal / failure</text>
 </svg>

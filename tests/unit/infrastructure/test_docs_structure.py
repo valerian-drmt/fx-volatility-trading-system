@@ -58,7 +58,7 @@ def test_no_page_links_to_a_file_that_is_not_there() -> None:
 def test_every_component_page_has_the_same_outline_and_a_diagram() -> None:
     """Read one, know where to look in the others. The four pages that existed
     before the outline keep their own body and carry the diagram and the way up."""
-    older = {"desk.md", "execution-engine.md", "ib-gateway.md", "redis.md", "README.md"}
+    older = {"frontend.md", "execution-engine.md", "ib-gateway.md", "redis.md", "README.md"}
     for page in sorted((DOCS / "components").glob("*.md")):
         text = page.read_text(encoding="utf-8")
         if page.name != "README.md":
@@ -77,3 +77,29 @@ def test_the_map_links_every_component_and_flow_page() -> None:
             if page.name == "README.md":
                 continue
             assert f"({folder}/{page.name})" in index, f"{folder}/{page.name} is not on the map page"
+
+
+def test_a_box_drawn_as_a_container_carries_a_real_compose_service_name() -> None:
+    """A rounded box is something that runs: its name is the one in
+    docker-compose.yml (`frontend`, not "desk"). What is not a container takes
+    another shape, so a concept cannot be mistaken for a service (2026-12-04)."""
+    import yaml
+
+    sys.path.insert(0, str(ROOT / "scripts" / "docs"))
+    try:
+        import blocks
+        import gen_diagrams
+    finally:
+        sys.path.pop(0)
+    services = set(yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))["services"])
+    wrong: list[str] = []
+    for diagram in gen_diagrams.DIAGRAMS:
+        for node in diagram.nodes:
+            if blocks.ROLES[node.role][0] == "container" and node.title not in services:
+                wrong.append(f"{diagram.name}: {node.title!r}")
+    assert wrong == []
+    # every service is on the map, and every component page is a container or the zone
+    on_map = {n.title for n in next(d for d in gen_diagrams.DIAGRAMS if d.name == "map-system").nodes}
+    assert services <= on_map, services - on_map
+    pages = {p.stem for p in (DOCS / "components").glob("*.md")} - {"README", "observability"}
+    assert pages <= services, pages - services

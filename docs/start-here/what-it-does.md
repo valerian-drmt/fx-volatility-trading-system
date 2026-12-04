@@ -77,5 +77,5 @@ public site is read-only; writes and `/dev` require the auth cookie. See
 
 - [backend.md](../contributing/code-layout.md) — the `src/` module layout and the import contracts.
 - [data-flow.md](../flows/data-flow.md) — how one tick becomes a signal and an order.
-- [frontend.md](../components/desk.md) — the voldesk views and live data wiring.
+- [frontend.md](../components/frontend.md) — the voldesk views and live data wiring.
 - [database.md](../reference/database.md) — the 28-table schema and migration flow.

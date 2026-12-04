@@ -1,4 +1,4 @@
-# Redis
+# redis
 
 **Up:** [the map](../README.md) · [components](README.md)
 

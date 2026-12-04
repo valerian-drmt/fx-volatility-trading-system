@@ -12,7 +12,7 @@ Find what you see in the left column. The middle column is the box of
 | What you see | Suspect | Go to |
 |---|---|---|
 | The site answers `502` | [nginx](../components/nginx.md): an expired certificate held in memory, or the api down | alert mail first; then `docker compose restart nginx` on the host ([runbooks](runbooks.md#1-reboot)) |
-| "No feed" in the top bar, market open | [market-data](../components/market-data-engine.md), [IB gateway](../components/ib-gateway.md) | [IB session recovery](runbooks.md#4-ib-session-recovery) |
+| "No feed" in the top bar, market open | [market-data](../components/market-data.md), [ib-gateway](../components/ib-gateway.md) | [IB session recovery](runbooks.md#4-ib-session-recovery) |
 | Prices read `-1`, no error anywhere | another login took the broker session | [session exclusivity](runbooks.md#45-session-exclusivity) |
 | "Market closed", weekend or holiday | nothing | the calendar, not an outage |
 | The surface has an old time | [vol-engine](../components/vol-engine.md) | its logs; alert `EngineCycleStalled` |

@@ -1,4 +1,4 @@
-# IB gateway
+# ib-gateway
 
 **Up:** [the map](../README.md) · [components](README.md)
 

@@ -4,9 +4,19 @@
     python scripts/docs/gen_diagrams.py --check   # exit 1 when a file is stale
 
 To add a diagram: append a ``Diagram``, an ``io_diagram`` or a ``chain`` to
-``DIAGRAMS`` below, run the script, embed the file in the page. The colours
-and their meaning are in ``scripts/docs/blocks.py``. A test runs ``--check``,
-so a diagram edited by hand, or a spec changed without regenerating, fails CI.
+``DIAGRAMS`` below, run the script, embed the file in the page.
+
+Two rules, enforced by a test:
+
+- A box drawn as a container is named exactly as its service in
+  ``docker-compose.yml`` (``frontend``, not "desk"; ``postgres``, not
+  "the database").
+- What is not a container takes another shape: a person, an external system,
+  a piece of data, a step. The shapes and colours are in
+  ``scripts/docs/blocks.py``.
+
+A test runs ``--check``, so a diagram edited by hand, or a spec changed
+without regenerating, fails CI.
 """
 from __future__ import annotations
 
@@ -14,99 +24,104 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from blocks import Diagram, Edge, Node, chain, io_diagram
+from blocks import Diagram, Edge, Node, Zone, chain, io_diagram
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "diagrams"
 
 DIAGRAMS: list[Diagram] = []
 
-# ── the map ──────────────────────────────────────────────────────────────────
+OBS = ("prometheus", "alertmanager", "grafana", "loki", "alloy", "tempo", "otel-collector", "cadvisor", "docker-socket-proxy")
+
+# ── the map: every container of docker-compose.yml ───────────────────────────
 DIAGRAMS.append(Diagram(
     "map-system",
     "The system: every container, and who talks to whom",
     nodes=[
-        Node("trader", 0, 2, "actor", "Trader / visitor", ("a browser",), width=150),
+        Node("trader", 0, 2, "person", "Trader", ("a browser",), width=150),
         Node("nginx", 1, 2, "edge", "nginx", ("TLS, rate limits",), width=150),
-        Node("desk", 2, 0.7, "app", "desk", ("React app, static",), width=150),
+        Node("frontend", 2, 0.7, "app", "frontend", ("the desk: static files",), width=150),
         Node("api", 2, 2, "app", "api", ("REST + WebSocket",), width=150),
-        Node("redis", 3, 0, "store", "Redis", ("latest values + bus",), width=150),
-        Node("dbw", 3, 1.25, "engine", "db-writer", ("bus → rows",), width=150),
-        Node("pg", 3, 4, "store", "Postgres", ("the book, the history",), width=150),
-        Node("md", 4, 0, "engine", "market-data", ("spot ticks, bars",), width=150),
-        Node("vol", 4, 1, "engine", "vol-engine", ("surface, signals",), width=150),
-        Node("risk", 4, 2, "engine", "risk-engine", ("greeks, P&L",), width=150),
-        Node("exec", 4, 3, "engine", "execution-engine", ("orders, fills",), width=150),
-        Node("ana", 4, 4, "engine", "analytics-engine", ("hourly models",), width=150),
-        Node("ibg", 5, 1.5, "external", "IB gateway", ("broker session",), width=150),
-        Node("obs", 0.5, 4, "obs", "observability", ("metrics, logs, alerts",), width=150),
+        Node("redis", 3, 0, "store", "redis", ("latest values + bus",), width=150),
+        Node("db-writer", 3, 1.25, "engine", "db-writer", ("bus → rows",), width=150),
+        Node("postgres", 3, 4, "store", "postgres", ("the book, the history",), width=150),
+        Node("market-data", 4, 0, "engine", "market-data", ("spot ticks, bars",), width=150),
+        Node("vol-engine", 4, 1, "engine", "vol-engine", ("surface, signals",), width=150),
+        Node("risk-engine", 4, 2, "engine", "risk-engine", ("greeks, P&L",), width=150),
+        Node("execution-engine", 4, 3, "engine", "execution-engine", ("orders, fills",), width=150),
+        Node("analytics-engine", 4, 4, "engine", "analytics-engine", ("hourly models",), width=150),
+        Node("ib-gateway", 5, 1.5, "third", "ib-gateway", ("broker session",), width=150),
+        Node("ib", 5, 3.1, "external", "Interactive Brokers", ("the broker",), width=150),
+        # the obs profile: nine containers, on no request path
+        *(Node(name, (i % 3) * 0.83, 4.15 + (i // 3) * 0.5, "obs", name, width=138) for i, name in enumerate(OBS)),
     ],
     edges=[
         Edge("trader", "nginx", "HTTPS"),
-        Edge("nginx", "desk"),
+        Edge("nginx", "frontend"),
         Edge("nginx", "api", "/api /ws"),
         Edge("api", "redis", "read", shift=0.55),
-        Edge("api", "pg", "read / write", shift=0.6),
-        Edge("api", "exec", "orders (HTTP)", shift=0.5),
-        Edge("md", "redis"),
-        Edge("vol", "redis", both=True),
-        Edge("risk", "redis", both=True),
-        Edge("redis", "dbw", "db_events"),
-        Edge("dbw", "pg"),
-        Edge("risk", "pg"),
-        Edge("exec", "pg"),
-        Edge("ana", "pg", both=True),
-        Edge("md", "ibg"),
-        Edge("vol", "ibg"),
-        Edge("risk", "ibg"),
-        Edge("exec", "ibg", "orders"),
+        Edge("api", "postgres", "read / write", shift=0.6),
+        Edge("api", "execution-engine", "orders (HTTP)", shift=0.5),
+        Edge("market-data", "redis"),
+        Edge("vol-engine", "redis", both=True),
+        Edge("risk-engine", "redis", both=True),
+        Edge("redis", "db-writer", "db_events"),
+        Edge("db-writer", "postgres"),
+        Edge("risk-engine", "postgres"),
+        Edge("execution-engine", "postgres"),
+        Edge("analytics-engine", "postgres", both=True),
+        Edge("market-data", "ib-gateway"),
+        Edge("vol-engine", "ib-gateway"),
+        Edge("risk-engine", "ib-gateway"),
+        Edge("execution-engine", "ib-gateway", "orders"),
+        Edge("ib-gateway", "ib"),
     ],
+    zones=[Zone("observability · obs profile", OBS)],
     col_w=175,
-    note="observability scrapes every container; it is on no request path. IB itself is outside, behind the gateway.",
+    note="The observability containers scrape and collect from all the others; none is on a request path.",
 ))
-
 
 # ── how to read the docs ─────────────────────────────────────────────────────
 DIAGRAMS.append(chain(
     "map-three-levels",
     "Three levels: from the whole to the detail",
     [
-        ("actor", "A question", ("\"an order to IB fails\"",)),
-        ("app", "1. The map", ("which boxes, which arrow",)),
-        ("engine", "2. A part or a path", ("components/ and flows/",)),
-        ("store", "3. The detail", ("reference/, runbooks, code",)),
+        ("person", "A question", ("\"an order to IB fails\"",)),
+        ("step", "1. The map", ("which boxes, which arrow",)),
+        ("step", "2. A part or a path", ("components/ and flows/",)),
+        ("step", "3. The detail", ("reference/, runbooks, code",)),
     ],
     ["start", "pick the arrow", "go deeper"],
 ))
 
-# ── components: what comes in, the part, what goes out ───────────────────────
+# ── components: what comes in, the container, what goes out ──────────────────
 DIAGRAMS.append(io_diagram(
-    "component-api", "api: the one door for the desk",
+    "component-api", "api: the one door for the frontend",
     ("app", "api", ("FastAPI, port 8000", "REST /api/v1 + /ws")),
     [
         (("edge", "nginx", ("every browser request",)), "HTTP, WS"),
-        (("store", "Redis", ("latest values, channels",)), "read, subscribe"),
-        (("store", "Postgres", ("book, history, settings",)), "read / write"),
+        (("store", "redis", ("latest values, channels",)), "read, subscribe"),
+        (("store", "postgres", ("book, history, settings",)), "read / write"),
     ],
     [
-        (("actor", "The desk", ("JSON and live streams",)), "answers"),
+        (("app", "frontend", ("JSON and live streams",)), "answers"),
         (("engine", "execution-engine", ("the only order sender",)), "orders (HTTP)"),
-        (("store", "Redis", ("config:changed, halt",)), "publish"),
+        (("data", "config:changed", ("Redis channel",)), "publish"),
     ],
-    note="The api never talks to IB: an order goes to the execution engine, which owns the broker session.",
+    note="The api never talks to the broker: an order goes to execution-engine, which owns the broker session.",
 ))
 
 DIAGRAMS.append(io_diagram(
-    "component-market-data", "market-data engine: the spot price, alive",
+    "component-market-data", "market-data: the spot price, alive",
     ("engine", "market-data", ("IB client 1", "poll 4x / s when open")),
     [
-        (("external", "IB gateway", ("EUR/USD quote stream",)), "ticks"),
-        (("external", "IB gateway", ("historical bars",)), "every 15 min"),
+        (("third", "ib-gateway", ("EUR/USD quote stream",)), "ticks"),
+        (("third", "ib-gateway", ("historical bars",)), "every 15 min"),
     ],
     [
-        (("store", "Redis key", ("latest_spot:EURUSD, 30 s",)), "every change"),
-        (("store", "Redis channel", ("ticks (throttled)",)), "publish"),
-        (("store", "Redis key", ("bars:*, heartbeat",)), "cache"),
+        (("data", "latest_spot:EURUSD", ("Redis key, lives 30 s",)), "every change"),
+        (("data", "ticks", ("Redis channel, throttled",)), "publish"),
+        (("data", "bars:EURUSD:*", ("Redis key",)), "cache"),
     ],
 ))
 
@@ -114,14 +129,14 @@ DIAGRAMS.append(io_diagram(
     "component-vol-engine", "vol-engine: from option quotes to a surface and signals",
     ("engine", "vol-engine", ("IB client 2", "one cycle every 3 min")),
     [
-        (("store", "Redis", ("latest_spot",)), "spot"),
-        (("external", "IB gateway", ("EUR/USD option chain",)), "quotes"),
-        (("store", "Redis", ("GMM model (analytics)",)), "regime model"),
+        (("data", "latest_spot:EURUSD", ("Redis key",)), "spot"),
+        (("third", "ib-gateway", ("EUR/USD option chain",)), "quotes"),
+        (("data", "analytics:regime_model", ("Redis key",)), "regime model"),
     ],
     [
-        (("store", "Redis", ("latest_vol_surface, 10 min",)), "surface"),
-        (("store", "Redis channel", ("vol_update",)), "publish"),
-        (("engine", "db-writer", ("4 history tables",)), "db_events"),
+        (("data", "latest_vol_surface", ("Redis key, lives 10 min",)), "surface"),
+        (("data", "vol_update", ("Redis channel",)), "publish"),
+        (("data", "db_events", ("Redis channel → db-writer",)), "4 history tables"),
     ],
 ))
 
@@ -129,14 +144,14 @@ DIAGRAMS.append(io_diagram(
     "component-risk-engine", "risk-engine: greeks and P&L of every open position",
     ("engine", "risk-engine", ("IB client 3", "5 s open, 15 s closed")),
     [
-        (("store", "Redis", ("latest_spot",)), "spot"),
-        (("store", "Redis", ("latest_vol_surface",)), "vols"),
-        (("store", "Postgres", ("open_position",)), "the book"),
+        (("data", "latest_spot:EURUSD", ("Redis key",)), "spot"),
+        (("data", "latest_vol_surface", ("Redis key",)), "vols"),
+        (("data", "open_position", ("Postgres table",)), "the book"),
     ],
     [
-        (("store", "Postgres", ("greeks on open_position",)), "each cycle"),
-        (("store", "Postgres", ("open_position_history",)), "every minute"),
-        (("store", "Redis", ("latest_greeks:portfolio",)), "publish"),
+        (("data", "open_position", ("greek columns",)), "each cycle"),
+        (("data", "open_position_history", ("Postgres table",)), "every minute"),
+        (("data", "latest_greeks:portfolio", ("Redis key",)), "publish"),
     ],
     note="It also prunes its history tables once a day (02:30 UTC).",
 ))
@@ -145,13 +160,14 @@ DIAGRAMS.append(io_diagram(
     "component-analytics-engine", "analytics-engine: the slow models, off the hot path",
     ("engine", "analytics-engine", ("no IB session", "hourly + every 5 min")),
     [
-        (("store", "Redis", ("latest_vol_surface",)), "surface"),
-        (("store", "Postgres", ("feature + account history",)), "read"),
+        (("data", "latest_vol_surface", ("Redis key",)), "surface"),
+        (("data", "feature_history", ("Postgres table",)), "read"),
+        (("data", "account_history", ("Postgres table",)), "read"),
     ],
     [
-        (("engine", "db-writer", ("PCA surface snapshot",)), "db_events"),
-        (("store", "Redis", ("GMM regime model",)), "hourly fit"),
-        (("store", "Postgres", ("portfolio rollups",)), "every 5 min"),
+        (("data", "db_events", ("Redis channel → db-writer",)), "PCA snapshot"),
+        (("data", "analytics:regime_model", ("Redis key",)), "hourly fit"),
+        (("data", "portfolio_daily", ("Postgres table",)), "every 5 min"),
     ],
 ))
 
@@ -159,18 +175,18 @@ DIAGRAMS.append(io_diagram(
     "component-db-writer", "db-writer: the bus becomes rows",
     ("engine", "db-writer", ("no IB session", "batches, retries")),
     [
-        (("store", "Redis channel", ("db_events",)), "subscribe"),
+        (("data", "db_events", ("Redis channel",)), "subscribe"),
     ],
     [
-        (("store", "Postgres", ("5 history tables",)), "batch INSERT"),
-        (("stop", "Dead letter", ("a row that keeps failing",)), "park"),
+        (("data", "5 history tables", ("Postgres",)), "batch INSERT"),
+        (("data", "db_writer_dead_letter", ("a row that keeps failing",)), "park"),
     ],
-    note="Only what the vol and analytics engines stream goes through it. Orders, fills and positions are written directly.",
+    note="Only what vol-engine and analytics-engine stream goes through it. Orders, fills and positions are written directly.",
 ))
 
 DIAGRAMS.append(io_diagram(
-    "component-postgres", "Postgres: the book and its history",
-    ("store", "Postgres 16", ("35 tables", "Alembic migrations")),
+    "component-postgres", "postgres: the book and its history",
+    ("store", "postgres", ("Postgres 16, 35 tables", "Alembic migrations")),
     [
         (("engine", "execution-engine", ("orders, fills, positions",)), "write"),
         (("engine", "risk-engine", ("greeks, history",)), "write"),
@@ -179,7 +195,7 @@ DIAGRAMS.append(io_diagram(
     ],
     [
         (("external", "S3", ("nightly + pre-deploy dump",)), "backup"),
-        (("actor", "Read-only analysis", ("role fxvol_reader",)), "SELECT"),
+        (("person", "Analyst", ("role fxvol_reader",)), "SELECT"),
     ],
 ))
 
@@ -187,29 +203,52 @@ DIAGRAMS.append(io_diagram(
     "component-nginx", "nginx: the only container the internet reaches",
     ("edge", "nginx", ("ports 80 and 443", "TLS, CSP, limits")),
     [
-        (("actor", "Browser", ("through CloudFront",)), "HTTPS"),
+        (("person", "Browser", ("through CloudFront",)), "HTTPS"),
         (("external", "Let's Encrypt", ("certificate",)), "renewal"),
     ],
     [
-        (("app", "desk", ("/ : static files",)), "proxy"),
+        (("app", "frontend", ("/ : static files",)), "proxy"),
         (("app", "api", ("/api : 30 req/s per IP",)), "proxy"),
         (("app", "api", ("/ws : 40 sockets per IP",)), "upgrade"),
     ],
 ))
 
-DIAGRAMS.append(io_diagram(
-    "component-observability", "observability: what is running, and what it said",
-    ("obs", "Prometheus + Loki", ("metrics 7 d", "logs")),
-    [
-        (("engine", "6 engines + api", ("/metrics",)), "scrape"),
-        (("obs", "cAdvisor", ("CPU, memory per container",)), "scrape"),
-        (("obs", "alloy", ("container logs",)), "ship"),
+DIAGRAMS.append(Diagram(
+    "component-observability",
+    "observability: nine containers that watch the others",
+    nodes=[
+        Node("scraped", 0, 0.5, "group", "api + 6 engines", ("/metrics, traces",), width=150),
+        Node("all", 0, 2.5, "group", "every container", ("stdout, CPU, memory",), width=150),
+        Node("cadvisor", 1, 2, "obs", "cadvisor", ("CPU, memory",), width=150),
+        Node("docker-socket-proxy", 1, 3, "obs", "docker-socket-proxy", ("read-only Docker API",), width=150),
+        Node("otel-collector", 1, 0, "obs", "otel-collector", ("receives traces",), width=150),
+        Node("prometheus", 2, 1, "obs", "prometheus", ("metrics, 7 days",), width=150),
+        Node("alloy", 2, 3, "obs", "alloy", ("ships the logs",), width=150),
+        Node("alertmanager", 3, 1, "obs", "alertmanager", ("rules → alerts",), width=150),
+        Node("loki", 3, 3, "obs", "loki", ("logs",), width=150),
+        Node("tempo", 3, 0, "obs", "tempo", ("traces",), width=150),
+        Node("grafana", 4, 2, "obs", "grafana", ("127.0.0.1:3000",), width=150),
+        Node("sns", 5, 1, "external", "SNS → mailbox", ("fxvol-alarms",), width=150),
+        Node("operator", 5, 2, "person", "Operator", ("dashboards",), width=150),
     ],
-    [
-        (("obs", "Grafana", ("dashboards, 127.0.0.1:3000",)), "query"),
-        (("obs", "Alertmanager", ("rules in obs/alerts.yml",)), "alerts"),
-        (("external", "SNS → mailbox", ("fxvol-alarms",)), "notify"),
+    edges=[
+        Edge("scraped", "prometheus", "scrape", shift=0.35),
+        Edge("all", "cadvisor"),
+        Edge("cadvisor", "prometheus"),
+        Edge("all", "docker-socket-proxy"),
+        Edge("docker-socket-proxy", "alloy"),
+        Edge("alloy", "loki", "logs"),
+        Edge("scraped", "otel-collector", "traces"),
+        Edge("otel-collector", "tempo"),
+        Edge("prometheus", "alertmanager", "alerts"),
+        Edge("alertmanager", "sns"),
+        Edge("prometheus", "grafana"),
+        Edge("loki", "grafana"),
+        Edge("tempo", "grafana"),
+        Edge("grafana", "operator"),
     ],
+    zones=[Zone("observability · obs profile", OBS)],
+    col_w=175,
 ))
 
 DIAGRAMS.append(io_diagram(
@@ -217,20 +256,20 @@ DIAGRAMS.append(io_diagram(
     ("engine", "execution-engine", ("IB client 5, HTTP 8001", "owns the order lifecycle")),
     [
         (("app", "api", ("submit, cancel, close",)), "HTTP + token"),
-        (("external", "IB gateway", ("fills, order status",)), "events"),
-        (("external", "IB gateway", ("holdings, account",)), "position sync"),
+        (("third", "ib-gateway", ("fills, order status",)), "events"),
+        (("third", "ib-gateway", ("holdings, account",)), "position sync"),
     ],
     [
-        (("external", "IB gateway", ("through one door",)), "placeOrder"),
-        (("store", "Postgres", ("orders, fills, positions",)), "write"),
-        (("store", "Redis", ("account, marks, positions",)), "publish"),
+        (("third", "ib-gateway", ("through one door",)), "placeOrder"),
+        (("data", "trade_order, trade_fill", ("Postgres tables",)), "write"),
+        (("data", "account_snapshot", ("Redis key + channels",)), "publish"),
     ],
     note="Background loops: reaper (30 s), order reconcile and book-versus-broker check (60 s).",
 ))
 
 DIAGRAMS.append(io_diagram(
-    "component-ib-gateway", "IB gateway: the broker session",
-    ("external", "IB gateway", ("paper account", "one session per login")),
+    "component-ib-gateway", "ib-gateway: the broker session",
+    ("third", "ib-gateway", ("paper account", "one session per login")),
     [
         (("engine", "market-data", ("client 1",)), "quotes"),
         (("engine", "vol-engine", ("client 2",)), "option chain"),
@@ -238,85 +277,88 @@ DIAGRAMS.append(io_diagram(
         (("engine", "execution-engine", ("client 5",)), "orders"),
     ],
     [
-        (("external", "Interactive Brokers", ("the market",)), "API session"),
+        (("external", "Interactive Brokers", ("the broker",)), "API session"),
     ],
     note="The four engines reach it through a relay on port 4004. It restarts itself every night (about 2 minutes).",
 ))
 
 DIAGRAMS.append(io_diagram(
-    "component-redis", "Redis: the latest value of everything, and the bus",
-    ("store", "Redis 7", ("256 MB, volatile-lru", "keys with a TTL + channels")),
+    "component-redis", "redis: the latest value of everything, and the bus",
+    ("store", "redis", ("Redis 7, 256 MB", "keys with a TTL + channels")),
     [
         (("engine", "market-data", ("latest_spot, ticks",)), "set, publish"),
         (("engine", "vol-engine", ("latest_vol_surface",)), "set, publish"),
-        (("engine", "risk + execution", ("greeks, account, marks",)), "set, publish"),
+        (("engine", "risk-engine", ("latest_greeks",)), "set, publish"),
+        (("engine", "execution-engine", ("account, marks",)), "set, publish"),
     ],
     [
         (("app", "api", ("reads + WebSocket bridge",)), "get, subscribe"),
         (("engine", "db-writer", ("db_events",)), "subscribe"),
-        (("engine", "Engines", ("config:changed, halt",)), "subscribe"),
+        (("group", "the engines", ("config:changed, halt",)), "subscribe"),
     ],
     note="A channel has no backlog: a message published while a reader is down is lost. The keys carry the state.",
 ))
 
 DIAGRAMS.append(io_diagram(
-    "component-desk", "desk: the trader's screen",
-    ("app", "desk", ("React, static bundle", "8 views")),
+    "component-frontend", "frontend: the desk, the trader's screen",
+    ("app", "frontend", ("React, static bundle", "8 views")),
     [
-        (("actor", "Trader / visitor", ("reads are public",)), "clicks"),
-        (("app", "api", ("REST /api/v1",)), "JSON"),
-        (("app", "api", ("/ws streams",)), "live"),
-        (("external", "GitHub", ("docs/ folder",)), "Docs view"),
+        (("person", "Trader", ("reads are public",)), "clicks"),
+        (("app", "api", ("REST /api/v1 and /ws",)), "JSON, live"),
+        (("external", "GitHub", ("the docs/ folder",)), "Docs view"),
     ],
     [
         (("app", "api", ("orders, settings",)), "writes (signed in)"),
     ],
+    note="The frontend container only serves files; everything the screen shows comes from api, through nginx.",
 ))
 
 # ── flows: a path across several containers ──────────────────────────────────
 DIAGRAMS.append(chain(
     "flow-tick-to-signal",
-    "From a quote to a signal on the desk",
+    "From a quote to a signal on the Signal view",
     [
-        ("external", "IB", ("spot + option quotes",)),
-        ("engine", "market-data", ("latest_spot in Redis",)),
-        ("engine", "vol-engine", ("fit the smile per tenor",)),
+        ("external", "Interactive Brokers", ("spot + option quotes",)),
+        ("engine", "market-data", ("writes latest_spot",)),
+        ("engine", "vol-engine", ("fits the smile per tenor",)),
         ("step", "Surface", ("30 points: 6 tenors x 5",)),
         ("step", "Fair vol", ("realised vol + premium",)),
         ("step", "PCA z-scores", ("level, slope, curvature",)),
-        ("store", "Redis + Postgres", ("latest + history",)),
-        ("result", "Desk: Signal view", ("rich / cheap, per mode",)),
+        ("data", "latest_vol_surface", ("Redis key + history tables",)),
+        ("app", "frontend", ("Signal view: rich / cheap",)),
     ],
-    ["ticks", "every 3 min", "PCHIP + SVI", "compare", "project", "publish", "REST + WS"],
+    ["ticks", "every 3 min", "PCHIP + SVI", "compare", "project", "publish", "via api"],
+    note="Surface, fair vol and z-scores are steps inside vol-engine, not containers.",
 ))
 
 DIAGRAMS.append(chain(
     "flow-fill-to-pnl",
-    "From a fill to the P&L on the desk",
+    "From a fill to the P&L on the Portfolio view",
     [
-        ("external", "IB", ("execution report",)),
-        ("engine", "execution-engine", ("fill row, order state",)),
-        ("store", "Postgres", ("order, fill, booked position",)),
-        ("engine", "position sync", ("IB holdings, every sync",)),
+        ("external", "Interactive Brokers", ("execution report",)),
+        ("engine", "execution-engine", ("fill handler",)),
+        ("data", "trade_order, trade_fill", ("Postgres tables",)),
+        ("data", "open_position", ("mirrored from the broker",)),
         ("engine", "risk-engine", ("greeks + P&L per position",)),
         ("engine", "analytics-engine", ("daily + attribution rollups",)),
-        ("app", "api", ("portfolio endpoints",)),
-        ("result", "Desk: Portfolio, Risk", ("P&L, greeks, VaR",)),
+        ("app", "api", ("portfolio routes",)),
+        ("app", "frontend", ("Portfolio and Risk views",)),
     ],
-    ["fill", "write", "open_position", "each cycle", "every 5 min", "read", "REST"],
+    ["fill", "write", "position sync", "each cycle", "every 5 min", "read", "REST"],
 ))
 
 DIAGRAMS.append(chain(
     "flow-config-change",
-    "A setting saved on the desk reaches every engine",
+    "A setting saved on the Settings view reaches every engine",
     [
-        ("actor", "Trader", ("Settings view, signed in",)),
-        ("app", "api", ("validate the patch",)),
-        ("store", "Postgres", ("a new config version",)),
-        ("store", "Redis channel", ("config:changed",)),
-        ("engine", "Engines", ("apply on the next cycle",)),
+        ("person", "Trader", ("signed in",)),
+        ("app", "frontend", ("Settings view",)),
+        ("app", "api", ("validates the patch",)),
+        ("data", "config_vol_engine", ("Postgres: a new version",)),
+        ("data", "config:changed", ("Redis channel",)),
+        ("group", "the engines", ("apply the new version",)),
     ],
-    ["PUT /admin/config", "append", "publish", "subscribe"],
+    ["edit", "PUT /admin/config", "append", "publish", "subscribe"],
     note="Invalid patch: 422 and nothing changes. Two saves at once: the second gets 409.",
 ))
 
@@ -324,17 +366,17 @@ DIAGRAMS.append(chain(
     "flow-order-overview",
     "An order, from the click to the fill",
     [
-        ("actor", "Trader", ("ticket on the Trade view",)),
+        ("person", "Trader", ("a ticket",)),
+        ("app", "frontend", ("Trade view",)),
         ("app", "api", ("pre-trade gate",)),
         ("engine", "execution-engine", ("the door: halt, account",)),
-        ("external", "IB gateway", ("placeOrder",)),
-        ("external", "IB", ("fills or refuses",)),
+        ("third", "ib-gateway", ("placeOrder",)),
+        ("external", "Interactive Brokers", ("fills or refuses",)),
         ("engine", "execution-engine", ("fill handler",)),
-        ("store", "Postgres", ("order + fill rows",)),
-        ("result", "Desk", ("blotter, positions",)),
+        ("data", "trade_order, trade_fill", ("Postgres tables",)),
     ],
-    ["submit", "HTTP + token", "client 5", "route", "report", "write", "WS + REST"],
-    note="A refusal can come from the gate (api), the door (engine) or IB. Each leaves a reason the desk shows.",
+    ["submit", "POST", "HTTP + token", "client 5", "route", "report", "write"],
+    note="A refusal can come from the gate (api), the door (execution-engine) or the broker. Each leaves a reason.",
 ))
 
 # ── decisions ────────────────────────────────────────────────────────────────
@@ -342,7 +384,7 @@ DIAGRAMS.append(chain(
     "decision-order-refusal",
     "What can refuse an order: facts, and the trader's own limits",
     [
-        ("actor", "Order", ("placed by the trader",)),
+        ("person", "Trader", ("places an order",)),
         ("step", "Facts", ("halt off? data fresh?",)),
         ("step", "Trader's limits", ("only those typed",)),
         ("result", "Sent to the broker", ("no confirmation asked",)),
@@ -355,22 +397,22 @@ DIAGRAMS.append(chain(
     "decision-docs-from-github",
     "A docs page, from the editor to the site",
     [
-        ("actor", "Author", ("Markdown in docs/",)),
-        ("external", "GitHub, main", ("the pushed file",)),
-        ("app", "Desk: Docs view", ("reads at view time",)),
+        ("person", "Author", ("Markdown in docs/",)),
+        ("external", "GitHub", ("the file on main",)),
+        ("app", "frontend", ("Docs view, reads at view time",)),
         ("result", "Rendered page", ("within 5 minutes",)),
     ],
     ["git push", "fetch", "render"],
-    note="No build and no deploy: the trading stack is not touched by a docs change.",
+    note="No build and no deploy: no container is rebuilt for a docs change.",
 ))
 
 DIAGRAMS.append(chain(
     "decision-host-loss",
     "One host: what a loss costs",
     [
-        ("stop", "Host lost", ("everything stops",)),
+        ("stop", "Host lost", ("every container stops",)),
         ("step", "New server", ("the setup script",)),
-        ("store", "Latest dump", ("from S3: nightly or pre-deploy",)),
+        ("external", "S3", ("latest postgres dump",)),
         ("result", "Running again", ("gateway + certificate by hand",)),
     ],
     ["rebuild", "restore", "deploy"],
@@ -399,8 +441,7 @@ def main() -> int:
     return 0
 
 
-# kept importable for the helpers' callers
-__all__ = ["DIAGRAMS", "chain", "io_diagram", "main"]
+__all__ = ["DIAGRAMS", "main"]
 
 if __name__ == "__main__":
     sys.exit(main())

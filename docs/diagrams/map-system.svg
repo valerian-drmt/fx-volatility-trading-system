@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1085" height="661" viewBox="0 0 1085 661" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<svg xmlns="http://www.w3.org/2000/svg" width="1085" height="813" viewBox="0 0 1085 813" font-family="Helvetica, Arial, sans-serif" font-size="12">
   <title>The system: every container, and who talks to whom</title>
-  <rect width="1085" height="661" fill="#ffffff"/>
+  <rect width="1085" height="813" fill="#ffffff"/>
   <defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 z" fill="#3a3f47"/></marker></defs>
   <text x="30" y="30" font-size="16" font-weight="bold" fill="#1c2026">The system: every container, and who talks to whom</text>
+  <rect x="22.0" y="517.8" width="456.5" height="198.0" rx="10" fill="#f7f8fa" stroke="#8a90a0" stroke-width="1.2" stroke-dasharray="7 5"/>
+  <text x="32.0" y="532.8" font-size="11" font-weight="bold" fill="#5b6472" letter-spacing="0.6">OBSERVABILITY · OBS PROFILE</text>
   <line x1="183.0" y1="328.0" x2="202.0" y2="328.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
   <line x1="318.5" y1="296.0" x2="416.5" y2="214.4" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
   <line x1="358.0" y1="328.0" x2="377.0" y2="328.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
@@ -21,48 +23,67 @@
   <line x1="883.0" y1="241.0" x2="902.0" y2="247.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
   <line x1="883.0" y1="303.0" x2="902.0" y2="297.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
   <line x1="838.3" y1="408.0" x2="946.7" y2="304.0" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <rect x="30.0" y="299.0" width="150" height="58" rx="8" fill="#dbe6f4" stroke="#3b6ea8" stroke-width="1.5"/>
-  <text x="105.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Trader / visitor</text>
+  <line x1="980.0" y1="304.0" x2="980.0" y2="419.2" stroke="#3a3f47" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <rect x="30.0" y="299.0" width="150.0" height="58.0" rx="29.0" fill="#dbe6f4" stroke="#3b6ea8" stroke-width="1.5"/>
+  <text x="105.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Trader</text>
   <text x="105.0" y="339.0" text-anchor="middle" fill="#3a3f47">a browser</text>
-  <rect x="205.0" y="299.0" width="150" height="58" rx="8" fill="#e9e0f5" stroke="#6f42c1" stroke-width="1.5"/>
-  <text x="280.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">nginx</text>
+  <rect x="205.0" y="299.0" width="150.0" height="58.0" rx="8.0" fill="#e9e0f5" stroke="#6f42c1" stroke-width="1.5"/>
+  <text x="280.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">nginx</text>
   <text x="280.0" y="339.0" text-anchor="middle" fill="#3a3f47">TLS, rate limits</text>
-  <rect x="380.0" y="153.4" width="150" height="58" rx="8" fill="#d1e7dd" stroke="#146c43" stroke-width="1.5"/>
-  <text x="455.0" y="177.4" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">desk</text>
-  <text x="455.0" y="193.4" text-anchor="middle" fill="#3a3f47">React app, static</text>
-  <rect x="380.0" y="299.0" width="150" height="58" rx="8" fill="#d1e7dd" stroke="#146c43" stroke-width="1.5"/>
-  <text x="455.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">api</text>
+  <rect x="380.0" y="153.4" width="150.0" height="58.0" rx="8.0" fill="#d1e7dd" stroke="#146c43" stroke-width="1.5"/>
+  <text x="455.0" y="177.4" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">frontend</text>
+  <text x="455.0" y="193.4" text-anchor="middle" fill="#3a3f47">the desk: static files</text>
+  <rect x="380.0" y="299.0" width="150.0" height="58.0" rx="8.0" fill="#d1e7dd" stroke="#146c43" stroke-width="1.5"/>
+  <text x="455.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">api</text>
   <text x="455.0" y="339.0" text-anchor="middle" fill="#3a3f47">REST + WebSocket</text>
-  <rect x="555.0" y="75.0" width="150" height="58" rx="8" fill="#fff3cd" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="630.0" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Redis</text>
+  <rect x="555.0" y="75.0" width="150.0" height="58.0" rx="8.0" fill="#fff3cd" stroke="#b7791f" stroke-width="1.5"/>
+  <text x="630.0" y="99.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">redis</text>
   <text x="630.0" y="115.0" text-anchor="middle" fill="#3a3f47">latest values + bus</text>
-  <rect x="555.0" y="215.0" width="150" height="58" rx="8" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
-  <text x="630.0" y="239.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">db-writer</text>
+  <rect x="555.0" y="215.0" width="150.0" height="58.0" rx="8.0" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="630.0" y="239.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">db-writer</text>
   <text x="630.0" y="255.0" text-anchor="middle" fill="#3a3f47">bus → rows</text>
-  <rect x="555.0" y="523.0" width="150" height="58" rx="8" fill="#fff3cd" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="630.0" y="547.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Postgres</text>
+  <rect x="555.0" y="523.0" width="150.0" height="58.0" rx="8.0" fill="#fff3cd" stroke="#b7791f" stroke-width="1.5"/>
+  <text x="630.0" y="547.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">postgres</text>
   <text x="630.0" y="563.0" text-anchor="middle" fill="#3a3f47">the book, the history</text>
-  <rect x="730.0" y="75.0" width="150" height="58" rx="8" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
-  <text x="805.0" y="99.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">market-data</text>
+  <rect x="730.0" y="75.0" width="150.0" height="58.0" rx="8.0" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="805.0" y="99.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">market-data</text>
   <text x="805.0" y="115.0" text-anchor="middle" fill="#3a3f47">spot ticks, bars</text>
-  <rect x="730.0" y="187.0" width="150" height="58" rx="8" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
-  <text x="805.0" y="211.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">vol-engine</text>
+  <rect x="730.0" y="187.0" width="150.0" height="58.0" rx="8.0" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="805.0" y="211.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">vol-engine</text>
   <text x="805.0" y="227.0" text-anchor="middle" fill="#3a3f47">surface, signals</text>
-  <rect x="730.0" y="299.0" width="150" height="58" rx="8" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
-  <text x="805.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">risk-engine</text>
+  <rect x="730.0" y="299.0" width="150.0" height="58.0" rx="8.0" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="805.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">risk-engine</text>
   <text x="805.0" y="339.0" text-anchor="middle" fill="#3a3f47">greeks, P&amp;L</text>
-  <rect x="730.0" y="411.0" width="150" height="58" rx="8" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
-  <text x="805.0" y="435.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">execution-engine</text>
+  <rect x="730.0" y="411.0" width="150.0" height="58.0" rx="8.0" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="805.0" y="435.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">execution-engine</text>
   <text x="805.0" y="451.0" text-anchor="middle" fill="#3a3f47">orders, fills</text>
-  <rect x="730.0" y="523.0" width="150" height="58" rx="8" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
-  <text x="805.0" y="547.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">analytics-engine</text>
+  <rect x="730.0" y="523.0" width="150.0" height="58.0" rx="8.0" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="805.0" y="547.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">analytics-engine</text>
   <text x="805.0" y="563.0" text-anchor="middle" fill="#3a3f47">hourly models</text>
-  <rect x="905.0" y="243.0" width="150" height="58" rx="8" fill="#eceff3" stroke="#5b6472" stroke-width="1.5"/>
-  <text x="980.0" y="267.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">IB gateway</text>
+  <rect x="905.0" y="243.0" width="150.0" height="58.0" rx="8.0" fill="#eceff3" stroke="#5b6472" stroke-width="1.5"/>
+  <text x="980.0" y="267.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">ib-gateway</text>
   <text x="980.0" y="283.0" text-anchor="middle" fill="#3a3f47">broker session</text>
-  <rect x="117.5" y="523.0" width="150" height="58" rx="8" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
-  <text x="192.5" y="547.0" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">observability</text>
-  <text x="192.5" y="563.0" text-anchor="middle" fill="#3a3f47">metrics, logs, alerts</text>
+  <rect x="905.0" y="422.2" width="150.0" height="58.0" rx="0" fill="#ffffff" stroke="#5b6472" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="980.0" y="446.2" text-anchor="middle" font-weight="bold" font-size="13" fill="#1c2026">Interactive Brokers</text>
+  <text x="980.0" y="462.2" text-anchor="middle" fill="#3a3f47">the broker</text>
+  <rect x="36.0" y="547.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="105.0" y="571.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">prometheus</text>
+  <rect x="181.2" y="547.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="250.2" y="571.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">alertmanager</text>
+  <rect x="326.5" y="547.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="395.5" y="571.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">grafana</text>
+  <rect x="36.0" y="603.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="105.0" y="627.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">loki</text>
+  <rect x="181.2" y="603.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="250.2" y="627.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">alloy</text>
+  <rect x="326.5" y="603.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="395.5" y="627.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">tempo</text>
+  <rect x="36.0" y="659.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="105.0" y="683.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">otel-collector</text>
+  <rect x="181.2" y="659.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="250.2" y="683.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">cadvisor</text>
+  <rect x="326.5" y="659.8" width="138.0" height="42.0" rx="8.0" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.5"/>
+  <text x="395.5" y="683.8" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">docker-socket-proxy</text>
   <rect x="173.8" y="319.0" width="37.5" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
   <text x="192.5" y="331.5" text-anchor="middle" font-size="11" fill="#3a3f47">HTTPS</text>
   <rect x="339.6" y="319.0" width="55.8" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
@@ -77,19 +98,21 @@
   <text x="630.0" y="177.5" text-anchor="middle" font-size="11" fill="#3a3f47">db_events</text>
   <rect x="870.7" y="347.0" width="43.6" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
   <text x="892.5" y="359.5" text-anchor="middle" font-size="11" fill="#3a3f47">orders</text>
-  <rect x="30" y="605.0" width="14" height="14" rx="3" fill="#dbe6f4" stroke="#3b6ea8"/>
-  <text x="50" y="616.5" font-size="11" fill="#5b6472">person / browser</text>
-  <rect x="163" y="605.0" width="14" height="14" rx="3" fill="#e9e0f5" stroke="#6f42c1"/>
-  <text x="183" y="616.5" font-size="11" fill="#5b6472">internet-facing</text>
-  <rect x="290" y="605.0" width="14" height="14" rx="3" fill="#d1e7dd" stroke="#146c43"/>
-  <text x="310" y="616.5" font-size="11" fill="#5b6472">api / desk</text>
-  <rect x="386" y="605.0" width="14" height="14" rx="3" fill="#fbe3d6" stroke="#d9480f"/>
-  <text x="406" y="616.5" font-size="11" fill="#5b6472">engine</text>
-  <rect x="457" y="605.0" width="14" height="14" rx="3" fill="#fff3cd" stroke="#b7791f"/>
-  <text x="477" y="616.5" font-size="11" fill="#5b6472">store</text>
-  <rect x="522" y="605.0" width="14" height="14" rx="3" fill="#eceff3" stroke="#5b6472"/>
-  <text x="542" y="616.5" font-size="11" fill="#5b6472">external</text>
-  <rect x="605" y="605.0" width="14" height="14" rx="3" fill="#d6f0f0" stroke="#0f7b7b"/>
-  <text x="625" y="616.5" font-size="11" fill="#5b6472">observability</text>
-  <text x="30" y="645.0" font-size="11" fill="#5b6472">observability scrapes every container; it is on no request path. IB itself is outside, behind the gateway.</text>
+  <rect x="30.0" y="733.8" width="24.0" height="14.0" rx="7.0" fill="#dbe6f4" stroke="#3b6ea8" stroke-width="1.2"/>
+  <text x="60" y="745.3000000000001" font-size="11" fill="#5b6472">person</text>
+  <rect x="106.0" y="733.8" width="24.0" height="14.0" rx="4.7" fill="#e9e0f5" stroke="#6f42c1" stroke-width="1.2"/>
+  <text x="136" y="745.3000000000001" font-size="11" fill="#5b6472">container: internet-facing</text>
+  <rect x="302.0" y="733.8" width="24.0" height="14.0" rx="4.7" fill="#d1e7dd" stroke="#146c43" stroke-width="1.2"/>
+  <text x="332" y="745.3000000000001" font-size="11" fill="#5b6472">container: app</text>
+  <rect x="426.0" y="733.8" width="24.0" height="14.0" rx="4.7" fill="#fbe3d6" stroke="#d9480f" stroke-width="1.2"/>
+  <text x="456" y="745.3000000000001" font-size="11" fill="#5b6472">container: engine</text>
+  <rect x="568.0" y="733.8" width="24.0" height="14.0" rx="4.7" fill="#fff3cd" stroke="#b7791f" stroke-width="1.2"/>
+  <text x="598" y="745.3000000000001" font-size="11" fill="#5b6472">container: store</text>
+  <rect x="704.0" y="733.8" width="24.0" height="14.0" rx="4.7" fill="#eceff3" stroke="#5b6472" stroke-width="1.2"/>
+  <text x="734" y="745.3000000000001" font-size="11" fill="#5b6472">container: third-party image</text>
+  <rect x="30.0" y="757.8" width="24.0" height="14.0" rx="4.7" fill="#d6f0f0" stroke="#0f7b7b" stroke-width="1.2"/>
+  <text x="60" y="769.3000000000001" font-size="11" fill="#5b6472">container: observability</text>
+  <rect x="214.0" y="757.8" width="24.0" height="14.0" rx="0" fill="#ffffff" stroke="#5b6472" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="244" y="769.3000000000001" font-size="11" fill="#5b6472">external system</text>
+  <text x="30" y="797.8000000000001" font-size="11" fill="#5b6472">The observability containers scrape and collect from all the others; none is on a request path.</text>
 </svg>

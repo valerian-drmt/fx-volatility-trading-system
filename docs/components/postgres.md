@@ -1,4 +1,4 @@
-# Postgres
+# postgres
 
 **Up:** [the map](../README.md) · [components](README.md)
 
