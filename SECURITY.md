@@ -29,7 +29,7 @@ exit_alerts`) are **public by design**, including the live book and P&L:
 **Hard trigger:** this acceptance is void the day `TRADING_MODE=live`. Before
 any real-money session, gate the book WS channels *and* the matching REST
 reads behind the session cookie (the streams are listed in
-[`docs/ops/security.md`](docs/ops/security.md); the handlers are in
+[`docs/operations/security.md`](docs/operations/security.md); the handlers are in
 `src/api/routers/ws.py`), or take the deployment private.
 
 ## OpenAPI document: public; interactive docs: off in prod

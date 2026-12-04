@@ -129,7 +129,7 @@ async def lifespan(app: FastAPI):
 
 
 def _build_events_scheduler():
-    """Wire the events pipeline (cf. docs/vol-modeling/regime.md).
+    """Wire the events pipeline (cf. docs/concepts/regime.md).
 
     FRED only is implemented today (covers ~60% of high-impact events).
     The other sources live under ``api/orchestration/events/sources/``.
@@ -189,7 +189,7 @@ def create_app() -> FastAPI:
         description=(
             "Read endpoints are public. Writes, `/dev` and config need the trader cookie "
             "(`traderCookie`, set by `POST /api/v1/auth/login`). WebSocket channels: "
-            "docs/architecture/websockets.md."
+            "docs/reference/websockets.md."
         ),
         lifespan=lifespan,
         docs_url="/api/docs" if interactive_docs else None,

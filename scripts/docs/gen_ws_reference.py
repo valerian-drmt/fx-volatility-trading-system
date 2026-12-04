@@ -1,4 +1,4 @@
-"""Generate docs/architecture/websockets.md from the canonical payloads (#352).
+"""Generate docs/reference/websockets.md from the canonical payloads (#352).
 
 The examples are the fixtures the publisher and consumer tests use
 (tests/fixtures/payloads, tests/fixtures/channels), so the reference cannot
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "docs" / "architecture" / "websockets.md"
+OUT = ROOT / "docs" / "reference" / "websockets.md"
 
 # path, Redis channel, cadence / trigger, frontend reader, [(caption, fixture)]
 SOCKETS: list[tuple[str, str, str, str, list[tuple[str, str]]]] = [
@@ -59,7 +59,7 @@ publisher test that pins it) and regenerate.
 - **Access.** Public, like the REST reads. The upgrade is refused with close code
   1008 when the `Origin` header is not on the allowlist (`WS_ALLOWED_ORIGINS` +
   the CORS origins); a client that sends no `Origin` (not a browser) is accepted
-  ([security.md](../ops/security.md#websocket-streams)).
+  ([security.md](../operations/security.md#websocket-streams)).
 - **Delivery.** At most once, no backlog: Redis pub/sub keeps nothing for a
   client that was not connected. After a reconnect, re-read the REST snapshot
   (the desk does this on every reconnect).

@@ -20,6 +20,6 @@ def test_reference_is_current() -> None:
 
 def test_every_socket_is_documented() -> None:
     served = set(re.findall(r'@router\.websocket\("([^"]+)"\)', (ROOT / "src/api/routers/ws.py").read_text(encoding="utf-8")))
-    doc = (ROOT / "docs/architecture/websockets.md").read_text(encoding="utf-8")
+    doc = (ROOT / "docs/reference/websockets.md").read_text(encoding="utf-8")
     documented = set(re.findall(r"^### `([^`]+)`", doc, re.M))
     assert served == documented, (served - documented, documented - served)

@@ -5,7 +5,7 @@ current observation, gets back enums / floats. Storage of the results is
 the orchestrator's responsibility (cf. ``regime_snapshots`` columns added
 by migration 018).
 
-Spec : ``docs/vol-modeling/regime.md``, and the
+Spec : ``docs/concepts/regime.md``, and the
 in-conversation E1 brief (5 columns + synthesis row).
 """
 from __future__ import annotations

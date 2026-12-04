@@ -22,8 +22,20 @@ const TREE = `https://api.github.com/repos/${DOCS_REPO}/git/trees/${DOCS_BRANCH}
 const TREE_CACHE_KEY = "voldesk.docs.tree.v1";
 const TREE_CACHE_MS = 10 * 60 * 1000;
 
-/** Folders shown last and closed: finished campaigns, not the living docs. */
-const ARCHIVE_GROUPS = new Set(["hot-cold-path"]);
+/**
+ * The sections of `docs/`, from the broadest to the most precise (the order
+ * the list shows them in). A folder not named here comes after, by name.
+ */
+export const SECTION_ORDER = [
+  "start-here",
+  "components",
+  "flows",
+  "concepts",
+  "operations",
+  "decisions",
+  "reference",
+  "contributing",
+] as const;
 
 export interface DocPage {
   /** path under `docs/`, e.g. `architecture/overview.md` */
@@ -34,7 +46,6 @@ export interface DocPage {
 export interface DocGroup {
   id: string;
   label: string;
-  archive: boolean;
   pages: DocPage[];
 }
 
@@ -57,7 +68,7 @@ function words(s: string): string {
 export function pageTitle(path: string): string {
   const parts = path.split("/");
   const file = parts[parts.length - 1] ?? path;
-  if (/^readme\.md$/i.test(file)) return parts.length === 1 ? "Overview" : "Overview";
+  if (/^readme\.md$/i.test(file)) return "Overview";
   return words(file);
 }
 
@@ -81,13 +92,15 @@ export function buildNav(paths: string[]): DocGroup[] {
       const rb = /readme\.md$/i.test(b.path) ? 0 : 1;
       return ra - rb || a.path.localeCompare(b.path);
     });
-    out.push({ id, label: id === "" ? "Start here" : words(id), archive: ARCHIVE_GROUPS.has(id), pages });
+    out.push({ id, label: id === "" ? "The map" : words(id), pages });
   }
-  // The root first, living folders by name, archives last.
-  out.sort((a, b) => {
-    const rank = (g: DocGroup): number => (g.id === "" ? 0 : g.archive ? 2 : 1);
-    return rank(a) - rank(b) || a.label.localeCompare(b.label);
-  });
+  // The root first, then the sections in their fixed order, then the rest.
+  const rank = (g: DocGroup): number => {
+    if (g.id === "") return -1;
+    const i = (SECTION_ORDER as readonly string[]).indexOf(g.id);
+    return i === -1 ? SECTION_ORDER.length : i;
+  };
+  out.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label));
   return out;
 }
 

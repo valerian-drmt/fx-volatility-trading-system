@@ -975,7 +975,7 @@ export interface paths {
         };
         /**
          * Greek Limits
-         * @description Derived greek caps from the stress-loss budget (docs/strategy/greek-limits.md §2/§6/§8).
+         * @description Derived greek caps from the stress-loss budget (docs/concepts/greek-limits.md §2/§6/§8).
          *
          *     Caps are *computed, not configured*: ``L* = ALPHA·nav_base`` is projected
          *     onto delta/vega/gamma/cross by inverting each axis' shock. ``nav_base`` is
@@ -1647,7 +1647,7 @@ export interface paths {
          *     ``trade_fill`` event log (average-cost — see ``core.ledger``).
          *
          *     Audit-grade and **reproducible from events**, independent of the mutable IB
-         *     mirror (docs/architecture/backend.md). Its net qty per contract is
+         *     mirror (docs/contributing/code-layout.md). Its net qty per contract is
          *     what ``/reconciliation`` calls ``expected`` — this endpoint adds the money.
          *     Fills are folded in **execution order** (by fill timestamp).
          */
@@ -1745,7 +1745,7 @@ export interface paths {
          *     The book (``trade_order`` filled qty, entries + closes netting out) is the
          *     system of record for what we *should* hold ; the IB mirror (``open_position``)
          *     is what the broker says we *do* hold. This surfaces the **breaks** between
-         *     them (docs/architecture/backend.md) instead of silently trusting
+         *     them (docs/contributing/code-layout.md) instead of silently trusting
          *     either side. Read-only diagnostic.
          *
          *     Reconciliation is done **per contract** (IB ``localSymbol``) because IB nets
@@ -2022,7 +2022,7 @@ export interface paths {
          * Gmm Shadow Diagnostic
          * @description Compare the shadow GMM outputs vs the active heuristic over the last N
          *     snapshots. Used to decide when the GMM is good enough to take over the
-         *     label (``docs/vol-modeling/regime.md``, switch criteria).
+         *     label (``docs/concepts/regime.md``, switch criteria).
          *
          *     Returns :
          *       - n_with_gmm : number of snapshots where GMM fitted (probabilities not null)
@@ -2097,7 +2097,7 @@ export interface paths {
          *     Goal: detect whether the heuristic threshold (vov > 0.4 → pre_event) is
          *     too close to the measurement noise. If > 5 calm↔pre_event transitions
          *     per day, that is a signal to add hysteresis or a dynamic threshold
-         *     (``docs/vol-modeling/regime.md``).
+         *     (``docs/concepts/regime.md``).
          *
          *     Returns:
          *       - by_day : dict {YYYY-MM-DD: {transition_type: count}}
@@ -2802,7 +2802,7 @@ export interface components {
          *     ``threadpoolctl``), ``pca_snapshot_interval_min`` and ``rollup_interval_s``
          *     at the start of each cycle; the vol engine reads ``strikes_per_side`` and
          *     ``max_concurrent_scans`` on every chain fetch (wing coverage against IB
-         *     Gateway load: ``docs/vol-modeling/volatility-surface.md``).
+         *     Gateway load: ``docs/concepts/volatility-surface.md``).
          */
         CapacityConfig: {
             /**
@@ -3614,7 +3614,7 @@ export interface components {
         };
         /**
          * LegSpec
-         * @description One free-composed leg (docs/strategy/structures.md — products/delta/tenor/side
+         * @description One free-composed leg (docs/concepts/structures.md — products/delta/tenor/side
          *     chosen freely, nothing imposed). Used by the ``legs`` preview path.
          */
         LegSpec: {

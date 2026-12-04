@@ -28,11 +28,11 @@
                    localhost:15433 on this PC to Postgres on the host (bound to
                    the host's loopback, no public port) through SSM. Keep the
                    window open while querying as role fxvol_reader
-                   (scripts/local/prod_db.py, docs/ops/runbooks.md section 5). Ctrl-C closes it.
+                   (scripts/local/prod_db.py, docs/operations/runbooks.md section 5). Ctrl-C closes it.
   deploy           Triggers the GitHub 'deploy-prod' workflow (build->ghcr->host).
                    With -Sha: rollback/deploy a specific commit (deploy_sha).
                    With -AllowSchemaDowngrade: a rollback past a migration may
-                   downgrade the DB (after the pre-deploy dump; docs/ops/runbooks.md).
+                   downgrade the DB (after the pre-deploy dump; docs/operations/runbooks.md).
   health           GET https://<Domain>/fx-volatility-trading-system/api/v1/health from the laptop.
   ps               Lists the containers running on the host.
   stack            Full health dashboard in one call: every container + status,

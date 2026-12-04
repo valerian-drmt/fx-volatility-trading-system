@@ -17,7 +17,7 @@ Two background tasks owned by `engines.execution.main:lifespan` :
    single ``execution_audit_log`` row at severity=critical. **No auto-cancel
    in V1** (spec §7.4) — operator decides.
 
-Spec : ``docs/execution/order-lifecycle.md``
+Spec : ``docs/flows/order-to-fill.md``
 """
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ READER_ROLE = "fxvol_reader"
 async def close_reader_access(db: AsyncSession) -> bool:
     """Take LOGIN away from the read-only analysis role and cut its sessions.
 
-    The role (migration 064, docs/ops/runbooks.md section 5) exists for
+    The role (migration 064, docs/operations/runbooks.md section 5) exists for
     analysis of a PAPER account. The moment the gateway reports a live account
     the access closes, whatever the deploy configured. Returns True when a
     login was actually revoked. Caller commits. No-op off PostgreSQL or when

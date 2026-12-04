@@ -49,12 +49,12 @@ def test_readme_counts_match_the_code() -> None:
 
 def test_architecture_docs_agree() -> None:
     f = _facts()
-    overview = (ROOT / "docs/architecture/overview.md").read_text(encoding="utf-8")
+    overview = (ROOT / "docs/start-here/what-it-does.md").read_text(encoding="utf-8")
     assert f"**core stack is {f['core']} containers**" in overview, f
     assert f"**{f['obs']}-container observability stack**" in overview, f
-    backend = (ROOT / "docs/architecture/backend.md").read_text(encoding="utf-8")
+    backend = (ROOT / "docs/contributing/code-layout.md").read_text(encoding="utf-8")
     assert f"`models.py` ({f['orm']} ORM classes)" in backend and f"{f['routers']} routers" in backend, f
-    for doc in ("README.md", "docs/README.md", "docs/architecture/backend.md", "docs/architecture/overview.md"):
+    for doc in ("README.md", "docs/README.md", "docs/contributing/code-layout.md", "docs/start-here/what-it-does.md"):
         text = (ROOT / doc).read_text(encoding="utf-8")
         for stale in ("scripts/ops/", "scripts/up.ps1", "vol_trading_pca", "ib-gateway:latest"):
             assert stale not in text, (doc, stale)

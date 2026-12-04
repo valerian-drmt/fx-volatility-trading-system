@@ -4,7 +4,7 @@ Returns dialect-free dicts so unit tests don't import ib_async. The
 execution-engine wraps the dicts into ``Contract(**kwargs)`` /
 ``LimitOrder(**kwargs)`` at runtime.
 
-Spec : ``docs/execution/order-lifecycle.md`` (Contract
+Spec : ``docs/flows/order-to-fill.md`` (Contract
 construction) + §13 decision 7 (LMT with 0.5 % tolerance).
 """
 from __future__ import annotations

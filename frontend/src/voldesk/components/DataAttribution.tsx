@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 /**
  * Source attribution for data shown on the desk (#307, audit 10#13). The
- * wording is the one each provider asks for; docs/ops/data-terms.md is the
+ * wording is the one each provider asks for; docs/reference/data-sources.md is the
  * record (what is fetched, what is stored, what each source's terms require).
  */
 export const FRED_NOTICE =

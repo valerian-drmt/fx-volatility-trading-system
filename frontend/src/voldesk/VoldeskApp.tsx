@@ -325,7 +325,7 @@ export default function VoldeskApp(): JSX.Element {
     document.documentElement.style.setProperty("--accent", t.accent);
   }, [t.accent]);
 
-  // "docs/architecture/overview.md" is the Docs view on that page: the view is
+  // "docs/start-here/what-it-does.md" is the Docs view on that page: the view is
   // the part before the first slash, the rest is the page.
   const slash = route.indexOf("/");
   const view = slash === -1 ? route : route.slice(0, slash);

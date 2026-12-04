@@ -235,12 +235,12 @@ against the code on 2026-11-10).
 |---|---|---|
 | L1 | **Paper account only** | `TRADING_MODE=paper`; no real-money session has ever run. Prod's gateway runs with `READ_ONLY_API=yes` unless the repo variable says otherwise. |
 | L2 | **Market data is delayed** | The engines request IB delayed data (`reqMarketDataType(3)`, about 15 to 20 minutes behind; execution uses 4, delayed-frozen). The desk's mid, bid / ask and surface are delayed values, not a live quote. |
-| L3 | **One IB session per user id** | A portal, mobile or TWS login on the same paper user kicks the gateway; quotes go to -1 with no error ([runbooks](docs/ops/runbooks.md#45-session-exclusivity)). |
+| L3 | **One IB session per user id** | A portal, mobile or TWS login on the same paper user kicks the gateway; quotes go to -1 with no error ([runbooks](docs/operations/runbooks.md#45-session-exclusivity)). |
 | L4 | **Closed markets serve the last grid** | Weekends and holidays, the desk shows the last complete surface with its timestamp and a closed-market banner; nothing updates until the open. |
 | L5 | **Alerts by email, one person** | Prometheus rules and the host disk guard mail an SNS topic; there is no paging, no on-call, no second operator. |
 | L6 | **Manual trading only** | Signals inform; every order is placed by the trader on the desk (`manual_mode`). Risk limits and the kill switch gate those orders; there is no signal-to-order automation. |
-| L7 | **One host, no high availability** | Everything runs on one EC2 instance. A host loss is a rebuild from `setup.sh` + the latest S3 dump ([runbooks](docs/ops/runbooks.md#3-restore-from-backup)); a test restore into a scratch container takes 65 s (2026-12-03); a restore over the live database has never been run. |
-| L8 | **IB-sourced data on a public page** | The public read-only desk shows IB-derived prices and surfaces; the owner decided on 2026-11-14 to keep it public ([data terms](docs/ops/data-terms.md)). |
+| L7 | **One host, no high availability** | Everything runs on one EC2 instance. A host loss is a rebuild from `setup.sh` + the latest S3 dump ([runbooks](docs/operations/runbooks.md#3-restore-from-backup)); a test restore into a scratch container takes 65 s (2026-12-03); a restore over the live database has never been run. |
+| L8 | **IB-sourced data on a public page** | The public read-only desk shows IB-derived prices and surfaces; the owner decided on 2026-11-14 to keep it public ([data terms](docs/reference/data-sources.md)). |
 
 ## Data sources and attribution
 
@@ -250,7 +250,7 @@ Bank of St. Louis), the Federal Reserve, the ECB, the Bank of England,
 Eurostat and the ONS. *This product uses the FRED® API but is not endorsed or
 certified by the Federal Reserve Bank of St. Louis.* ONS: contains public
 sector information licensed under the Open Government Licence v3.0. What is
-fetched, stored and decided per source: [`docs/ops/data-terms.md`](docs/ops/data-terms.md).
+fetched, stored and decided per source: [`docs/reference/data-sources.md`](docs/reference/data-sources.md).
 
 ## Deployment
 
@@ -267,7 +267,7 @@ push to main → GitHub Actions "build-and-push" (8 images → GHCR, tagged sha-
 The VM never builds — it only pulls. Secrets are read on the host from SSM via its
 instance role; they never touch GitHub. Deploys are gated by a `DEPLOY_ENABLED` repo
 variable, and `.idea`/`scripts`/`docs`-only pushes are `paths-ignore`d so they don't
-redeploy. See [`docs/ops/deployment.md`](docs/ops/deployment.md).
+redeploy. See [`docs/operations/deployment.md`](docs/operations/deployment.md).
 
 ---
 
@@ -332,7 +332,7 @@ Full docs live in [`docs/`](docs/):
 | Section | Covers |
 |---|---|
 | [architecture/](docs/architecture/) | System overview, backend layout, data flow, frontend, database schema |
-| [vol-modeling/](docs/vol-modeling/) | PCA signals, SVI/SSVI surface, GARCH/HAR-RV forecasting, GMM regime (+ the runnable [PCA notebook](docs/vol-modeling/notebooks/pca_signal_pipeline_explained.ipynb)) |
+| [vol-modeling/](docs/vol-modeling/) | PCA signals, SVI/SSVI surface, GARCH/HAR-RV forecasting, GMM regime (+ the runnable [PCA notebook](docs/concepts/notebooks/pca_signal_pipeline_explained.ipynb)) |
 | [strategy/](docs/strategy/) | Vol structures, signal→trade mapping, risk & P&L attribution |
 | [execution/](docs/execution/) | OMS, order lifecycle, IB integration |
 | [observability/](docs/observability/) | Metric conventions + operator runbooks |

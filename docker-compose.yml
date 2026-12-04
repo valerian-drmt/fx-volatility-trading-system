@@ -19,7 +19,7 @@ services:
     # quarter of the limit, the planner told what the page cache can hold,
     # per-sort memory small (many pooled connections), vacuum memory generous
     # for the nightly batched prune, autovacuum woken often enough to keep the
-    # two history tables (migration 063) flat. docs/architecture/database.md.
+    # two history tables (migration 063) flat. docs/reference/database.md.
     command:
       - postgres
       - -c
@@ -45,7 +45,7 @@ services:
       - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
     # Host loopback only, never a public port: the entry point of the SSM
     # tunnel for read-only analysis (`ec2.ps1 db-tunnel`, role fxvol_reader,
-    # docs/ops/runbooks.md section 5). Same pattern as Grafana's 127.0.0.1:3000.
+    # docs/operations/runbooks.md section 5). Same pattern as Grafana's 127.0.0.1:3000.
     ports:
       - "127.0.0.1:15432:5432"
     networks:

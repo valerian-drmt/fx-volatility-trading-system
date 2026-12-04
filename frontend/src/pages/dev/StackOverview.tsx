@@ -8,7 +8,7 @@
  *   Row 3 (server)  : api
  *   Row 4 (edge)    : nginx · frontend
  *
- * Arrow convention: A → B means "B uses A" (cf. docs/architecture/overview.md).
+ * Arrow convention: A → B means "B uses A" (cf. docs/start-here/what-it-does.md).
  * The engines sit in the middle because they are the central business layer.
  */
 import type { JSX } from "react";

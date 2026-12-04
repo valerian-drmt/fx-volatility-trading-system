@@ -55,7 +55,7 @@ tests:
           - exp_labels: {severity: critical, state: pending}
             exp_annotations:
               summary: "an order has been pending for 18m 0s: it never left for the broker"
-              description: "The reaper ends a pending row after 5 min; it did not. Runbook: docs/ops/runbooks.md section 6 (an order is stuck)."
+              description: "The reaper ends a pending row after 5 min; it did not. Runbook: docs/operations/runbooks.md section 6 (an order is stuck)."
 
   # ── a DAY order that outlived its day ────────────────────────────────────
   - interval: 1m                  # a sample older than 5 min is stale: the series must be continuous
@@ -72,7 +72,7 @@ tests:
           - exp_labels: {severity: warning, state: submitted}
             exp_annotations:
               summary: "an order has been submitted for 1d 16h 0m 0s: a DAY order ends with its day"
-              description: "IB ended it and the book did not hear, or the book lost the order. Runbook: docs/ops/runbooks.md section 6 (an order is stuck)."
+              description: "IB ended it and the book did not hear, or the book lost the order. Runbook: docs/operations/runbooks.md section 6 (an order is stuck)."
 
   # ── the gate refuses every submit ────────────────────────────────────────
   - interval: 1m
@@ -121,7 +121,7 @@ tests:
           - exp_labels: {severity: critical, loop: reaper}
             exp_annotations:
               summary: "the reaper loop of the execution engine has not completed a pass for 20m 0s"
-              description: "Orders are no longer followed to their end by this loop. `docker logs fxvol-execution | grep -i reaper`; restart the engine if it does not recover. Runbook: docs/ops/runbooks.md section 6."
+              description: "Orders are no longer followed to their end by this loop. `docker logs fxvol-execution | grep -i reaper`; restart the engine if it does not recover. Runbook: docs/operations/runbooks.md section 6."
 
   # ── an order action whose audit row could not be written ─────────────────
   - interval: 1m

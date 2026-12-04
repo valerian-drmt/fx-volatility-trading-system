@@ -5,7 +5,7 @@
 //     GET /containers only, no Docker socket in this container;
 //   - JSON fields (level, event, cycle_id, trace_id) are parsed; `level` is
 //     the only one promoted to a label (low cardinality), the ids stay in the
-//     line (docs/observability/conventions.md);
+//     line (docs/reference/metrics.md);
 //   - redis / postgres / ib-gateway plain-text lines get a level from a regex;
 //     anything left without one is labelled `unknown`.
 // Read positions live in --storage.path (the alloy_data volume), so a restart

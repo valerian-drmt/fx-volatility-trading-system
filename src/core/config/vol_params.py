@@ -55,7 +55,7 @@ class CapacityConfig(BaseModel):
     ``threadpoolctl``), ``pca_snapshot_interval_min`` and ``rollup_interval_s``
     at the start of each cycle; the vol engine reads ``strikes_per_side`` and
     ``max_concurrent_scans`` on every chain fetch (wing coverage against IB
-    Gateway load: ``docs/vol-modeling/volatility-surface.md``).
+    Gateway load: ``docs/concepts/volatility-surface.md``).
     """
 
     model_config = ConfigDict(extra="ignore")

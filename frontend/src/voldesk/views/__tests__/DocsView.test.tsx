@@ -10,7 +10,7 @@ const TREE = "https://api.github.com/repos/valerian-drmt/fx-volatility-trading-s
 
 const HOME = `# Documentation
 
-See the [runbooks](ops/runbooks.md#rollback) and the [source](../src/api/main.py).
+See the [runbooks](operations/runbooks.md#rollback) and the [source](../src/api/main.py).
 
 ![The desk and its neighbours](diagrams/system-context.svg)
 
@@ -27,14 +27,14 @@ function mockGithub(): void {
       HttpResponse.json({
         tree: [
           { path: "docs/README.md", type: "blob" },
-          { path: "docs/ops/runbooks.md", type: "blob" },
-          { path: "docs/hot-cold-path/README.md", type: "blob" },
+          { path: "docs/operations/runbooks.md", type: "blob" },
+          { path: "docs/decisions/hot-and-cold-paths.md", type: "blob" },
           { path: "docs/diagrams/system-context.svg", type: "blob" },
         ],
       }),
     ),
     http.get(`${RAW}/README.md`, () => HttpResponse.text(HOME)),
-    http.get(`${RAW}/ops/runbooks.md`, () => HttpResponse.text("# Runbooks\n\n## Rollback\n\nSteps.")),
+    http.get(`${RAW}/operations/runbooks.md`, () => HttpResponse.text("# Runbooks\n\n## Rollback\n\nSteps.")),
     http.get(`${RAW}/missing.md`, () => new HttpResponse(null, { status: 404 })),
   );
 }
@@ -58,7 +58,7 @@ describe("DocsView", () => {
     const go = vi.fn();
     render(<DocsView path="" go={go} />);
     fireEvent.click(await screen.findByRole("link", { name: "runbooks" }));
-    expect(go).toHaveBeenCalledWith("docs/ops/runbooks.md");
+    expect(go).toHaveBeenCalledWith("docs/operations/runbooks.md");
     const source = screen.getByRole("link", { name: "source" });
     expect(source).toHaveAttribute(
       "href",
@@ -76,7 +76,7 @@ describe("DocsView", () => {
   });
 
   it("renders the page named in the route and says so when it does not exist", async () => {
-    const { rerender } = render(<DocsView path="ops/runbooks.md" go={vi.fn()} />);
+    const { rerender } = render(<DocsView path="operations/runbooks.md" go={vi.fn()} />);
     expect(await screen.findByRole("heading", { level: 2, name: "Rollback" })).toHaveAttribute("id", "rollback");
     rerender(<DocsView path="missing.md" go={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/No page at .*missing.md/));

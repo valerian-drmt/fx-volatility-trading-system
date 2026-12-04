@@ -383,7 +383,7 @@ class RiskEngine:
                     # One scaling path with the published aggregate (#313):
                     # delta_usd is USD exposure (EUR exposure × spot), gamma
                     # $/pip, vega $/vol pt, theta $/day, vanna $/vol pt,
-                    # volga $/vol pt². docs/vol-modeling/units.md.
+                    # volga $/vol pt². docs/reference/units.md.
                     g = option_greeks(qty=qty, mult=mult, F=F, K=K, T=T, iv=iv, right=right)
                     delta, gamma, vega, theta = (
                         g.delta_usd, g.gamma_usd_per_pip, g.vega_usd_per_volpt, g.theta_usd_per_day,

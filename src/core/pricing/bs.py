@@ -3,7 +3,7 @@ Black-Scholes (Black-76 on the forward) for EUR FX options. THE pricing
 kernel: ``core.trade_preview`` and ``core.structures`` price through these
 functions, the vectorised ``core.risk.greeks`` mirrors them (#331).
 
-Conventions (``docs/vol-modeling/pricing.md``):
+Conventions (``docs/concepts/pricing.md``):
 
 * undiscounted, zero rates — the forward is the CME future; premium-paid
   FOPs carry a known bias of about ``r_USD * T`` that is documented, not

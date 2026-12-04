@@ -6,7 +6,7 @@ auth boundary: any container on ``fxvol-internal`` could call them. The api
 sends ``X-Internal-Token`` on every call and the engine refuses a request
 without it. The token comes from ``EXECUTION_INTERNAL_TOKEN`` on both sides:
 ``/fxvol/prod/EXECUTION_INTERNAL_TOKEN`` in SSM, or a host-generated value
-rendered by ``infrastructure/ec2/remote-deploy.sh`` (``docs/ops/secrets.md``);
+rendered by ``infrastructure/ec2/remote-deploy.sh`` (``docs/operations/secrets.md``);
 the compose dev default is ``fxvol-dev-internal``.
 
 Fail closed: an engine with no token configured answers 503 on every

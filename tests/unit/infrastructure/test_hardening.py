@@ -124,7 +124,7 @@ def test_every_ssm_name_the_deploy_reads_is_in_the_inventory() -> None:
 
     deploy = (ROOT / "infrastructure" / "ec2" / "remote-deploy.sh").read_text(encoding="utf-8")
     read = set(re.findall(r"ssm /fxvol/prod/([A-Z_]+)", deploy))
-    inventory = (ROOT / "docs" / "ops" / "secrets.md").read_text(encoding="utf-8")
+    inventory = (ROOT / "docs" / "operations" / "secrets.md").read_text(encoding="utf-8")
     missing = sorted(name for name in read if f"`{name}`" not in inventory and f"`{name}`," not in inventory)
     assert "AUTH_SALT" in read
     assert missing == [], missing
@@ -145,7 +145,7 @@ def test_the_log_shipper_selects_containers_by_a_name_every_service_carries() ->
     assert unnamed == []
 
 
-# docs/ops/deployment.md, "Memory budget" (audit 08, OPS-06).
+# docs/operations/deployment.md, "Memory budget" (audit 08, OPS-06).
 HOST_MEMORY_MB = 3800
 HOST_SWAP_MB = 2048
 MEM_LIMIT_TOTAL_MB = 7324
@@ -169,8 +169,8 @@ def test_memory_limits_are_complete_and_their_sum_is_the_documented_one() -> Non
     )
     total = sum(_limit_mb(s["mem_limit"]) for s in services.values())
     assert must_run <= HOST_MEMORY_MB + HOST_SWAP_MB, "the stack the desk needs no longer fits in memory plus swap"
-    assert total == MEM_LIMIT_TOTAL_MB, "update docs/ops/deployment.md (Memory budget) with the new total"
-    doc = (ROOT / "docs" / "ops" / "deployment.md").read_text(encoding="utf-8")
+    assert total == MEM_LIMIT_TOTAL_MB, "update docs/operations/deployment.md (Memory budget) with the new total"
+    doc = (ROOT / "docs" / "operations" / "deployment.md").read_text(encoding="utf-8")
     assert f"{MEM_LIMIT_TOTAL_MB} MB" in doc and f"{must_run} MB" in doc
 
 

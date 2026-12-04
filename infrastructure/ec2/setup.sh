@@ -63,7 +63,7 @@ CRON
 echo "[setup] unattended security upgrades, no automatic reboot (#345, audit 08#16)"
 # Security pocket only, Docker excluded (its upgrade restarts the stack). A
 # pending kernel reboot shows as /var/run/reboot-required and is taken in the
-# weekend window of docs/ops/runbooks.md ("Host reboot"), never at random.
+# weekend window of docs/operations/runbooks.md ("Host reboot"), never at random.
 apt-get install -y --no-install-recommends unattended-upgrades
 install -m 0644 /dev/stdin /etc/apt/apt.conf.d/52fxvol-unattended <<'APT'
 Unattended-Upgrade::Allowed-Origins {

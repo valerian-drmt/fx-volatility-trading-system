@@ -6,7 +6,7 @@ name: security-scan
 # from /health, not :latest), plus the infra images pinned in
 # docker-compose.yml. HIGH / CRITICAL findings fail the run and land in the
 # Security tab as SARIF; triage decisions are recorded in
-# docs/ops/dependency-policy.md (pip-audit ignores, .trivyignore).
+# docs/contributing/dependencies.md (pip-audit ignores, .trivyignore).
 #
 # Trigger: Monday 03:00 UTC + manual dispatch (optionally with a tag).
 
@@ -93,7 +93,7 @@ jobs:
         # --no-deps: the export is the fully resolved set, pinned; pip-audit
         # must not re-resolve. Ignored ids live in the policy's triage log.
         env:
-          PIP_AUDIT_IGNORE: ""   # space-separated vulnerability ids, each justified in docs/ops/dependency-policy.md
+          PIP_AUDIT_IGNORE: ""   # space-separated vulnerability ids, each justified in docs/contributing/dependencies.md
         run: |
           set -euo pipefail
           python -m pip install "uv==$UV_VERSION" "pip-audit==2.10.1"

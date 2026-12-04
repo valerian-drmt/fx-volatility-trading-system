@@ -8,7 +8,7 @@ created via `tracer.start_as_current_span(...)` flow → otel-collector
 The exporter endpoint defaults to ``otel-collector:4317`` inside the
 fxvol-internal network ; override via env ``OTEL_EXPORTER_OTLP_ENDPOINT``.
 
-Spec : docs/observability/conventions.md.
+Spec : docs/reference/metrics.md.
 
 Compat notes :
 - Engines use ib_async which calls ``nest_asyncio.apply()`` on its IB

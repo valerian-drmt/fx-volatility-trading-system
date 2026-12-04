@@ -15,7 +15,7 @@ authors = [{ name = "Valérian Darmenté" }]
 # Engines + db-writer + api all install at minimum this set.
 dependencies = [
     # Ceilings on every runtime dependency (#303, audit 10#5): the resolved
-    # set is uv.lock; a major bump is a deliberate PR (docs/ops/dependency-policy.md).
+    # set is uv.lock; a major bump is a deliberate PR (docs/contributing/dependencies.md).
     "numpy>=1.26,<3",
     "scipy>=1.11,<2",
     "pandas>=3.1.1,<4",
@@ -199,7 +199,7 @@ python_version = "3.11"
 # Permissive baseline for the whole tree (the advisory CI run); the three
 # clean packages are GATED in CI with the same config: `python -m mypy
 # src/shared src/bus src/persistence` must report zero errors (#335, audit
-# 06#8). Roadmap in docs/architecture/backend.md: core next, then api,
+# 06#8). Roadmap in docs/contributing/code-layout.md: core next, then api,
 # then engines, each one flipped to the gate when its count reaches zero.
 ignore_missing_imports = true
 namespace_packages = true
