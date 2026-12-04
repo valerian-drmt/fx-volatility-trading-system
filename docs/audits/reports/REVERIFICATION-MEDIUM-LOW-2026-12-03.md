@@ -75,6 +75,62 @@ Still partial after these commits:
 | OPS-19 | Closed in the repo 2026-12-04: the unit has no `EnvironmentFile` (compose reads the file from its project directory, checked locally: profiles and the nginx file choice are read), and the deploy installs the unit when it differs. Not yet proven on the host: the next reboot is the test (`docs/ops/runbooks.md` section 1). |
 | OPS-15 | Closed 2026-12-04: the prod config re-resolves both upstreams every 10 s (`resolve` + `zone`), tried on a throwaway Docker network with the prod image (502 without it, 200 with it after a recreate). The runbook rule "reload nginx after a recreate" is removed. Not yet seen on the host. |
 
+## Second pass, 2026-12-04
+
+The 64 findings still open or partial after the commits above were taken one
+by one (local `main`, `3d640210` to the commit that adds this section). Each
+change has a unit test, a syntax check or a local run; none was exercised on
+the host unless the row says so.
+
+### Closed
+
+| Finding | What was done |
+|---|---|
+| EX-28 | Alert rule `AuditTrailWriteFailing` on `audit_write_failures_total`, with a firing test (`obs/alerts_test.yml`). The counter is exported at 0 for each action from the start: Prometheus reads no increase on a series born at 1, so the first failure would not have alerted. |
+| OPS-15 | nginx re-resolves both upstreams every 10 s (`resolve` + `zone`). Tried on a throwaway Docker network with the prod image: 502 without it after a recreate, 200 with it. |
+| OPS-19 | The boot unit has no `EnvironmentFile`; the deploy installs the unit when it differs from the repo. Compose alone reads the profiles and the nginx file choice (checked locally). The next reboot is the host test (`docs/ops/runbooks.md` section 1). |
+| OPS-29 | `RESTORE.md` says the lifecycle rule filters on `postgres/` and why that matters. |
+| OPS-34 | The dev override has the analytics-engine block (live reload). |
+| OPS-35 | The host's `./all/down` and `./all/rmi` ask for the word to be typed (`-y` skips). Generated into a scratch folder and refused once, locally. |
+| OPS-33 | The documents no longer list the `awslogs` driver as a to-do. The three empty CloudWatch groups still exist: deleting them is an AWS action left to the owner. |
+| R3-11 | The per-position "dominant factor" tag is removed from `/portfolio/marginal-var`, the response model, the fixture and the desk adapter: it compared greeks of unrelated scale and no screen showed it. |
+| R3-14 | `/portfolio/var-factors` returns `convention: "loss"`. |
+| R3-18 | The factor shocks (`DEFAULT_SHOCKS`) are in `docs/strategy/risk.md`, said to be fixed constants; the sqrt-t comment is corrected. Still not configurable. |
+| R3-21, T7-19 | `greek_caps.py` calls `gl.regime_mult`: one copy of the clamp, and the test now covers the code that runs. |
+| R3-24 | The display symbol rounds the strike (it truncated: 1.009 gave `C1008`). A strike finer than 0.001 or another option class is still unpriced, and listed as such. |
+| EX-18 | The cockpit preview answers 400 on a tenor it cannot price (it returned zeros). The vega comment says the unit it is in. The endpoint is still not called by the desk. |
+| EX-25, QM-15, DI-33, L-01, L-02, A6-07, L-11, M-06, M-07 | Comments and docstrings corrected. |
+| DI-18 | `latest_bid`, `latest_ask` and `market_status` are no longer written (nothing read them); the api no longer subscribes to `system_alerts`. Kept: `latest_signals` (the dev key list shows it) and the `publish_account` helper (a test harness uses it). |
+| DI-24 | The runbook says the chain cannot be downgraded below 028 and that a dump is the way back for an older target. |
+| DI-25 | Two config saves at the same moment: the second answers 409 `config_version_conflict` (it was a 500). Same for a revert. |
+| DI-30, DI-16 | The db-writer routes the five tables engines stream; the three nothing sent are removed. With them gone, `timestamp` is the only datetime column the writer handles, which is what its name list converts. |
+| FE-09 | A test pins the sign `adaptMarginalVar` passes through, next to the one for `adaptVar`. The two conventions remain. |
+| FE-15 | Tab and Shift+Tab wrap inside the login dialog; focus that left it is pulled back. Tested in jsdom, not in a browser. |
+| FE-20 | No arrow and no colour before a second tick gives a direction. |
+| FE-23 | The dashboard chart's event list is read again every minute. |
+| FE-24 | The `limits` field, its adapter, its prototype fallback numbers and its fetch are removed from the desk. |
+| FE-22 | Only the pair selector's label. The rest of the row stays open (below). |
+| M-04 | `WORKFLOW.md` says the "never a direct commit" rule is about `origin/main`. |
+| M-13 | The OpenAPI document has `servers` and a description for every tag in use, with a test. |
+| M-26, M-27, L-03, L-04, L-05, L-12, L-14 | Document index rows, `tests/STRUCTURE.md`, the README port paragraph, `expose: 8001`, the `SECURITY.md` path, `frontend/README.md`, the address paragraph of `overview.md`. |
+
+### Left as they are, with the reason
+
+| Finding | Why nothing was changed |
+|---|---|
+| EX-16 | Combo orders stay off (owner decision). The booking path must be fixed before the flag is ever turned on; the row stays open as that reminder. |
+| EX-26 | The flat 10 s reconnect poll is kept on purpose: the gateway is a local container, an attempt costs nothing, and a backoff would delay the reconnect after the nightly restart, which is the case that matters. |
+| QM-11, QM-13 | Model questions (which features label the regime for the fair-vol VRP; nominal versus listed days for the anchors). Changing either moves fair vol and signals; that needs a study with numbers, not a cleanup pass. |
+| DI-27 | A CHECK or an integer type on `quantity` is a migration for a case nothing produces. Not worth a schema change alone; take it with the next migration that touches the table. |
+| DI-32 | `/ws/exit_alerts` has no reader on the desk. Harmless; the alert row in the database is the record. |
+| DI-34, FE-25 | Recorded by the audit as accepted, not as defects. |
+| A6-10, A6-13, A6-14 | Structure (large routers, module names, `Any` in `core`). Real, and a refactor each: not done under a findings pass. |
+| T7-13, T7-15, T7-17 | Test hygiene (two files on the old session helper, polling loops, declaration files in the coverage denominator). No behaviour at stake. |
+| OPS-14 | The container health of vol, risk and analytics still means "loop alive"; the alert `EngineCycleStalled` is what says "cycle finished". Kept: a healthcheck on cycle age would restart an engine during a long IB outage. |
+| OPS-31 | Build tools in four final images. A multi-stage build changes every image; to do with the next Dockerfile change, not alone. |
+| FE-13, FE-18, FE-19, FE-22 | Socket reconnect tests and missing MSW handlers; a 1 s context re-render nobody feels; the tick filter by symbol (one pair published); chart SVG labels, keyboard access to clickable rows, heading order. FE-22 is the one a public page should get next. |
+| M-11, M-15, L-06, L-07, L-08 | OpenAPI polish (hand-written summaries, tag names, operation ids, docstring cleaning, examples). No client is generated from them; the desk uses the typed paths. |
+
 ## Open or partial, and worth fixing
 
 Of the 98 open or partial findings on the read, these change a number, an order state,
