@@ -9,7 +9,7 @@ explained in full.
 
 | Word | Meaning |
 |---|---|
-| Spot | The current EUR/USD price. Kept alive by the [market-data engine](../components/market-data-engine.md). |
+| Spot | The current EUR/USD price. Kept alive by the [market-data](../components/market-data.md). |
 | Option | The right to buy (call) or sell (put) at a set price (the strike) on a set date (the expiry). |
 | FOP | Futures option: the options traded here are options on the EUR/USD future, listed on an exchange. |
 | Tenor | How far away the expiry is: 1M, 2M ... 6M. |
@@ -41,8 +41,10 @@ explained in full.
 
 | Word | Meaning | More |
 |---|---|---|
-| Engine | One of the six Python services that each do one job in a loop. | [components](../components/README.md) |
-| The bus | Redis channels: an engine publishes, others subscribe. | [Redis](../components/redis.md) |
+| Container | One running service of `docker-compose.yml`. The docs name a container exactly as compose does (`frontend`, `api`, `postgres`). | [components](../components/README.md) |
+| Desk | The trading screen: what the `frontend` container serves to the browser. Not a container. | [frontend](../components/frontend.md) |
+| Engine | One of the six Python containers that each do one job in a loop. | same |
+| The bus | Redis channels: an engine publishes, others subscribe. | [redis](../components/redis.md) |
 | `db_events` | The channel whose messages the db-writer turns into rows. | [db-writer](../components/db-writer.md) |
 | Open position | What the broker says we hold. | [position figures](../reference/position-figures.md) |
 | Booked position | What the desk recorded when a trade was placed: the trade's own lifecycle. | same |

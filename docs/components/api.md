@@ -4,20 +4,20 @@
 
 ## What it does
 
-The api is the one door between the desk and everything else. It answers the
-desk's reads (REST under `/api/v1`), pushes live values (WebSocket under
+`api` is the one door between the desk (served by `frontend`) and everything
+else. It answers the desk's reads (REST under `/api/v1`), pushes live values (WebSocket under
 `/ws`), and takes the writes: orders, settings, the trading halt. It holds no
 broker session: an order is checked here, then handed to the execution engine.
 
-![The api receives every browser request through nginx, reads Redis and Postgres, answers the desk, and forwards orders to the execution engine](../diagrams/component-api.svg)
+![api receives every browser request through nginx, reads redis and postgres, answers frontend, and forwards orders to execution-engine](../diagrams/component-api.svg)
 
 ## What it talks to
 
 | Neighbour | How | Why |
 |---|---|---|
 | [nginx](nginx.md) | HTTP and WebSocket, port 8000 | every browser request arrives through it |
-| [Redis](redis.md) | reads keys, subscribes to channels | latest spot, surface, greeks; the WebSocket streams are Redis channels forwarded as they come |
-| [Postgres](postgres.md) | reads and writes | the book, history, settings, order previews |
+| [redis](redis.md) | reads keys, subscribes to channels | latest spot, surface, greeks; the WebSocket streams are Redis channels forwarded as they come |
+| [postgres](postgres.md) | reads and writes | the book, history, settings, order previews |
 | [execution-engine](execution-engine.md) | HTTP on port 8001, with an internal token | submit, cancel, close: [an order, from click to fill](../flows/order-to-fill.md) |
 
 Three background tasks also live in the api process: the position monitor

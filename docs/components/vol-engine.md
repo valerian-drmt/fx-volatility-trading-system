@@ -15,10 +15,10 @@ rich or cheap.
 
 | Neighbour | How | Why |
 |---|---|---|
-| [Redis](redis.md) | reads `latest_spot` | no spot, no cycle |
-| [IB gateway](ib-gateway.md) | IB client 2 | the EUR/USD option chain and the price history |
+| [redis](redis.md) | reads `latest_spot` | no spot, no cycle |
+| [ib-gateway](ib-gateway.md) | IB client 2 | the EUR/USD option chain and the price history |
 | [analytics-engine](analytics-engine.md) | reads the regime model from Redis | the model is fitted hourly there and applied here |
-| [Redis](redis.md) | sets `latest_vol_surface` (10 min life), publishes `vol_update` | the risk engine and the api read it |
+| [redis](redis.md) | sets `latest_vol_surface` (10 min life), publishes `vol_update` | the risk engine and the api read it |
 | [db-writer](db-writer.md) | publishes `db_events` | four history tables: surface, features, regime, signals |
 
 What happens inside a cycle, step by step: [from a quote to a signal](../flows/tick-to-signal.md).

@@ -6,7 +6,7 @@
 
 ## The decision
 
-Engines share two things through [Redis](../components/redis.md): the
+Engines share two things through [redis](../components/redis.md): the
 **latest value** of what they compute (a key with a lifetime) and
 **messages** (a channel). Nothing else connects them: no engine calls another.
 

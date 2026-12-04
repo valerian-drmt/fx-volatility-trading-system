@@ -63,7 +63,7 @@ export interface DocGroup {
 const PAGE_ORDER: Record<string, string[]> = {
   "start-here": ["what-it-does", "first-day", "glossary"],
   components: [
-    "nginx", "desk", "api", "market-data-engine", "vol-engine", "risk-engine", "execution-engine",
+    "nginx", "frontend", "api", "market-data", "vol-engine", "risk-engine", "execution-engine",
     "analytics-engine", "db-writer", "redis", "postgres", "ib-gateway", "observability",
   ],
   flows: ["tick-to-signal", "order-to-fill", "fill-to-pnl", "config-change", "data-flow"],
@@ -108,6 +108,9 @@ export function pageTitle(path: string): string {
   const parts = path.split("/");
   const file = parts[parts.length - 1] ?? path;
   if (/^readme\.md$/i.test(file)) return "Overview";
+  // A component page is named after its container: shown as the name that
+  // docker-compose.yml uses, not turned into words.
+  if (parts.length === 2 && parts[0] === "components") return file.replace(/\.md$/i, "");
   return words(file);
 }
 

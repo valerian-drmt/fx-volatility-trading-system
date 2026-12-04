@@ -11,11 +11,11 @@ How does a trade become a position with greeks and a profit or a loss?
 | # | Where | What happens | How often |
 |---|---|---|---|
 | 1 | [execution-engine](../components/execution-engine.md) | The broker reports a fill; the fill row is written and the order's state moves. | on the event |
-| 2 | [Postgres](../components/postgres.md) | The order, the fill and the booked position of the trade are stored. | same transaction |
+| 2 | [postgres](../components/postgres.md) | The order, the fill and the booked position of the trade are stored. | same transaction |
 | 3 | execution-engine, position sync | The broker's holdings are mirrored into `open_position`; account and marks go to Redis. | every sync |
 | 4 | [risk-engine](../components/risk-engine.md) | Each open position is repriced: greeks and P&L written on its row, history every minute. | every 5 s |
 | 5 | [analytics-engine](../components/analytics-engine.md) | Daily P&L and P&L attribution are rolled up. | every 5 minutes |
-| 6 | [api](../components/api.md), [desk](../components/desk.md) | Portfolio and Risk views read the rows and the rollups. | on each update |
+| 6 | [api](../components/api.md), [frontend](../components/frontend.md) | Portfolio and Risk views read the rows and the rollups. | on each update |
 
 ## Two books, on purpose
 

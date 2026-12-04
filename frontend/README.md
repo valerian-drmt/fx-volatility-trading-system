@@ -36,4 +36,4 @@ client generated from the api's OpenAPI document (`src/api/schema.d.ts`,
 `npm run gen:api`, checked for drift in CI), WebSocket hooks for the live
 streams, zustand stores, Plotly charts. Tests: vitest with MSW
 (`npm test`) and a Playwright boot smoke (`npm run test:e2e`). The design
-is described in [`docs/components/desk.md`](../docs/components/desk.md).
+is described in [`docs/components/frontend.md`](../docs/components/frontend.md).

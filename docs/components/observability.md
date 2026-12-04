@@ -1,8 +1,13 @@
-# observability
+# observability (a zone of nine containers)
 
 **Up:** [the map](../README.md) · [components](README.md)
 
 ## What it does
+
+Observability is not one container: it is the nine containers of the `obs`
+compose profile (`prometheus`, `alertmanager`, `grafana`, `loki`, `alloy`,
+`tempo`, `otel-collector`, `cadvisor`, `docker-socket-proxy`), drawn as one
+zone on the map.
 
 It answers two questions: is everything running, and what did it say. Metrics
 are scraped from every engine and the api, logs are shipped from every
@@ -13,14 +18,17 @@ path: when it is down, trading is not affected.
 
 ## What it talks to
 
-| Piece | Role |
+| Container | Role |
 |---|---|
-| Prometheus | scrapes `/metrics` of the six engines and the api; keeps 7 days |
-| cAdvisor | CPU and memory of each container |
-| Loki + alloy | the logs of every container |
-| Tempo + otel-collector | traces |
-| Grafana | dashboards, reachable on the host only (`127.0.0.1:3000`) |
-| Alertmanager | the rules of `obs/alerts.yml`, sent to an SNS topic, then a mailbox |
+| `prometheus` | scrapes `/metrics` of the six engines and `api`; keeps 7 days |
+| `cadvisor` | CPU and memory of each container |
+| `docker-socket-proxy` | a read-only door to the Docker API, for `alloy` |
+| `alloy` | reads the logs of every container and ships them |
+| `loki` | stores the logs |
+| `otel-collector` | receives traces |
+| `tempo` | stores the traces |
+| `grafana` | dashboards, reachable on the host only (`127.0.0.1:3000`) |
+| `alertmanager` | the rules of `obs/alerts.yml`, sent to an SNS topic, then a mailbox |
 
 ## Settings
 

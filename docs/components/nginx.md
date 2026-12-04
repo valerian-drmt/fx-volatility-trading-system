@@ -15,7 +15,7 @@ request to the desk's static files or to the api.
 | Neighbour | How | Why |
 |---|---|---|
 | Browser | HTTPS on 443 (80 redirects), behind CloudFront | the public address |
-| [desk](desk.md) | proxy to the frontend container | `/fx-volatility-trading-system/` |
+| [frontend](frontend.md) | proxy to the frontend container | `/fx-volatility-trading-system/` |
 | [api](api.md) | proxy, and WebSocket upgrade | `.../api/` and `.../ws/` |
 
 ## Settings

@@ -15,11 +15,11 @@ minutes: the portfolio rollups the desk reads (daily P&L, P&L attribution).
 
 | Neighbour | How | Why |
 |---|---|---|
-| [Redis](redis.md) | reads `latest_vol_surface` | the surface to snapshot |
-| [Postgres](postgres.md) | reads feature and account history | 90 days of features for the regime model; account history for the rollups |
+| [redis](redis.md) | reads `latest_vol_surface` | the surface to snapshot |
+| [postgres](postgres.md) | reads feature and account history | 90 days of features for the regime model; account history for the rollups |
 | [db-writer](db-writer.md) | publishes `db_events` | the hourly PCA surface snapshot |
-| [Redis](redis.md) | stores the fitted regime model | the [vol-engine](vol-engine.md) applies it to live data |
-| [Postgres](postgres.md) | writes `portfolio_daily`, `pnl_attribution_latest` | the api serves them instead of computing per request |
+| [redis](redis.md) | stores the fitted regime model | the [vol-engine](vol-engine.md) applies it to live data |
+| [postgres](postgres.md) | writes `portfolio_daily`, `pnl_attribution_latest` | the api serves them instead of computing per request |
 
 It has no broker session. Why it exists as a separate engine:
 [hot and cold paths](../decisions/hot-and-cold-paths.md).
