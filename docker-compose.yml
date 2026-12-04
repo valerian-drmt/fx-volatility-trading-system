@@ -165,7 +165,7 @@ services:
   market-data:
     build:
       context: .
-      dockerfile: src/engines/market_data/Dockerfile
+      dockerfile: infrastructure/docker/market_data.Dockerfile
     image: ${MARKET_DATA_IMAGE:-fx-options-market-data:local}
     container_name: fxvol-market-data
     mem_limit: 384m
@@ -215,7 +215,7 @@ services:
   vol-engine:
     build:
       context: .
-      dockerfile: src/engines/vol/Dockerfile
+      dockerfile: infrastructure/docker/vol.Dockerfile
     image: ${VOL_ENGINE_IMAGE:-fx-options-vol-engine:local}
     container_name: fxvol-vol-engine
     mem_limit: 512m
@@ -273,7 +273,7 @@ services:
   risk-engine:
     build:
       context: .
-      dockerfile: src/engines/risk/Dockerfile
+      dockerfile: infrastructure/docker/risk.Dockerfile
     image: ${RISK_ENGINE_IMAGE:-fx-options-risk-engine:local}
     container_name: fxvol-risk
     mem_limit: 384m
@@ -321,7 +321,7 @@ services:
   db-writer:
     build:
       context: .
-      dockerfile: src/engines/db_writer/Dockerfile
+      dockerfile: infrastructure/docker/db_writer.Dockerfile
     image: ${DB_WRITER_IMAGE:-fx-options-db-writer:local}
     container_name: fxvol-db-writer
     # The writer gives itself 30 s to drain its queue on SIGTERM
@@ -360,7 +360,7 @@ services:
   analytics-engine:
     build:
       context: .
-      dockerfile: src/engines/analytics/Dockerfile
+      dockerfile: infrastructure/docker/analytics.Dockerfile
     image: ${ANALYTICS_ENGINE_IMAGE:-fx-options-analytics-engine:local}
     container_name: fxvol-analytics
     # HARD cpu cap. The hourly GMM refit + PCA snapshot + PC3 recompute used to

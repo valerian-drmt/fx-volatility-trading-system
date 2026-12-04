@@ -15,11 +15,6 @@ updates:
   - package-ecosystem: docker
     directories:
       - /infrastructure/docker
-      - /src/engines/analytics
-      - /src/engines/db_writer
-      - /src/engines/market_data
-      - /src/engines/risk
-      - /src/engines/vol
     schedule:
       interval: weekly
       day: monday
