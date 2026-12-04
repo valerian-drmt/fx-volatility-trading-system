@@ -16,6 +16,7 @@ import {
   type DocGroup,
   fetchDoc,
   fetchDocPaths,
+  filterNav,
   githubUrl,
   headingId,
   resolveImage,
@@ -42,27 +43,85 @@ function NavList({
   current: string;
   open: (path: string) => void;
 }): JSX.Element {
+  // A section is open when the reader opened it, or when it holds the page
+  // shown. Everything else stays folded: eight section names fit on a screen,
+  // seventy page names do not.
+  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  const [query, setQuery] = useState("");
+  const root = groups.find((g) => g.id === "");
+  const sections = filterNav(groups, query).filter((g) => g.id !== "");
+  const searching = query.trim() !== "";
+  const holds = (g: DocGroup): boolean => g.home === current || g.pages.some((p) => p.path === current);
+  const toggle = (id: string): void =>
+    setOpened((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   return (
     <nav className="docs-nav" aria-label="Documentation pages">
-      {groups.map((g) => (
-        <div key={g.id} className="docs-nav-group">
-          <div className="docs-nav-head">{g.label}</div>
-          <ul>
-            {g.pages.map((p) => (
-              <li key={p.path}>
-                <button
-                  className={"docs-nav-item " + (p.path === current ? "on" : "")}
-                  aria-current={p.path === current ? "page" : undefined}
-                  onClick={() => open(p.path)}
-                  title={`docs/${p.path}`}
-                >
-                  {p.title}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <input
+        className="docs-search"
+        type="search"
+        placeholder="Find a page…"
+        aria-label="Find a page"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {root?.home && !searching && (
+        <button
+          className={"docs-nav-map " + (current === root.home ? "on" : "")}
+          aria-current={current === root.home ? "page" : undefined}
+          onClick={() => open(root.home as string)}
+        >
+          <span aria-hidden="true">◈</span> The map
+        </button>
+      )}
+      {sections.map((g) => {
+        const isOpen = searching || opened.has(g.id) || holds(g);
+        return (
+          <div key={g.id} className={"docs-section " + (holds(g) ? "current" : "")}>
+            <button
+              className={"docs-section-head " + (g.home === current ? "on" : "")}
+              aria-expanded={isOpen}
+              aria-current={g.home === current ? "page" : undefined}
+              onClick={() => {
+                // Opening a section shows its own page; closing it only folds.
+                if (isOpen && g.home !== current && !searching) toggle(g.id);
+                else {
+                  if (!opened.has(g.id)) toggle(g.id);
+                  if (g.home) open(g.home);
+                }
+              }}
+              title={g.home ? `docs/${g.home}` : g.label}
+            >
+              <span className="docs-caret" aria-hidden="true">
+                {isOpen ? "▾" : "▸"}
+              </span>
+              <span className="docs-section-name">{g.label}</span>
+              <span className="docs-count">{g.pages.length}</span>
+            </button>
+            {isOpen && (
+              <ul>
+                {g.pages.map((p) => (
+                  <li key={p.path}>
+                    <button
+                      className={"docs-nav-item " + (p.path === current ? "on" : "")}
+                      aria-current={p.path === current ? "page" : undefined}
+                      onClick={() => open(p.path)}
+                      title={`docs/${p.path}`}
+                    >
+                      {p.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+      {searching && sections.length === 0 && <p className="dim docs-empty">No page matches.</p>}
     </nav>
   );
 }

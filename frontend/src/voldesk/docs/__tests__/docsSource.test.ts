@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildNav, headingId, pageTitle, rawUrl, resolveImage, resolveLink } from "../docsSource";
+import { buildNav, filterNav, headingId, pageTitle, rawUrl, resolveImage, resolveLink } from "../docsSource";
 
 describe("docs navigation built from the git tree", () => {
   const nav = buildNav([
@@ -12,6 +12,7 @@ describe("docs navigation built from the git tree", () => {
     "docs/start-here/what-it-does.md",
     "docs/zz-notes/" + "later.md",
     "docs/diagrams/data-flow.svg", // not Markdown: not a page
+    "docs/pictures/README.md", // a note inside an image folder: not a section
     "README.md", // outside docs/: not a page
   ]);
 
@@ -20,10 +21,37 @@ describe("docs navigation built from the git tree", () => {
     expect(nav[0]?.label).toBe("The map");
   });
 
-  it("names pages from their file and sorts them inside a section", () => {
-    expect(nav.find((g) => g.id === "operations")?.pages.map((p) => p.title)).toEqual(["Alerting", "Runbooks"]);
+  it("puts a section's pages in reading order, the unknown ones after by name", () => {
+    // Runbooks before Alerting: the order a reader needs, not the alphabet.
+    expect(nav.find((g) => g.id === "operations")?.pages.map((p) => p.title)).toEqual(["Runbooks", "Alerting"]);
+  });
+
+  it("keeps a section's README as the section's own page, not as an entry called Overview", () => {
+    const withHome = buildNav(["docs/flows/README.md", "docs/flows/data-flow.md", "docs/README.md"]);
+    const flows = withHome.find((g) => g.id === "flows");
+    expect(flows?.home).toBe("flows/README.md");
+    expect(flows?.pages.map((p) => p.path)).toEqual(["flows/data-flow.md"]);
+    expect(withHome.find((g) => g.id === "")?.home).toBe("README.md");
+  });
+
+  it("writes names the way a reader expects them", () => {
     expect(pageTitle("flows/data-flow.md")).toBe("Data flow");
-    expect(pageTitle("README.md")).toBe("Overview");
+    expect(pageTitle("components/api.md")).toBe("API");
+    expect(pageTitle("components/ib-gateway.md")).toBe("IB gateway");
+    expect(pageTitle("components/db-writer.md")).toBe("DB writer");
+    expect(pageTitle("components/nginx.md")).toBe("nginx");
+    expect(pageTitle("flows/fill-to-pnl.md")).toBe("Fill to P&L");
+    expect(pageTitle("concepts/risk-and-var.md")).toBe("Risk and VaR");
+    expect(pageTitle("decisions/docs-read-from-github.md")).toBe("Docs read from GitHub");
+  });
+
+  it("finds pages by every word typed, across sections", () => {
+    const found = filterNav(nav, "run");
+    expect(found.map((g) => g.id)).toEqual(["operations"]);
+    expect(found[0]?.pages.map((p) => p.title)).toEqual(["Runbooks"]);
+    expect(filterNav(nav, "operations").map((g) => g.pages.length)).toEqual([2]); // a section name keeps all its pages
+    expect(filterNav(nav, "zzz")).toEqual([]);
+    expect(filterNav(nav, "  ")).toBe(nav);
   });
 });
 

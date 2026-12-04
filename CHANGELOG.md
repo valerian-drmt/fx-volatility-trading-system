@@ -9,10 +9,39 @@ pull requests; the issues they close carry the detail.
 
 Merged on `main`, deployed continuously, not yet tagged.
 
+## [1.0.0-rc.1] - 2026-12-04
+
+The first version tagged under the release procedure. It carries the
+pre-release audit campaign (12 audits, 2026-08-01), its fixes, and the
+trading, position and documentation work shipped to prod between
+2026-11-06 and 2026-12-04. Deploys are continuous: this tag names a commit
+already running. Earlier local tags (`v1.0`, `v1.1.0` to `v1.12.0`,
+`oms-v1.0`) were never pushed and are archived as `archive/*`.
+
+Paper account only, delayed market data: see Known limitations in the README.
+
 ### Added
-- A Docs view in the desk (book icon in the left bar): the repo's `docs/`
-  folder, read from GitHub and rendered; a Markdown file pushed to `main`
-  appears without a build or a deploy.
+- **Docs in the desk.** A Docs view (book icon in the left bar) renders the
+  repo's `docs/` folder, read from GitHub: a Markdown file pushed to `main`
+  appears without a build or a deploy. The docs are organised from the
+  broadest to the most precise (start-here, components, flows, concepts,
+  operations, decisions, reference, contributing), with a map of the system,
+  a page per component and per flow, a symptom index, and block diagrams
+  generated from `scripts/docs/gen_diagrams.py` (#577, #579).
+- **Trading.** Hedged packages, limit levels on a ticket, one door to the
+  broker for every order, idempotency keys, evidence-based order states, a
+  preview that shows the whole order and what the submit will do; a trade can
+  be split into its legs on the position panels (#500, #512, #513, #514, #546).
+- **Positions.** One position line set for the Trade, Risk and Portfolio
+  panels; a future is one line per contract, a trade is its options; each
+  package keeps its own hedge line (#472, #507, #509).
+- **Operations.** Read-only, paper-only analysis access to the prod database;
+  order-path metrics and alerts with firing tests; an alert when the audit row
+  of an order action cannot be written; a daily check of the certificate nginx
+  serves; the first restore over the live database, run and logged
+  (#456, #514, #558, #560, #562).
+- **API.** A typed response model on every operation; the OpenAPI document
+  names its servers and describes every tag (#446, #562).
 - Book-vs-broker break alerting: warning log, counter, open-breaks gauge and a
   `ReconciliationBreakOpen` alert; stale-booking auto-close is a warning event (#323).
 - Schema-aware rollback: the previous release's images stay on the host, a
@@ -28,25 +57,6 @@ Merged on `main`, deployed continuously, not yet tagged.
   limitations (#351).
 - A tag-triggered release workflow, this changelog, one version source shown
   in `/health` and the desk footer (#353).
-
-### Changed
-- Frontend: every endpoint typed from the schema, one error boundary per view,
-  fetch failures shown as errors, hidden source maps, keyboard focus, dialog
-  semantics, contrast (#348, #349).
-- Docs: counts, diagram and screenshots match the 12-container stack (#350).
-
-### Security
-- Python images drop the unused base pip / setuptools / wheel, the only HIGH
-  scanner findings on our images (#304).
-
-## [1.0.0-rc.1] - unreleased
-
-The pre-release audit campaign (12 audits, 2026-08-01) and its fixes, shipped
-to prod between 2026-11-06 and 2026-11-10. This is the first version tagged
-under the release procedure; earlier local tags (`v1.0`, `v1.1.0` to
-`v1.12.0`, `oms-v1.0`) were never pushed and are archived as `archive/*`.
-
-### Added
 - Fail-closed pre-trade risk gate and a kill switch (`/admin/halt`); alerting
   through Alertmanager to SNS; host disk guard (#389).
 - IB session resilience and a ready gate; position, account and spot-order
@@ -65,6 +75,22 @@ under the release procedure; earlier local tags (`v1.0`, `v1.1.0` to
   weekly dependency scan with license gates (#405).
 
 ### Changed
+- **The app is not the trader.** No limit, reference level or suggested size
+  is computed by the application, and no confirmation is asked: an order is
+  refused on a fact or on a limit the trader typed. The automatic exit and the
+  automatic hedges are removed (#502, #505, #512).
+- The engines' health checks are cheap and their loops follow the market's
+  hours (#533).
+- An option order's limit crosses the live touch with room; buy legs go first
+  (#535, #548).
+- The repo layout: the eight Dockerfiles in one folder, the audit and planning
+  folders removed (#566, #579).
+- Dependencies: ib-insync replaced by ib-async; React 19, pandas 3, IB
+  Gateway 10.53.1a; Alloy replaces promtail (#437, #447, #451, #543).
+- Frontend: every endpoint typed from the schema, one error boundary per view,
+  fetch failures shown as errors, hidden source maps, keyboard focus, dialog
+  semantics, contrast (#348, #349).
+- Docs: counts, diagram and screenshots match the 12-container stack (#350).
 - Static-arbitrage checks on SVI / SSVI with a cross-tenor calendar check;
   sanitised Yang-Zhang, HAR and GARCH; standardised GMM features; one signal
   threshold at Arm and Submit (#402).
@@ -72,7 +98,25 @@ under the release procedure; earlier local tags (`v1.0`, `v1.1.0` to
   loops; mypy gated on shared, bus and persistence (#402).
 - fastapi 0.162 / starlette 1.10; vite 8, vitest 5, eslint 10 (#405).
 
+### Fixed
+- The deploy reloaded nginx after replacing its config file, and the running
+  container kept reading the old file: config changes were deployed and never
+  applied. The deploy now restarts nginx when the file changed (#579).
+- The position monitor runs again (it raised on every cycle with an open
+  booked position); the audit findings left open after the re-verification are
+  closed (#552, #556, #558, #562).
+- A close shown as rejected was live at the broker; the reconciler settles
+  orders on evidence; a late broker refusal ends the order with its reason
+  (#477, #499, #548).
+- The book nets and follows the contract lifecycle, and is corrected to the
+  broker; spot FX is a priced instrument; an unpriced position is named
+  (#470, #471, #475).
+- Risk panels revalue around the surface forward when the broker marks
+  nothing (#433, #434).
+
 ### Security
+- Python images drop the unused base pip / setuptools / wheel, the only HIGH
+  scanner findings on our images (#304).
 - Shared secret on the execution engine's internal routes, typed and bounded
   write bodies, rate limit keyed on the real client, login lockout, WebSocket
   Origin allowlist, nginx hardening, non-root images, fail-closed deploy
@@ -80,4 +124,4 @@ under the release procedure; earlier local tags (`v1.0`, `v1.1.0` to
 - Secrets redacted in every log line, opaque 500s (#382).
 
 [Unreleased]: https://github.com/valerian-drmt/fx-volatility-trading-system/compare/v1.0.0-rc.1...main
-[1.0.0-rc.1]: https://github.com/valerian-drmt/fx-volatility-trading-system/commits/main
+[1.0.0-rc.1]: https://github.com/valerian-drmt/fx-volatility-trading-system/releases/tag/v1.0.0-rc.1
