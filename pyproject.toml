@@ -18,7 +18,7 @@ dependencies = [
     # set is uv.lock; a major bump is a deliberate PR (docs/contributing/dependencies.md).
     "numpy>=1.26,<3",
     "scipy>=1.11,<2",
-    "pandas>=3.1.1,<4",
+    "pandas>=3.1.2,<4",
     "redis>=8.2.0,<9.0",
     "structlog>=26.1.0,<27.0",
     "pydantic>=2.14.4,<3.0",
@@ -31,9 +31,9 @@ dependencies = [
     # P2 observability — OTel SDK for distributed tracing → Tempo.
     # Auto-instrumentation for SQLAlchemy + Redis kept off-tree to avoid
     # forced wiring on test envs (engines import them explicitly).
-    "opentelemetry-api>=1.27,<2.0",
+    "opentelemetry-api>=1.45.3,<2.0",
     "opentelemetry-sdk>=1.27,<2.0",
-    "opentelemetry-exporter-otlp-proto-grpc>=1.27,<2.0",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.45.3,<2.0",
 ]
 
 # Optional dependency groups — one per container archetype, plus tooling.
@@ -99,7 +99,7 @@ dev = [
     "pytest-randomly>=3.15,<6",
     "freezegun>=1.4,<2",
     "pyyaml>=6.0.4,<7",   # tests parse obs/alerts.yml + alertmanager.yml (#342)
-    "hypothesis>=6.170.17,<7",  # property tests on the pricing kernel (#309)
+    "hypothesis>=6.170.27,<7",  # property tests on the pricing kernel (#309)
 ]
 
 # ─────────────────────────────────────────────────────────────────────
