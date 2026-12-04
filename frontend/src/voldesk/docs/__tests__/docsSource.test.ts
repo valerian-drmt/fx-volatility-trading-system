@@ -8,8 +8,8 @@ describe("docs navigation built from the git tree", () => {
     "docs/ops/runbooks.md",
     "docs/ops/alerting.md",
     "docs/architecture/data-flow.md",
-    "docs/audits/README.md",
-    "docs/audits/reports/01-security-findings.md",
+    "docs/hot-cold-path/01-problems.md",
+    "docs/hot-cold-path/README.md",
     "docs/diagrams/data-flow.svg", // not Markdown: not a page
     "README.md", // outside docs/: not a page
   ]);
@@ -19,14 +19,14 @@ describe("docs navigation built from the git tree", () => {
       ["", false],
       ["architecture", false],
       ["ops", false],
-      ["audits", true],
+      ["hot-cold-path", true],
     ]);
   });
 
   it("lists a folder's README first and names pages from their file", () => {
-    expect(nav.find((g) => g.id === "audits")?.pages.map((p) => p.path)).toEqual([
-      "audits/README.md",
-      "audits/reports/01-security-findings.md",
+    expect(nav.find((g) => g.id === "hot-cold-path")?.pages.map((p) => p.path)).toEqual([
+      "hot-cold-path/README.md",
+      "hot-cold-path/01-problems.md",
     ]);
     expect(nav.find((g) => g.id === "ops")?.pages.map((p) => p.title)).toEqual(["Alerting", "Runbooks"]);
     expect(pageTitle("architecture/data-flow.md")).toBe("Data flow");

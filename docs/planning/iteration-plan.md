@@ -8,7 +8,7 @@ iterations renumbered. Status lives on GitHub; this file holds the ordering
 and the reasoning, and is revised at the end of every iteration.
 
 - Board: https://github.com/users/valerian-drmt/projects/5
-- Sources: the audit campaign (`docs/audits/`, label `audit`), the hot / cold
+- Sources: the audit campaign (label `audit`; its reports were removed from the repo on 2026-12-04; it is in the git history), the hot / cold
   path programme (`docs/hot-cold-path/`, label `hot-cold-path`), three
   standalone tickets (#286, #287, #295), and the desk defects of 2026-11-06
   (#376 spot order stuck, #377 cross-table figures, #378 Logs tab 503,
@@ -39,7 +39,7 @@ and the reasoning, and is revised at the end of every iteration.
 One engineer plus Claude, about 3.5 focused days per week, so an iteration is
 **two weeks with about 7 engineering days**. The PR drip (2 to 3 per day) is
 never the limit: an iteration ships 6 to 10 PRs. Sixteen iterations cover the
-backlog; the v1.0 release gate (`docs/audits/reports/RELEASE-GATE-v1.0.md`)
+backlog; the v1.0 release gate (a file of the audit campaign, since removed)
 can close after iteration 15 if nothing new is found.
 
 ## Ordering rules
@@ -117,7 +117,7 @@ What is still owed, none of it a ticket today:
 | Tag `v1.0.0` | the owner: not now (decided 2026-12-03) |
 
 The re-verification of the audit findings against `main` was done on
-2026-12-03: `docs/audits/reports/REVERIFICATION-2026-12-03.md`.
+2026-12-03 (report removed from the repo on 2026-12-04; it is in the git history).
 
 ## The iterations
 

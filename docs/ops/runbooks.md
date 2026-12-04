@@ -2,7 +2,7 @@
 
 Reboot, rollback, restore and IB-session recovery for the prod host
 (`valeriandarmente.dev`, one EC2 instance, `COMPOSE_PROFILES=engines,ib,obs`).
-Promoted from the audit-08 draft (`docs/audits/reports/08-runbook-draft.md`)
+Promoted from the runbook draft of the 2026-08 audit campaign (removed from the repo on 2026-12-04; it is in the git history)
 and rewritten against the scripts as they are now (#346).
 
 > **Secrets rule.** No command here prints a secret. Never `docker inspect` a

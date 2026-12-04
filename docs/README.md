@@ -47,7 +47,7 @@ Format: hand-authored SVG, 1100 px wide, Helvetica, white ground, one palette
 `#fff3cd`, failure `#b02a37` / `#f8d7da`, ok `#146c43` / `#d1e7dd`). Each one is
 embedded as `![claim](../diagrams/x.svg)`: the alt text states the one claim the
 picture makes. No Mermaid (PyCharm's preview does not render it), no HTML.
-Every note outside `audits/` embeds at least one; the index at the end of this
+Every note embeds at least one; the index at the end of this
 page lists every diagram with the note that owns it.
 
 ## Architecture
@@ -142,7 +142,6 @@ Generated from the embeds in each note (one row per embed).
 | [`cicd-pipeline.svg`](diagrams/cicd-pipeline.svg) | [ops/deployment.md](ops/deployment.md) | CI/CD pipeline — push to build to deploy to smoke |
 | [`compose-topology.svg`](diagrams/compose-topology.svg) | [ops/local-stack.md](ops/local-stack.md) | Compose topology — services grouped by network |
 | [`data-flow.svg`](diagrams/data-flow.svg) | [architecture/data-flow.md](architecture/data-flow.md) | One tick to signal to order round-trip across the stack |
-| [`data-integrity-write-paths.svg`](diagrams/data-integrity-write-paths.svg) | [audits/05-data-integrity.md](audits/05-data-integrity.md) | A streamed row lands once on its natural key and a bad row is dead-lettered instead of sinking its batch, while open_position, account_history and open_position_history are written directly by their engines |
 | [`data-sources-terms.svg`](diagrams/data-sources-terms.svg) | [ops/data-terms.md](ops/data-terms.md) | Every source is attributed; the two open decisions are the raw IB quotes on the public desk (D1) and FRED release dates stored in Postgres (D2) |
 | [`database-er.svg`](diagrams/database-er.svg) | [architecture/database.md](architecture/database.md) | ER of the core trading tables |
 | [`dependency-update-flow.svg`](diagrams/dependency-update-flow.svg) | [ops/dependency-policy.md](ops/dependency-policy.md) | Every version change enters as a pull request against a lockfile or a digest, and the weekly scan's findings feed the same loop or an ignore list with a revisit date |
@@ -180,7 +179,6 @@ Generated from the embeds in each note (one row per embed).
 | [`redis-restart-loss.svg`](diagrams/redis-restart-loss.svg) | [ops/redis-durability.md](ops/redis-durability.md) | A Redis restart costs cache freshness and the pub/sub frames published while db-writer is down; the trading record in Postgres loses nothing |
 | [`regime-state-machine.svg`](diagrams/regime-state-machine.svg) | [vol-modeling/regime.md](vol-modeling/regime.md) | The regime label is recomputed from scratch every cycle; only the gate remembers three cycles |
 | [`secrets-flow.svg`](diagrams/secrets-flow.svg) | [ops/secrets.md](ops/secrets.md) | Secrets reach a container's RAM from Parameter Store over the host's instance role or the laptop's MFA profile; the GitHub deploy role only carries non-secret config |
-| [`security-order-path-gates.svg`](diagrams/security-order-path-gates.svg) | [audits/01-security.md](audits/01-security.md) | Three gates stand between the internet and an IB order: nginx, the trader cookie on every write, the internal token on the execution engine |
 | [`security-trust-boundaries.svg`](diagrams/security-trust-boundaries.svg) | [ops/security.md](ops/security.md) | Only nginx faces the internet; the api gates writes on the trader cookie, the execution engine on a shared token, the Docker socket sits behind a read-only proxy, and Grafana and the IB Gateway are loopback-only |
 | [`signal-pipeline.svg`](diagrams/signal-pipeline.svg) | [vol-modeling/pca-signals.md](vol-modeling/pca-signals.md) | PCA signal pipeline: surface to PCA to z-score to regime gate to signals |
 | [`signal-to-submit-sequence.svg`](diagrams/signal-to-submit-sequence.svg) | [strategy/signals-to-trades.md](strategy/signals-to-trades.md) | The preview arms on five pre-submit checks; the submit takes a lock, revalidates, and passes the pre-trade gate before any order exists |
@@ -188,7 +186,6 @@ Generated from the embeds in each note (one row per embed).
 | [`system-containers.svg`](diagrams/system-containers.svg) | [architecture/overview.md](architecture/overview.md) | System containers: api, 6 engines, redis, postgres, nginx, frontend, ib-gateway, obs |
 | [`system-containers.svg`](diagrams/system-containers.svg) | [pictures/README.md](pictures/README.md) | The current container topology: nginx in front of the frontend and the api, six engines on Redis and Postgres, one IB Gateway, the obs profile alongside |
 | [`system-context.svg`](diagrams/system-context.svg) | [architecture/overview.md](architecture/overview.md) | System context: trader, the desk, IB, event sources, SSM |
-| [`test-coverage-map.svg`](diagrams/test-coverage-map.svg) | [audits/07-test-coverage.md](audits/07-test-coverage.md) | Pure code carries a 95 % coverage floor while the four engines that talk to IB sit between 22 and 59 %, and only seven layers are reached by a live Postgres, Redis, IB or browser test |
 | [`units-map.svg`](diagrams/units-map.svg) | [vol-modeling/units.md](vol-modeling/units.md) | Which unit at which layer: points at IB, fractions on the surface, dollars in the desk |
 | [`vol-surface.svg`](diagrams/vol-surface.svg) | [vol-modeling/volatility-surface.md](vol-modeling/volatility-surface.md) | Vol surface build: chain to SVI/PCHIP to SSVI to display pillars to surface-Z and fair smile |
 | [`ws-redis-bridge.svg`](diagrams/ws-redis-bridge.svg) | [architecture/websockets.md](architecture/websockets.md) | One bridge task in the api subscribes to every forwarded Redis channel, and the connection manager sends each message only to the sockets of its channel |

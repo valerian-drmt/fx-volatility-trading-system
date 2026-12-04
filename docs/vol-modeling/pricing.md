@@ -79,4 +79,4 @@ and the rates come from a feed with a freshness contract like the surface.
 
 - [units.md](units.md): the scaling of every greek and P&L term.
 - [volatility-surface.md](volatility-surface.md): where `sigma` comes from.
-- `docs/audits/reports/02-quant-models-findings.md`: QM-01, QM-09, QM-14.
+- Findings QM-01, QM-09 and QM-14 of the 2026-08 quant-model audit (report removed from the repo on 2026-12-04; it is in the git history).

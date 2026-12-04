@@ -1,7 +1,8 @@
 # Security boundary
 
 What is public, what needs the trader cookie, what only the api may call, and
-why. Audit 01 (`docs/audits/01-security.md`) drove this page; the decisions
+why. The security audit of the 2026-08 campaign drove this page (its report was
+removed from the repo on 2026-12-04; it is in the git history); the decisions
 below are the ones it asked to be written down (#300, #299, #296, #298, #301,
 #302).
 
