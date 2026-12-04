@@ -47,18 +47,39 @@ function NavList({
   // shown. Everything else stays folded: eight section names fit on a screen,
   // seventy page names do not.
   const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  // The section that holds the page shown is open by itself. The reader may
+  // fold it: that holds for as long as the same page is shown, and opening
+  // another page unfolds it again.
+  const [foldedAt, setFoldedAt] = useState<{ id: string; page: string } | null>(null);
   const [query, setQuery] = useState("");
   const root = groups.find((g) => g.id === "");
   const sections = filterNav(groups, query).filter((g) => g.id !== "");
   const searching = query.trim() !== "";
   const holds = (g: DocGroup): boolean => g.home === current || g.pages.some((p) => p.path === current);
-  const toggle = (id: string): void =>
+  const setOpen = (id: string, on: boolean): void =>
     setOpened((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
+  const isFolded = (g: DocGroup): boolean => foldedAt?.id === g.id && foldedAt.page === current;
+  const isOpenNow = (g: DocGroup): boolean => (holds(g) ? !isFolded(g) : opened.has(g.id));
+  // One click, one meaning: an open section folds, a folded one opens. Opening
+  // a section the reader is not in also shows its own page.
+  const clickSection = (g: DocGroup): void => {
+    if (isOpenNow(g)) {
+      if (holds(g)) setFoldedAt({ id: g.id, page: current });
+      setOpen(g.id, false);
+      return;
+    }
+    if (holds(g)) {
+      setFoldedAt(null);
+      return;
+    }
+    setOpen(g.id, true);
+    if (g.home) open(g.home);
+  };
   return (
     <nav className="docs-nav" aria-label="Documentation pages">
       <input
@@ -79,21 +100,14 @@ function NavList({
         </button>
       )}
       {sections.map((g) => {
-        const isOpen = searching || opened.has(g.id) || holds(g);
+        const isOpen = searching || isOpenNow(g);
         return (
           <div key={g.id} className={"docs-section " + (holds(g) ? "current" : "")}>
             <button
               className={"docs-section-head " + (g.home === current ? "on" : "")}
               aria-expanded={isOpen}
               aria-current={g.home === current ? "page" : undefined}
-              onClick={() => {
-                // Opening a section shows its own page; closing it only folds.
-                if (isOpen && g.home !== current && !searching) toggle(g.id);
-                else {
-                  if (!opened.has(g.id)) toggle(g.id);
-                  if (g.home) open(g.home);
-                }
-              }}
+              onClick={() => clickSection(g)}
               title={g.home ? `docs/${g.home}` : g.label}
             >
               <span className="docs-caret" aria-hidden="true">

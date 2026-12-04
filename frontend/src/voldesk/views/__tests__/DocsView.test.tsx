@@ -91,6 +91,28 @@ describe("DocsView", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/No page at .*missing.md/));
   });
 
+  it("folds an open section on a click and opens it again on the next", async () => {
+    // Reported on prod: a click opened a section and no click closed it.
+    const go = vi.fn();
+    const { rerender } = render(<DocsView path="" go={go} />);
+    const head = await screen.findByRole("button", { name: /operations/i });
+    fireEvent.click(head); // folded -> opens, and shows the section's first stop
+    expect(head).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Runbooks" })).toBeInTheDocument();
+    fireEvent.click(head); // open -> folds
+    expect(head).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Runbooks" })).toBeNull();
+
+    // The section that holds the page shown folds too, and unfolds on the next click.
+    rerender(<DocsView path="operations/runbooks.md" go={go} />);
+    const current = await screen.findByRole("button", { name: /operations/i });
+    await waitFor(() => expect(current).toHaveAttribute("aria-expanded", "true"));
+    fireEvent.click(current);
+    expect(current).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(current);
+    expect(current).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("still shows the page when the list of pages cannot be read", async () => {
     server.use(http.get(TREE, () => new HttpResponse(null, { status: 403 })));
     render(<DocsView path="" go={vi.fn()} />);
