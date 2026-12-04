@@ -82,7 +82,7 @@ Acceptance, after about two minutes:
 systemctl status fxvol-compose.service --no-pager         # active (exited)
 cd /opt/fxvol && sudo docker compose ps --format '{{.Name}} {{.Status}}' | grep -v healthy   # expect empty
 sudo docker compose ps --format '{{.Name}}' | grep -c -E 'execution|ib-gateway|prometheus'   # 3: the three profiles came up
-grep -c EnvironmentFile /etc/systemd/system/fxvol-compose.service                            # 0 since 2026-12-04
+grep -c '^EnvironmentFile' /etc/systemd/system/fxvol-compose.service                         # 0 since 2026-12-04 (the anchor skips the comment that names it)
 ```
 ```powershell
 .\scripts\aws\ec2.ps1 health
