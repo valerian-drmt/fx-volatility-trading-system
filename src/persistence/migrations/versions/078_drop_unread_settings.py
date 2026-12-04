@@ -47,8 +47,10 @@ def downgrade() -> None:
         bind.execute(
             sa.text(
                 "INSERT INTO config_scalar (namespace, name, value, unit, description, is_active) "
-                "SELECT 'risk', :name, :value, :unit, :description, true "
-                "WHERE NOT EXISTS (SELECT 1 FROM config_scalar WHERE namespace = 'risk' AND name = :name)"
+                "SELECT 'risk', CAST(:name AS VARCHAR), CAST(:value AS DOUBLE PRECISION), "
+                "CAST(:unit AS VARCHAR), CAST(:description AS VARCHAR), true "
+                "WHERE NOT EXISTS (SELECT 1 FROM config_scalar "
+                "WHERE namespace = 'risk' AND name = CAST(:name AS VARCHAR))"
             ),
             {"name": name, "value": value, "unit": unit, "description": description},
         )
