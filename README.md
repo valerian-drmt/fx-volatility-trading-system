@@ -157,7 +157,7 @@ Shared Python libs under `src/` (no container of their own):
 
 Dependency direction is enforced by [`import-linter`](.importlinter) in CI (5 layered
 contracts: `core` pure, `bus`/`persistence` as adapters, `engines` never import `api`).
-Full diagrams live in [`docs/architecture/`](docs/architecture/).
+The map of every container, and a page per container, live in [`docs/`](docs/README.md).
 
 ---
 
@@ -320,7 +320,7 @@ fx-volatility-trading-system/
 │   └── aws/                        ec2.ps1 + load_secrets.sh
 ├── obs/                           Prometheus / Loki / Tempo / OTel + Grafana dashboards
 ├── tests/                         unit/ + integration/ (mirrors src/) + fixtures/
-└── docs/                          architecture · vol-modeling · strategy · execution · ops (+ diagrams/)
+└── docs/                          start-here · components · flows · concepts · operations · decisions · reference · contributing (+ diagrams/)
 ```
 
 ---
@@ -331,12 +331,17 @@ Full docs live in [`docs/`](docs/):
 
 | Section | Covers |
 |---|---|
-| [architecture/](docs/architecture/) | System overview, backend layout, data flow, frontend, database schema |
-| [vol-modeling/](docs/vol-modeling/) | PCA signals, SVI/SSVI surface, GARCH/HAR-RV forecasting, GMM regime (+ the runnable [PCA notebook](docs/concepts/notebooks/pca_signal_pipeline_explained.ipynb)) |
-| [strategy/](docs/strategy/) | Vol structures, signal→trade mapping, risk & P&L attribution |
-| [execution/](docs/execution/) | OMS, order lifecycle, IB integration |
-| [observability/](docs/observability/) | Metric conventions + operator runbooks |
-| [ops/](docs/ops/) | Local stack, AWS deployment, secrets |
+| [The map](docs/README.md) | Every container and who talks to whom; how to read the docs |
+| [start-here/](docs/start-here/what-it-does.md) | What the system does, a first-day path, the glossary |
+| [components/](docs/components/README.md) | One page per container: what it does, what it talks to, how it fails |
+| [flows/](docs/flows/README.md) | A quote to a signal, an order to a fill, a fill to P&L, a setting to the engines |
+| [concepts/](docs/concepts/README.md) | Volatility surface, PCA signals, regime, pricing, risk and VaR, structures |
+| [operations/](docs/operations/README.md) | Symptoms, runbooks, alerting, deployment, secrets, security, cost |
+| [decisions/](docs/decisions/README.md) | Why it is built this way |
+| [reference/](docs/reference/README.md) | WebSocket streams, database, units, metrics, data sources |
+| [contributing/](docs/contributing/README.md) | Local setup, code layout, git workflow, tests, releases |
+
+The same pages are on the site, in the **Docs** view of the left bar.
 
 The `/dev` console (live on the site) also renders the container graph + health, the
 DB schema, and the migration chain directly from the running system.
