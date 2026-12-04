@@ -37,6 +37,9 @@ export const SECTION_ORDER = [
   "contributing",
 ] as const;
 
+/** Folders that hold images, not pages: a note inside them is not listed. */
+const ASSET_FOLDERS = new Set(["diagrams", "pictures"]);
+
 export interface DocPage {
   /** path under `docs/`, e.g. `architecture/overview.md` */
   path: string;
@@ -80,6 +83,7 @@ export function buildNav(paths: string[]): DocGroup[] {
     const path = full.slice(DOCS_ROOT.length + 1);
     const slash = path.indexOf("/");
     const id = slash === -1 ? "" : path.slice(0, slash);
+    if (ASSET_FOLDERS.has(id)) continue;
     const list = groups.get(id) ?? [];
     list.push({ path, title: pageTitle(path) });
     groups.set(id, list);

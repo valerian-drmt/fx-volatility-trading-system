@@ -12,6 +12,7 @@ describe("docs navigation built from the git tree", () => {
     "docs/start-here/what-it-does.md",
     "docs/zz-notes/" + "later.md",
     "docs/diagrams/data-flow.svg", // not Markdown: not a page
+    "docs/pictures/README.md", // a note inside an image folder: not a section
     "README.md", // outside docs/: not a page
   ]);
 
