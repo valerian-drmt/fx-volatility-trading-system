@@ -69,6 +69,18 @@ def test_nginx_prod_redirects_http_and_terminates_tls():
     assert "Upgrade $http_upgrade" in conf
 
 
+@pytest.mark.unit
+def test_nginx_prod_follows_a_recreated_upstream():
+    """A container recreated by hand gets a new address: each upstream is
+    re-resolved through Docker's DNS (audit 08, OPS-15)."""
+    conf = _read("nginx.conf")
+    assert "resolver 127.0.0.11" in conf
+    for name, target in (("frontend_upstream", "frontend:8080"), ("api_upstream", "api:8000")):
+        block = conf.split(f"upstream {name}", 1)[1].split("}", 1)[0]
+        assert f"zone {name}" in block, name
+        assert f"server {target} resolve" in block, name
+
+
 def test_frontend_conf_refuses_source_maps() -> None:
     """#349: the build keeps maps hidden, the image drops them, nginx refuses any stray .map."""
     root = Path(__file__).resolve().parents[3]
