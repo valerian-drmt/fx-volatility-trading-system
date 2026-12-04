@@ -1,4 +1,6 @@
-# Architecture overview
+# What it does
+
+**Up:** [the map](../README.md)
 
 The FX Volatility Trading System trades **EUR/USD FX options**. It turns a live
 Interactive Brokers feed into a fitted volatility surface, a market regime, and

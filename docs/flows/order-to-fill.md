@@ -1,4 +1,8 @@
-# Order lifecycle
+# An order, from the click to the fill
+
+**Up:** [the map](../README.md) · [flows](README.md)
+
+![An order goes from the trader to the api's gate, to the execution engine's door, to the broker, and its fill comes back through the engine to Postgres and the desk](../diagrams/flow-order-overview.svg)
 
 This traces one structure from Submit, through IB placement and fills, to a
 booked position. The live path is

@@ -1,4 +1,8 @@
-# IB integration
+# IB gateway
+
+**Up:** [the map](../README.md) · [components](README.md)
+
+![Four engines connect to the IB gateway, each with its own client number; the gateway holds the one session with Interactive Brokers](../diagrams/component-ib-gateway.svg)
 
 Every service that touches the market opens its own connection to the IB Gateway
 via `ib_async`. The connection wrapper with backoff is

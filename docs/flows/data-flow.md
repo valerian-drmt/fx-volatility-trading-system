@@ -1,5 +1,8 @@
 # Data flow
 
+**Up:** [the map](../README.md) · [flows](README.md)
+
+
 Data moves in one direction at runtime: **Interactive Brokers → engines → Redis →
 db-writer → Postgres**, with the API reading from both Redis (live cache) and
 Postgres (history) and pushing to the frontend over REST + WebSockets. No engine

@@ -1,4 +1,13 @@
-# Order management (OMS)
+# execution-engine
+
+**Up:** [the map](../README.md) · [components](README.md)
+
+The only container that may send an order to the broker. This page describes
+how it manages orders (the OMS); the journey of one order is in
+[an order, from click to fill](../flows/order-to-fill.md), and why there is one
+door in [one door for orders](../decisions/one-door-for-orders.md).
+
+![The execution engine takes orders from the api and events from the IB gateway, places orders through one door, writes orders, fills and positions to Postgres and publishes to Redis](../diagrams/component-execution-engine.svg)
 
 The OMS books what the desk actually holds and keeps it reconciled against the
 IB mirror. Its truth model is **free legs**: a position is a pure fold of its own

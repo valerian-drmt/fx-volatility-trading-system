@@ -1,4 +1,14 @@
-# Redis durability: what is lost, when, and why that is acceptable
+# Redis
+
+**Up:** [the map](../README.md) · [components](README.md)
+
+The latest value of everything the engines compute, and the bus between
+containers. The rest of this page is about durability: what is lost, when,
+and why that is acceptable. Why Redis at all:
+[Redis as the bus](../decisions/redis-as-bus.md). Every key and its lifetime:
+[data flow](../flows/data-flow.md).
+
+![Engines set keys and publish on channels in Redis; the api, the db-writer and the engines read and subscribe](../diagrams/component-redis.svg)
 
 Redis is the bus and the last-value cache of the stack, never a system of
 record. Postgres holds every durable fact (trades, orders, positions, history,

@@ -1,4 +1,8 @@
-# Frontend
+# desk
+
+**Up:** [the map](../README.md) · [components](README.md)
+
+![The desk takes the trader's clicks, reads the api over REST and WebSocket, reads the docs from GitHub, and sends writes when signed in](../diagrams/component-desk.svg)
 
 The frontend is **voldesk** — a React 18 + Vite + strict-TypeScript trading desk,
 with state in zustand, a typed OpenAPI client, and Plotly for charts. It is served
