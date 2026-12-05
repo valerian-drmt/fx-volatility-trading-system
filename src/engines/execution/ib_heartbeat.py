@@ -7,15 +7,15 @@ Two background tasks owned by `engines.execution.main:lifespan` :
    * UPDATE the singleton ``ib_connection_state`` row (id=1) with
      ``is_connected``, ``last_heartbeat``, ``available_funds_usd``,
      ``buying_power_usd``, ``margin_used_usd``.
-   * If the state flips connected→disconnected, increment ``n_disconnects_24h``
-     and stamp ``last_disconnect_at``.
+   * If the state flips connected→disconnected, stamp ``last_disconnect_at``.
 
 2. ``stuck_order_watcher_loop`` — every ``STUCK_WATCH_INTERVAL_S`` (default
-   60 s) : pick all ``structure_orders`` rows still in
-   ``state = 'submitted'`` whose ``submitted_at`` is older
-   than ``stuck_after_seconds`` (default 600 s = 10 min). For each, log a
-   single ``execution_audit_log`` row at severity=critical. **No auto-cancel
-   in V1** (spec §7.4) — operator decides.
+   60 s) : pick the ``trade_order`` rows still in ``state = 'submitted'``
+   that left more than ``stuck_after_seconds`` ago (default 600 s = 10 min)
+   and that the broker never acknowledged. An acknowledged order is working
+   at the broker: a limit resting there is not stuck (#592). For each, write
+   one ``trade_event`` row at severity=critical, once per order. **No
+   auto-cancel in V1** (spec §7.4) — operator decides.
 
 Spec : ``docs/flows/order-to-fill.md``
 """
@@ -84,7 +84,6 @@ async def update_heartbeat_row(
         row.margin_used_usd = _pick_float(account_summary, "MaintMarginReq")
     if was_connected and not is_connected:
         row.last_disconnect_at = now
-        row.n_disconnects_24h = (row.n_disconnects_24h or 0) + 1
     return row.account_type
 
 
@@ -171,20 +170,18 @@ async def find_stuck_orders(
         .where(StructureOrder.state.in_(_STUCK_STATES))
         .where(StructureOrder.submitted_at.is_not(None))
         .where(StructureOrder.submitted_at < cutoff)
+        .where(StructureOrder.acknowledged_at.is_(None))
     )).scalars().all()
     return list(rows)
 
 
-async def _already_alerted_recently(
-    db: AsyncSession, order_id: int, now: datetime, dedup_window_s: float,
-) -> bool:
-    """Avoid spamming audit log : one alert per order per dedup_window."""
-    cutoff = now - timedelta(seconds=dedup_window_s)
+async def _already_alerted(db: AsyncSession, order_id: int) -> bool:
+    """One alert per order: the row says the order left and was never
+    acknowledged, repeating it every ten minutes added nothing."""
     existing = (await db.execute(
         select(TradeEvent.id)
         .where(TradeEvent.event_type == _STUCK_AUDIT_EVENT)
         .where(TradeEvent.order_id == order_id)
-        .where(TradeEvent.ts >= cutoff)
         .limit(1)
     )).scalar_one_or_none()
     return existing is not None
@@ -195,7 +192,6 @@ async def stuck_order_watcher_loop(
     *,
     interval_s: float = 60.0,
     stuck_after_seconds: float = 600.0,
-    dedup_window_s: float = 600.0,
 ) -> None:
     while True:
         try:
@@ -205,9 +201,7 @@ async def stuck_order_watcher_loop(
                     db, now=now, stuck_after_seconds=stuck_after_seconds,
                 )
                 for order in stuck:
-                    if await _already_alerted_recently(
-                        db, order.id, now, dedup_window_s,
-                    ):
+                    if await _already_alerted(db, order.id):
                         continue
                     age_s = (now - order.submitted_at).total_seconds() if order.submitted_at else 0.0
                     db.add(TradeEvent(
@@ -216,8 +210,8 @@ async def stuck_order_watcher_loop(
                         event_type=_STUCK_AUDIT_EVENT,
                         severity="critical",
                         description=(
-                            f"order {order.id} stuck in {order.state} "
-                            f"for {age_s:.0f}s (>{stuck_after_seconds:.0f}s)"
+                            f"order {order.id} left {age_s:.0f}s ago "
+                            f"(>{stuck_after_seconds:.0f}s) and the broker never acknowledged it"
                         ),
                         payload={
                             "order_id": order.id,

@@ -1083,7 +1083,6 @@ class IbConnectionState(Base):
     gateway_version: Mapped[str | None] = mapped_column(String(40))
     api_version: Mapped[str | None] = mapped_column(String(40))
     last_disconnect_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    n_disconnects_24h: Mapped[int] = mapped_column(Integer, default=0)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now(),
     )

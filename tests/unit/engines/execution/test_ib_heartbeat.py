@@ -3,10 +3,9 @@
 Cover the persistence-layer behaviours :
   * `update_heartbeat_row` writes/upserts the singleton, flips fields,
     and stamps `last_disconnect_at` on a connected → disconnected edge.
-  * `find_stuck_orders` returns only `submitted/acknowledged` orders past
-    the cutoff, ignoring filled/cancelled ones.
-  * `_already_alerted_recently` (via `stuck_order_watcher_loop` semantics)
-    dedups by `order_id` within the window.
+  * `find_stuck_orders` returns only `submitted` orders past the cutoff
+    that the broker never acknowledged, ignoring filled/cancelled ones.
+  * `_already_alerted` dedups by `order_id`: one alert per order (#592).
 
 Uses an in-memory aiosqlite DB so the test stays self-contained — no
 docker-compose, no Postgres.
@@ -107,7 +106,6 @@ async def test_update_heartbeat_row_marks_disconnect_on_edge():
         # tz-aware compare ; sqlite drops tzinfo so coerce both sides.
         last_disc = row.last_disconnect_at.replace(tzinfo=row.last_disconnect_at.tzinfo or UTC)
         assert last_disc.replace(tzinfo=None) == t1.replace(tzinfo=None)
-        assert row.n_disconnects_24h == 1
     finally:
         await engine.dispose()
 
@@ -131,11 +129,11 @@ async def test_find_stuck_orders_filters_by_state_and_age():
             db.add(struct)
             await db.flush()
 
-            # Stuck (acknowledged for 15 min)
+            # Acknowledged 15 min ago: a limit resting at the broker, NOT stuck (#592)
             db.add(StructureOrder(
                 id=1, structure_id=struct.id, leg_idx=0,
                 contract_type="call", side="BUY", qty=1, order_type="LMT",
-                limit_price=1.0, state="submitted", submitted_at=old,
+                limit_price=1.0, state="submitted", submitted_at=old, acknowledged_at=old,
             ))
             # Stuck (submitted, no ack yet, 15 min)
             db.add(StructureOrder(
@@ -143,7 +141,7 @@ async def test_find_stuck_orders_filters_by_state_and_age():
                 contract_type="put", side="BUY", qty=1, order_type="LMT",
                 limit_price=1.0, state="submitted", submitted_at=old,
             ))
-            # Recent acknowledged (should NOT trigger)
+            # Recent, no ack yet (should NOT trigger)
             db.add(StructureOrder(
                 id=3, structure_id=struct.id, leg_idx=2,
                 contract_type="call", side="SELL", qty=1, order_type="LMT",
@@ -161,8 +159,7 @@ async def test_find_stuck_orders_filters_by_state_and_age():
             stuck = await find_stuck_orders(
                 db, now=now, stuck_after_seconds=600.0,
             )
-        states = sorted(o.state for o in stuck)
-        assert states == ["submitted", "submitted"]
+        assert [o.id for o in stuck] == [2]
         # sqlite drops tzinfo ; coerce both sides to naive for the comparison.
         cutoff_naive = (now - timedelta(seconds=600)).replace(tzinfo=None)
         assert all(o.submitted_at.replace(tzinfo=None) < cutoff_naive for o in stuck)
@@ -170,8 +167,8 @@ async def test_find_stuck_orders_filters_by_state_and_age():
         await engine.dispose()
 
 
-async def test_already_alerted_recently_dedupes_by_order_id():
-    from engines.execution.ib_heartbeat import _already_alerted_recently
+async def test_already_alerted_dedupes_by_order_id_whatever_the_age():
+    from engines.execution.ib_heartbeat import _already_alerted
     from persistence.models import (
         StructureOrder,
         TradeEvent,
@@ -201,19 +198,15 @@ async def test_already_alerted_recently_dedupes_by_order_id():
                 id=1, structure_id=struct.id, order_id=order.id,
                 event_type="stuck_order_alert", severity="critical",
                 description="seeded", payload={"order_id": order.id},
-                ts=now - timedelta(minutes=2),
+                ts=now - timedelta(hours=14),
             ))
             await db.commit()
             order_id_kept = order.id
 
         async with maker() as db:
-            assert await _already_alerted_recently(
-                db, order_id_kept, now, dedup_window_s=600.0,
-            ) is True
+            assert await _already_alerted(db, order_id_kept) is True
             # Order with no prior alert → not deduped
-            assert await _already_alerted_recently(
-                db, 999999, now, dedup_window_s=600.0,
-            ) is False
+            assert await _already_alerted(db, 999999) is False
     finally:
         await engine.dispose()
 
