@@ -9,6 +9,16 @@ pull requests; the issues they close carry the detail.
 
 Merged on `main`, deployed continuously, not yet tagged.
 
+### Fixed
+- The stuck-order watcher writes its critical `stuck_order_alert` row once per
+  order, and only for an order the broker never acknowledged. A limit resting
+  at the broker is working, not stuck: two of them had written 270 critical
+  rows in four days (#592).
+
+### Removed
+- `runtime_ib_session.n_disconnects_24h` (migration 079): the counter was never
+  windowed or reset and nothing read it (#591).
+
 ## [1.0.0] - 2026-12-05
 
 The release candidate promoted: the code of `1.0.0-rc.1` plus the fix and the

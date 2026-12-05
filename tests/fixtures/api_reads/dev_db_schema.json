@@ -4492,17 +4492,6 @@
     },
     {
      "comment": null,
-     "default": null,
-     "fk": false,
-     "indexed": false,
-     "name": "n_disconnects_24h",
-     "nullable": false,
-     "pk": false,
-     "type": "INTEGER",
-     "unique": false
-    },
-    {
-     "comment": null,
      "default": "now()",
      "fk": false,
      "indexed": false,
@@ -4515,7 +4504,7 @@
    ],
    "comment": "Singleton row tracking the IB session state \u2014 heartbeat, account type (paper/live), cash + margin. UPDATE-in-place every ~10 s.",
    "composite_unique": [],
-   "n_columns": 14,
+   "n_columns": 13,
    "name": "runtime_ib_session"
   },
   {

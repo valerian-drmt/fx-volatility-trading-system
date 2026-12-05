@@ -18,7 +18,7 @@ scripts and has not been exercised yet.
 |---|---|
 | [Orientation](#0-orientation) | 2026-11-14 |
 | [Reboot](#1-reboot) | 2026-11-14 |
-| [Rollback](#2-rollback) | 2026-11-14 (past a migration), 2026-12-03 (plain) |
+| [Rollback](#2-rollback) | 2026-11-14 (past a migration), 2026-12-03 and 2026-12-05 (plain) |
 | [Restore](#3-restore-from-backup) | 2026-12-03: test restore (3.1), 65 s. 2026-12-04: real restore over the live database (3.2), 51 s |
 | [IB session recovery](#4-ib-session-recovery) | 2026-11-14 (manual recovery 4.3); the volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
 
@@ -187,6 +187,14 @@ one dropped an empty table).
 the previous release live in 2 min 8 s, `/health` reported `bb6318dd`, ready
 200, database and Redis OK. Roll forward to `27e5911f` in 2 min 5 s, same
 checks. Each run was left to end before the next command.
+
+**Walked:** 2026-12-05, the plain path again, as the last check before the
+`v1.0.0` tag (#588), on the pair `dbee88de` (`1.0.0rc1`) and `08053132`
+(`1.0.0`), no migration between them. The deploy was launched with
+`gh workflow run deploy.yml -f deploy_sha=<sha>`, which is what
+`ec2.ps1 deploy -Sha` does. Back to `dbee88de` in 127 s, forward to
+`08053132` in 135 s; after each run `/health` reported the commit and its
+version, and `/health/extended` the database, Redis and the six engines OK.
 
 ## 3. Restore from backup
 
