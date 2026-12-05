@@ -9,6 +9,25 @@ pull requests; the issues they close carry the detail.
 
 Merged on `main`, deployed continuously, not yet tagged.
 
+## [1.0.0] - 2026-12-05
+
+The release candidate promoted: the code of `1.0.0-rc.1` plus the fix and the
+documentation below. Before the cut, on 2026-12-05 (FX closed): the health
+routes, eight days of alerts, the reconciliation breaks, the db-writer dead
+letters and the nightly gateway restarts were checked on prod, and a rollback
+then a roll forward were run on the release pair (#588).
+
+Paper account only, delayed market data: see Known limitations in the README.
+
+### Fixed
+- A click on an open Docs section folds it (#583).
+
+### Changed
+- Docs: one shape per kind of thing in every diagram, containers under their
+  compose names, observability drawn as a zone of nine containers (#585).
+- Docs: the notebook folder is removed; the README's links into `docs/`
+  follow the eight sections (#587).
+
 ## [1.0.0-rc.1] - 2026-12-04
 
 The first version tagged under the release procedure. It carries the
@@ -123,5 +142,6 @@ Paper account only, delayed market data: see Known limitations in the README.
   secrets, SHA-pinned actions (#395).
 - Secrets redacted in every log line, opaque 500s (#382).
 
-[Unreleased]: https://github.com/valerian-drmt/fx-volatility-trading-system/compare/v1.0.0-rc.1...main
+[Unreleased]: https://github.com/valerian-drmt/fx-volatility-trading-system/compare/v1.0.0...main
+[1.0.0]: https://github.com/valerian-drmt/fx-volatility-trading-system/releases/tag/v1.0.0
 [1.0.0-rc.1]: https://github.com/valerian-drmt/fx-volatility-trading-system/releases/tag/v1.0.0-rc.1
