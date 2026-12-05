@@ -17,7 +17,7 @@ scripts and has not been exercised yet.
 | Procedure | Walked |
 |---|---|
 | [Orientation](#0-orientation) | 2026-11-14 |
-| [Reboot](#1-reboot) | 2026-11-14 |
+| [Reboot](#1-reboot) | 2026-11-14, 2026-12-05 (boot unit without `EnvironmentFile`) |
 | [Rollback](#2-rollback) | 2026-11-14 (past a migration), 2026-12-03 and 2026-12-05 (plain) |
 | [Restore](#3-restore-from-backup) | 2026-12-03: test restore (3.1), 65 s. 2026-12-04: real restore over the live database (3.2), 51 s |
 | [IB session recovery](#4-ib-session-recovery) | 2026-11-14 (manual recovery 4.3); the volume-drift recovery (2026-07-31) and the competing-session diagnosis (2026-10-10) were done live |
@@ -91,8 +91,7 @@ grep -c '^EnvironmentFile' /etc/systemd/system/fxvol-compose.service            
 
 The last two bash lines test the unit without `EnvironmentFile` (audit 08,
 OPS-19): compose alone reads `/opt/fxvol/.env`, so the engines, the gateway
-and the obs containers must be there after a boot. Not yet walked with the
-new unit.
+and the obs containers must be there after a boot. Walked on 2026-12-05.
 
 If nginx stays down: `sudo docker compose up -d --force-recreate nginx`.
 
@@ -113,6 +112,18 @@ later, every container with a health check was healthy; the five without one
 (alloy, docker-socket-proxy, loki, otel-collector, tempo) were up. No manual
 step, nginx did not need a recreate. Not measured: the time from the
 `reboot` command itself, and how many times nginx restarted on the way.
+
+**Walked:** 2026-12-05 (Saturday, FX closed), the first reboot with the boot
+unit that has no `EnvironmentFile` line (#590), on release `82f6322d`
+(`1.0.0`, schema head 079). `fxvol-compose.service` was active (exited) at
+20:07:16 UTC, `docker compose up -d --remove-orphans` ending with status 0.
+Checked 11 minutes later: every container with a health check was healthy,
+the five without one (alloy, docker-socket-proxy, loki, otel-collector,
+tempo) were up, the three profiles were there (count 3) and the unit file
+had no `EnvironmentFile` line (count 0). `/health/extended` reported the
+database, Redis and the six engines OK. No manual step. Not measured again:
+the time from the `reboot` command to all healthy, and the nginx restarts;
+`inventory` was not run after the boot.
 
 ## 2. Rollback
 
