@@ -2,15 +2,14 @@
 
 This is the signal core of the desk. Each vol-engine cycle turns the current
 implied-vol surface into three orthogonal factors, standardises them against
-their own recent history, gates them by regime, and emits at most three
-tradeable signals. All the maths is pure `numpy` in
+their own recent history, and emits at most three tradeable signals. All the maths is pure `numpy` in
 [`src/core/vol/pca_engine.py`](../../src/core/vol/pca_engine.py) — the engine
 ([`src/engines/vol/engine.py`](../../src/engines/vol/engine.py),
 `_compute_pca_signals`) only supplies history from Postgres and persists the
 output.
 
 
-![PCA signal pipeline: surface to PCA to z-score to regime gate to signals](../diagrams/signal-pipeline.svg)
+![PCA signal pipeline: surface to PCA to z-score to label to the actionability gates to signals](../diagrams/signal-pipeline.svg)
 
 ## 1. The 30-D observation
 
@@ -122,13 +121,23 @@ trades.
 **Coherence** (`check_coherence`) flags a PC1/PC2 direction contradiction (one
 CHEAP, the other EXPENSIVE) as informational only; it never blocks.
 
-## 6. Regime gating
+## 6. The regime does not filter signals
 
-Actionability answers "is this signal real?"; the [regime gate](regime.md)
-answers "are we allowed to trade it, and how big?". `gate_decision` returns a
-`size_mult` in `{0.0, 0.5, 0.7, 1.0}` — `pre_event` and unstable regimes force
-`0.0`, `stressed` sizes to `0.7`, an active event dampener to `0.5`, `calm` to
-full `1.0`. The two gates are independent and both must pass.
+Nothing in the signal pipeline reads the [regime](regime.md): a signal's
+z-score, label and `actionable` flag are the same in `calm`, `stressed` and
+`pre_event`, and the Signals view shows them unchanged.
+
+The regime acts later, on the order built from a signal:
+
+- **Preview** (`core/trade_preview.py`): the `regime_not_pre_event` check
+  refuses a new entry while the label is `pre_event` (reason
+  `regime_pre_event`). `compute_sizing` also multiplies its quantity by the
+  label (`regime_mult`: calm 1.0, stressed 0.7) and by the event dampener (0.5
+  when a high-impact event is inside 5 days); in the manual mode the desk runs
+  today, the trader's `qty` overrides that result
+  (see [signals to trades](signals-to-trades.md)).
+- **Submit** (`core/execution/revalidation.py`): the same `pre_event` refusal
+  is checked again before the order leaves.
 
 ## 7. From factor to structure
 
@@ -150,5 +159,5 @@ active `PcaModel` exists the payload is a `bootstrap` state and nothing trades.
 ## See also
 
 - [Volatility surface](volatility-surface.md) — where the 30-D input comes from
-- [Regime detection](regime.md) — the gate on top of every signal
+- [Regime detection](regime.md) — blocks new entries in `pre_event`, at preview and submit
 - [Forecasting](forecasting.md) — realized-vol / VRP fair-value context
