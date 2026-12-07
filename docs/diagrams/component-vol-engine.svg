@@ -20,7 +20,7 @@
   <text x="125.0" y="211.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">ib-gateway</text>
   <text x="125.0" y="227.0" text-anchor="middle" fill="#3a3f47">EUR/USD option chain</text>
   <polygon points="43.0,299.0 220.0,299.0 207.0,357.0 30.0,357.0" fill="#fffaf0" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="125.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">analytics:regime_model</text>
+  <text x="125.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">analytics:pc3_history</text>
   <text x="125.0" y="339.0" text-anchor="middle" fill="#3a3f47">Redis key</text>
   <polygon points="818.0,75.0 995.0,75.0 982.0,133.0 805.0,133.0" fill="#fffaf0" stroke="#b7791f" stroke-width="1.5"/>
   <text x="900.0" y="99.0" text-anchor="middle" font-weight="bold" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1c2026">latest_vol_surface</text>
@@ -35,8 +35,8 @@
   <text x="302.4" y="158.8" text-anchor="middle" font-size="11" fill="#3a3f47">spot</text>
   <rect x="280.6" y="207.0" width="43.6" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
   <text x="302.4" y="219.5" text-anchor="middle" font-size="11" fill="#3a3f47">quotes</text>
-  <rect x="262.3" y="267.7" width="80.2" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
-  <text x="302.4" y="280.2" text-anchor="middle" font-size="11" fill="#3a3f47">regime model</text>
+  <rect x="265.4" y="267.7" width="74.1" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
+  <text x="302.4" y="280.2" text-anchor="middle" font-size="11" fill="#3a3f47">PC3 history</text>
   <rect x="697.7" y="146.3" width="49.7" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>
   <text x="722.6" y="158.8" text-anchor="middle" font-size="11" fill="#3a3f47">surface</text>
   <rect x="697.7" y="207.0" width="49.7" height="17" rx="3" fill="#ffffff" stroke="#d5d9df"/>

@@ -29,7 +29,7 @@ const ENGINE_META: Record<string, { label: string; meta: string }> = {
   risk_engine: { label: "risk-engine", meta: "greeks · stress" },
   db_writer: { label: "db-writer", meta: "batch insert · Postgres" },
   execution: { label: "exec-engine", meta: "IB · orders" },
-  analytics_engine: { label: "analytics-engine", meta: "regime · PCA refit" },
+  analytics_engine: { label: "analytics-engine", meta: "PCA snapshot · rollups" },
 };
 const ENGINE_META_BY_LABEL: Record<string, string> = Object.fromEntries(
   Object.values(ENGINE_META).map((m) => [m.label, m.meta]),

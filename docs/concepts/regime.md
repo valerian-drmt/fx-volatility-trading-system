@@ -1,17 +1,14 @@
-# Regime detection — GMM on [vol_of_vol, vol_level, term_slope]
+# Regime detection — a threshold rule on [vol_level, vol_of_vol, term_slope]
 
 Every signal the desk generates is gated by a market regime. Three regimes —
 **calm**, **stressed**, **pre_event** — are inferred from three volatility
 features, and the regime decides both *whether* a signal may trade and *how big*.
-This doc covers the feature construction, the two classifiers (a threshold
-heuristic in production and a shadow-mode GMM), and the gate that maps a regime to
-a size multiplier.
+This doc covers the feature construction, the classifier (a threshold rule)
+and the gate that maps a regime to a size multiplier.
 
-Code: [`core/vol/gmm_regime.py`](../../src/core/vol/gmm_regime.py),
-[`core/vol/regime_engine.py`](../../src/core/vol/regime_engine.py),
+Code: [`core/vol/regime_engine.py`](../../src/core/vol/regime_engine.py),
 `detect_regime` in [`core/vol/vrp.py`](../../src/core/vol/vrp.py). The vol-engine
-(`_compute_regime`, `_fit_and_infer_gmm`) supplies history and persists the
-snapshot.
+(`_compute_regime`) supplies history and persists the snapshot.
 
 ## 1. The three features
 
@@ -29,9 +26,9 @@ observations — with `N < 30` the sample σ̂ has > 50 % sampling variance and 
 `|z| > 2` is trivially obtained, so the panel stays grey for the first ~90 minutes
 of engine uptime rather than raising meaningless alerts.
 
-## 2. Production classifier — the threshold heuristic
+## 2. The classifier — the threshold rule
 
-`detect_regime(vol_level_pct, vol_of_vol_pct, term_slope_pct)` is the **active**
+`detect_regime(vol_level_pct, vol_of_vol_pct, term_slope_pct)` is the only
 classifier (`method = "threshold_heuristic"`):
 
 ```python
@@ -45,40 +42,14 @@ return "calm"
 future term-structure regime). Any `None` feature is ignored; the default is
 `calm`.
 
-## 3. Shadow classifier — the 3-component GMM
+Until 2026-12-07 a 3-component Gaussian mixture ran in shadow beside this
+rule: the analytics engine fitted it hourly and the vol engine stored its
+probabilities in `regime_snapshot_history.p_calm / p_stressed / p_pre_event`.
+It was never promoted (trained on a calm-only window, its components did not
+correspond to real regimes) and nothing read its output, so it was removed
+with its columns (migration 080).
 
-`fit_gmm` / `infer_proba` fit a `sklearn.mixture.GaussianMixture` with
-`n_components=3`, `covariance_type="full"`, `random_state=42`, and
-`reg_covar=0.5` (a numerical-stability regulariser for the small-N,
-tightly-clustered calm-only windows the desk trains on). It needs
-`MIN_OBS_GMM = 50` observations.
-
-Components are mapped to labels **deterministically** by sorting on mean
-`vol_level` — lowest = calm, highest = stressed, middle = pre_event
-(`_map_components_to_labels`) — so labels stay stable across re-fits.
-`infer_proba` returns `(p_calm, p_stressed, p_pre_event)`.
-
-The GMM runs in **shadow mode**: its probabilities are persisted to
-`regime_snapshots.p_calm/p_stressed/p_pre_event` for offline backtest comparison,
-but the live `_regime` payload keeps `probabilities: None` and the label is always
-the threshold heuristic. Rationale: with a calm-only training window the GMM
-components do not correspond to real regimes — the mapping is mathematically
-defined but semantically empty until the data spans a traversed event. In the
-engine the GMM fits on just 2 features (`vol_level`, `vol_of_vol`) because
-`term_slope` is mostly NULL during bootstrap.
-
-### Standardised features (#314)
-
-The three features live on different scales (vol level in percent points,
-vol-of-vol and term slope much smaller), and the old `reg_covar = 0.5` on raw
-units swamped the two small ones. `fit_gmm` now standardises each column
-(mean / std, a constant column keeps std 1) before the fit, with
-`reg_covar = 1e-3` on the z-scores; the scale travels with the serialised
-model so the vol engine standardises the live observation the same way. A
-model published before this change carries no scale and is evaluated in raw
-units until the next refit.
-
-## 4. The gate — regime to size multiplier
+## 3. The gate — regime to size multiplier
 
 `gate_decision(label, event_dampener, history_labels)` is the final authorization,
 and it enforces **stability first**:
@@ -112,10 +83,9 @@ The label itself has no memory: `detect_regime` runs on each vol-engine cycle
 `gate_decision`, which reads the current label plus the two before it. Its
 result is served by `GET /regime/state` and logged by the vol engine; the
 trade preview does not call it (it refuses `pre_event` through its own
-`regime_not_pre_event` check and scales its limits with
-`apply_regime_to_limits`).
+`regime_not_pre_event` check; the regime scales no limit).
 
-## 5. Event dampener
+## 4. Event dampener
 
 When a high-impact EU/US macro event (from the events pipeline) is closer than
 `EVENT_DAMPENER_DAYS = 5`, `event_dampener` is set. It halves sizing (`0.5`) even

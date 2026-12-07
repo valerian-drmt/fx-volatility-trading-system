@@ -27,27 +27,23 @@ async def test_run_cycle_survives_a_failing_step(monkeypatch):
             {"symbol": "EURUSD", "surface": make_surface()}
         ),
     })
-    # Sessions opened, in order : step1 (snapshot last-ts) then step3 (pc3 rows).
-    # step2 (_refit_gmm) is patched to raise before it opens a session.
+    # Step 1 (_collect_snapshot) is patched to raise before it opens a
+    # session, so the only session opened is step 2's (pc3 rows).
     now = datetime.now(UTC)
     sm = FakeSessionmaker([
-        FakeResult(scalar=None),                       # step1 : no prior snapshot
-        FakeResult(scalars=[make_snapshot_row(now)]),  # step3 : one valid snapshot
+        FakeResult(scalars=[make_snapshot_row(now)]),  # step2 : one valid snapshot
     ])
     engine = AnalyticsEngine(redis, sessionmaker=sm)
 
     async def _boom() -> None:
-        raise RuntimeError("gmm blew up")
+        raise RuntimeError("snapshot blew up")
 
-    monkeypatch.setattr(engine, "_refit_gmm", _boom)
+    monkeypatch.setattr(engine, "_collect_snapshot", _boom)
 
-    # Must not raise despite the middle step failing.
+    # Must not raise despite the first step failing.
     await engine.run_cycle()
 
-    # Step 1 still published the snapshot db_event.
-    frames = redis.db_events()
-    assert any(f["table"] == "pca_surface_snapshot_history" for f in frames)
-    # Step 3 still published the PC3 history.
+    # Step 1 produced nothing.
+    assert not any(f["table"] == "pca_surface_snapshot_history" for f in redis.db_events())
+    # Step 2 still published the PC3 history.
     assert keys.LATEST_PC3_HISTORY.format(symbol="EURUSD") in redis.sets
-    # Step 2 produced nothing.
-    assert keys.LATEST_REGIME_MODEL.format(symbol="EURUSD") not in redis.sets

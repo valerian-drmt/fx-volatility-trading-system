@@ -19,7 +19,7 @@ through a streaming web desk.** See [Known limitations](#known-limitations).
 </p>
 
 A 7-view React trading desk on top of 6 async Python engines: IB tick stream (delayed) →
-vol-surface fit (SVI / SSVI, GARCH, HAR-RV) → GMM regime + PCA signal z-scores →
+vol-surface fit (SVI / SSVI, GARCH, HAR-RV) → regime label + PCA signal z-scores →
 delta-hedged order submission → versioned audit trail in Postgres.
 
 ## 🔴 Live demo
@@ -55,7 +55,7 @@ behind an auth boundary. Every push to `main` redeploys it automatically (see
   → booked position) with idempotency and reconciliation against the IB mirror
 
 ### Volatility analytics
-- **Regime detector** — GMM on `[vol_of_vol, vol_level, term_slope]` → 3 regimes
+- **Regime detector** — threshold rule on `[vol_level, vol_of_vol]` → 3 regimes
   (calm / stressed / pre-event) driving sizing multipliers
 - **Surface fit** — SVI per tenor + SSVI global, butterfly + calendar no-arb checks,
   fair smile via EWMA on historical SVI params
@@ -112,7 +112,7 @@ otel-collector, opt-in via `--profile obs`).
              │     option chains       ┌────────────────┐     │   │
              ├─────(clientID 2)───────►│   vol-engine   │─────┘   │
              │                         │ SVI/SSVI/GARCH │         │
-             │                         │ HAR/PCA/GMM    │         │
+             │                         │ HAR/PCA/regime │         │
              │                         └────────────────┘         │
              │     positions+greeks    ┌────────────────┐         │
              ├─────(clientID 3)───────►│   risk-engine  │─────────┘
@@ -136,7 +136,7 @@ otel-collector, opt-in via `--profile obs`).
 | **`vol-engine`** | Chains → SVI/SSVI/GARCH/HAR surface (clientID 2) | `src/engines/vol/` |
 | **`risk-engine`** | Greeks + delta hedge (clientID 3) | `src/engines/risk/` |
 | **`db-writer`** | Redis → Postgres async sink | `src/engines/db_writer/` |
-| **`analytics-engine`** | Hourly GMM regime / PCA / PC3 batch + daily rollups (no IB) | `src/engines/analytics/` |
+| **`analytics-engine`** | Hourly PCA / PC3 batch + daily rollups (no IB) | `src/engines/analytics/` |
 | **`execution-engine`** | Order submission (clientID 5, :8001) | `src/engines/execution/` |
 
 Networks: `fxvol-public` (nginx), `fxvol-internal` (services), `fxvol-external` (IB
@@ -172,7 +172,7 @@ The map of every container, and a page per container, live in [`docs/`](docs/REA
 | Persistence | PostgreSQL 16 + SQLAlchemy 2 async + Alembic |
 | Cache + bus | Redis 7 (pub/sub + cache) |
 | IB connectivity | ib_async (async) |
-| Vol models | numpy, scipy, arch (GARCH), scikit-learn (GMM), custom SVI/SSVI |
+| Vol models | numpy, scipy, arch (GARCH), custom SVI/SSVI |
 | Secrets | AWS SSM Parameter Store + KMS |
 | CI / CD | GitHub Actions — ruff, pytest, import-linter, OpenAPI drift, vitest, Playwright; OIDC deploy to AWS EC2 |
 
@@ -304,8 +304,8 @@ fx-volatility-trading-system/
 ├── src/                           (PyPA src-layout, all Python)
 │   ├── api/                       → api container: main, 17 routers, ws, middleware, schemas, orchestration/events
 │   ├── engines/                   6 long-running services (market_data, vol, risk, db_writer, analytics, execution)
-│   ├── core/                      pure algos — vol (svi/ssvi/garch/har_rv/pca/gmm/…), pricing/bs, risk/greeks
-│   ├── persistence/               DB adapter — models (34 ORM classes), db, writer, migrations/ (84 revisions)
+│   ├── core/                      pure algos — vol (svi/ssvi/garch/har_rv/pca/regime/…), pricing/bs, risk/greeks
+│   ├── persistence/               DB adapter — models (34 ORM classes), db, writer, migrations/ (85 revisions)
 │   ├── bus/                       Redis adapter — client, publisher, channels, keys
 │   └── shared/                    config, logging, ib_connection, observability
 ├── frontend/                      React + TS + Vite — 7 voldesk views + a dev console (/dev)

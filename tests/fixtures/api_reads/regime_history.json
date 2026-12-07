@@ -8,10 +8,7 @@
   "term_slope_pct": 0.8463,
   "event_dampener": false,
   "days_to_next_event": 6.7431,
-  "next_event_type": "CPI_EU",
-  "p_calm": 0.0041,
-  "p_stressed": 0.0,
-  "p_pre_event": 0.9959
+  "next_event_type": "CPI_EU"
  },
  {
   "timestamp": "2026-11-10T16:04:56.343530Z",
@@ -22,10 +19,7 @@
   "term_slope_pct": 0.8629,
   "event_dampener": false,
   "days_to_next_event": 6.7452,
-  "next_event_type": "CPI_EU",
-  "p_calm": 0.0044,
-  "p_stressed": 0.0,
-  "p_pre_event": 0.9956
+  "next_event_type": "CPI_EU"
  },
  {
   "timestamp": "2026-11-10T16:01:56.343139Z",
@@ -36,9 +30,6 @@
   "term_slope_pct": 0.8636,
   "event_dampener": false,
   "days_to_next_event": 6.7472,
-  "next_event_type": "CPI_EU",
-  "p_calm": 0.0043,
-  "p_stressed": 0.0,
-  "p_pre_event": 0.9957
+  "next_event_type": "CPI_EU"
  }
 ]

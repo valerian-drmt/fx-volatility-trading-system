@@ -66,8 +66,8 @@ _ALLOWED_TABLES = frozenset(s.table for s in (*RISK_ENGINE_TABLES, *VOL_ENGINE_T
 # DI-21 / DI-37: the decision was never written). A test fails when an
 # append-only table is in neither list, so a new one cannot grow unnoticed.
 KEPT_FOR_EVER: dict[str, str] = {
-    "regime_snapshot_history": "input of the regime model's refit; about 12 MB for five months",
-    "feature_history": "input of the regime model's refit; about 7 MB for five months",
+    "regime_snapshot_history": "the regime label of every cycle and the 90 days of vol level the greek caps read; about 12 MB for five months",
+    "feature_history": "the ATM IV history the regime label's vol-of-vol and z-scores are computed from; about 7 MB for five months",
     "pca_surface_snapshot_history": "input of the PCA fit and of the rolling z-scores; about 1 MB for five months",
     "trade_event": "audit trail of every order action; about 1 MB for five months",
     "position_event": "audit trail of every position change; one row per fill",

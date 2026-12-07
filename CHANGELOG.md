@@ -18,6 +18,18 @@ Merged on `main`, deployed continuously, not yet tagged.
 ### Removed
 - `runtime_ib_session.n_disconnects_24h` (migration 079): the counter was never
   windowed or reset and nothing read it (#591).
+- The shadow GMM regime classifier: the hourly fit in the analytics engine, the
+  per-cycle inference in the vol engine, the `analytics:regime_model` Redis key,
+  `GET /regime/gmm/shadow`, the `probabilities` field of `GET /regime/state`,
+  the `p_*` fields of `GET /regime/history`, and the columns
+  `regime_snapshot_history.p_calm / p_stressed / p_pre_event` (migration 080, #599).
+  It was never promoted and nothing read its output. The regime label is the
+  threshold rule, as before.
+- `scikit-learn` from the `quant` extra (only the GMM imported it);
+  `threadpoolctl`, which it brought in, is now a direct dependency so the
+  analytics thread cap keeps working.
+- `capacity.training_window_days` from the config: only the GMM fit read it. A
+  stored version that still carries it loads as before.
 
 ## [1.0.0] - 2026-12-05
 

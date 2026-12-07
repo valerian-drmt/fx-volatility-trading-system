@@ -56,7 +56,7 @@
   <!-- analytics-engine -->
   <rect x="740" y="360" width="200" height="60" rx="8" fill="#d5e8d4" stroke="#82b366"/>
   <text x="840" y="386" text-anchor="middle" font-weight="bold">analytics-engine *</text>
-  <text x="840" y="404" text-anchor="middle">hourly GMM / PCA / PC3, rollups</text>
+  <text x="840" y="404" text-anchor="middle">hourly PCA / PC3, rollups</text>
 
   <!-- ib-gateway -->
   <rect x="900" y="500" width="200" height="60" rx="8" fill="#ffe6cc" stroke="#d79b00"/>

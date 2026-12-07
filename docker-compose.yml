@@ -363,7 +363,7 @@ services:
       dockerfile: infrastructure/docker/analytics.Dockerfile
     image: ${ANALYTICS_ENGINE_IMAGE:-fx-options-analytics-engine:local}
     container_name: fxvol-analytics
-    # HARD cpu cap. The hourly GMM refit + PCA snapshot + PC3 recompute used to
+    # HARD cpu cap. The hourly PCA snapshot + PC3 recompute used to
     # run inline in the vol-engine and spike BOTH t3.medium cores (the cascade).
     # Isolated here and capped to half a core, the batch can never saturate the
     # box — the real-time engines keep full speed and the kernel CFS spreads the
@@ -378,7 +378,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://fxvol:${DB_PASSWORD:?DB_PASSWORD is required}@postgres:5432/fxvol
       REDIS_URL: redis://:${REDIS_PASSWORD:-fxvol-dev}@redis:6379/0
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      # Cadence, training window, PCA snapshot gap, rollup cadence and thread
+      # Cadence, PCA snapshot gap, rollup cadence and thread
       # cap come from the capacity dial in Settings (#371), hot-reloaded over
       # config:changed; nothing to set here.
     depends_on:
@@ -388,7 +388,7 @@ services:
         condition: service_healthy
       vol-engine:
         # started, not healthy : analytics reads latest_vol_surface from Redis;
-        # if it's absent the snapshot step just skips (best-effort), GMM/PC3 read
+        # if it's absent the snapshot step just skips (best-effort), PC3 reads
         # Postgres independently. Soft ordering only.
         condition: service_started
     networks:

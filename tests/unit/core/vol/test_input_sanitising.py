@@ -1,17 +1,14 @@
 """Input sanitising and non-convergence (#312, audit 02#8 / 02#9): Yang-Zhang
 drops bad rows and uses n-1 periods, GARCH filters closes, honours the
 convergence flag and averages variance over [0, T], HAR seeds the projection
-from finite values; GMM standardises its features (#314, audit 02#12)."""
+from finite values."""
 from __future__ import annotations
-
-import json
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from core.vol.garch import fit_and_project_garch
-from core.vol.gmm_regime import FeatureScale, deserialize_gmm, fit_gmm, fit_scale, infer_proba, serialize_gmm
 from core.vol.har_rv import MONTHLY_LAG, HarCoef, fit_and_project_har, project_horizon
 from core.vol.yang_zhang import yang_zhang_rv_pct
 
@@ -152,49 +149,3 @@ def test_fit_and_project_har_survives_dirty_closes() -> None:
     assert set(out) == {"1M", "3M"}
     assert all(np.isfinite(v["sigma_har_pct"]) and v["sigma_har_pct"] > 0 for v in out.values())
 
-
-# ---- GMM ---------------------------------------------------------------------------------------------------
-
-def _clusters(n: int = 80, seed: int = 42, scale: tuple[float, float, float] = (1.0, 1.0, 1.0)) -> np.ndarray:
-    rng = np.random.default_rng(seed)
-    means = [(5.0, 1.0, 0.5), (9.0, 2.0, -3.0), (16.0, 5.0, 1.0)]
-    X = np.vstack([rng.normal(m, 0.8, size=(n, 3)) for m in means])
-    return X * np.asarray(scale)
-
-
-def test_gmm_standardises_features_and_the_scale_round_trips() -> None:
-    X = _clusters(scale=(1.0, 0.001, 1000.0))   # wildly different units
-    gmm, fit = fit_gmm(X)
-    assert gmm is not None and fit is not None and fit.scale is not None
-    assert all(s > 0 for s in fit.scale.std)
-    stressed = np.array([16.0, 5.0 * 0.001, 1.0 * 1000.0])
-    assert infer_proba(gmm, stressed, fit).label == "stressed"
-    calm = np.array([5.0, 1.0 * 0.001, 0.5 * 1000.0])
-    assert infer_proba(gmm, calm, fit).label == "calm"
-    gmm2, fit2 = deserialize_gmm(json.loads(json.dumps(serialize_gmm(gmm, fit))))
-    assert fit2.scale == fit.scale
-    assert infer_proba(gmm2, stressed, fit2) == infer_proba(gmm, stressed, fit)
-
-
-def test_gmm_constant_feature_and_nan_rows_are_handled() -> None:
-    X = _clusters()
-    X[:, 2] = 0.5                       # a constant feature: std 0 must not divide
-    X[3] = [np.nan, 1.0, 0.5]           # a NaN row is dropped, not propagated
-    gmm, fit = fit_gmm(X)
-    assert gmm is not None and fit is not None
-    assert fit.scale is not None and fit.scale.std[2] == 1.0 and fit.n_obs == len(X) - 1
-    res = infer_proba(gmm, np.array([16.0, 5.0, 0.5]), fit)
-    assert res.label == "stressed" and abs(res.p_calm + res.p_stressed + res.p_pre_event - 1.0) < 1e-6
-    assert fit_scale(np.array([[1.0, 2.0], [1.0, 4.0]])).std == (1.0, 1.0)
-
-
-def test_a_model_published_without_a_scale_still_infers_in_raw_units() -> None:
-    X = _clusters()
-    gmm, fit = fit_gmm(X)
-    payload = serialize_gmm(gmm, fit)
-    payload.pop("scale")
-    gmm2, fit2 = deserialize_gmm(payload)
-    assert fit2.scale is None
-    assert FeatureScale(mean=(0.0,), std=(1.0,)).apply(np.array([2.0]))[0] == 2.0
-    # it predicts (on standardised-space parameters, so labels may differ) without raising
-    assert infer_proba(gmm2, np.array([16.0, 5.0, 1.0]), fit2).label in {"calm", "pre_event", "stressed"}

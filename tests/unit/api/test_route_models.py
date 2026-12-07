@@ -65,7 +65,6 @@ CASES: list[tuple[str, str, Any]] = [
     ("dev_containers_metrics", "/api/v1/dev/containers/metrics", rm.DevContainersMetrics),
     ("regime_features", "/api/v1/regime/features", rm.RegimeFeatures),
     ("regime_transitions", "/api/v1/regime/transitions", rm.RegimeTransitions),
-    ("regime_gmm_shadow", "/api/v1/regime/gmm/shadow", rm.RegimeGmmShadow),
     ("signals_pca_state", "/api/v1/signals/pca/state", rm.SignalsPcaState),
     ("trade_structures", "/api/v1/trade/structures", list[rm.TradeStructuresRow]),
     ("trade_submitted", "/api/v1/trade/submitted", list[rm.TradeSubmittedRow]),

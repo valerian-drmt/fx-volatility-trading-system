@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1
 # Vol-engine service — installs the [quant] extra (transitively pulls
-# [ib]) for GARCH (arch) + GMM regime detection (scikit-learn) on top
-# of the IB stack.
+# [ib]) for GARCH (arch) on top of the IB stack.
 
 # Base images pinned by tag AND digest (#305, audit 10#6); Dependabot's
 # docker ecosystem refreshes both together. uv installs from uv.lock (#303).
@@ -39,7 +38,7 @@ COPY src/ ./src/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable --extra quant
 
-# Backfill scripts (one-shot data seeding, e.g. backfill_iv_history_for_gmm.py).
+# Repo scripts (one-shot data seeding and checks).
 COPY scripts/ ./scripts/
 
 RUN useradd -m -u 1002 fxvol && chown -R fxvol:fxvol /app

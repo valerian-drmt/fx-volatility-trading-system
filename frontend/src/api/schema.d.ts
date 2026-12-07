@@ -2011,38 +2011,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/regime/gmm/shadow": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Gmm Shadow Diagnostic
-         * @description Compare the shadow GMM outputs vs the active heuristic over the last N
-         *     snapshots. Used to decide when the GMM is good enough to take over the
-         *     label (``docs/concepts/regime.md``, switch criteria).
-         *
-         *     Returns :
-         *       - n_with_gmm : number of snapshots where GMM fitted (probabilities not null)
-         *       - agreement_ratio : fraction where argmax(p_*) == heuristic label
-         *       - cluster_sep_vol_of_vol : (μ_max - μ_min) of components on the vov axis,
-         *         a proxy for how distinct the 3 clusters are. Spec §13 requires
-         *         > 2 × max(σ_intra) before promoting GMM. We don't have σ_intra
-         *         from snapshots ; this number alone is informative on its own.
-         *       - by_label : breakdown {heuristic_label: {gmm_argmax: count}}
-         *       - ready_to_promote : boolean threshold check
-         */
-        get: operations["gmm_shadow_diagnostic_api_v1_regime_gmm_shadow_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/regime/history": {
         parameters: {
             query?: never;
@@ -2072,7 +2040,7 @@ export interface paths {
         };
         /**
          * State
-         * @description Current volatility regime (calm / stressed / pre-event) with its probabilities and the trade gate it implies, from the latest snapshots.
+         * @description Current volatility regime (calm / stressed / pre-event) and the trade gate it implies, from the latest snapshots.
          */
         get: operations["state_api_v1_regime_state_get"];
         put?: never;
@@ -2794,12 +2762,11 @@ export interface components {
         };
         /**
          * CapacityConfig
-         * @description The capacity dial: cadence, window, thread cap and chain-scan width of
+         * @description The capacity dial: cadence, thread cap and chain-scan width of
          *     the cold path, hot-reloaded over ``config:changed`` (#371 / #372).
          *
-         *     The analytics engine reads ``analytics_interval_min``,
-         *     ``training_window_days``, ``thread_cap`` (BLAS / scikit-learn threads via
-         *     ``threadpoolctl``), ``pca_snapshot_interval_min`` and ``rollup_interval_s``
+         *     The analytics engine reads ``analytics_interval_min``, ``thread_cap``
+         *     (BLAS threads via ``threadpoolctl``), ``pca_snapshot_interval_min`` and ``rollup_interval_s``
          *     at the start of each cycle; the vol engine reads ``strikes_per_side`` and
          *     ``max_concurrent_scans`` on every chain fetch (wing coverage against IB
          *     Gateway load: ``docs/concepts/volatility-surface.md``).
@@ -2841,11 +2808,6 @@ export interface components {
              * @default 1
              */
             thread_cap: number;
-            /**
-             * Training Window Days
-             * @default 90
-             */
-            training_window_days: number;
         };
         /** ClosePositionBody */
         ClosePositionBody: {
@@ -5505,49 +5467,6 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** RegimeGmmShadow */
-        RegimeGmmShadow: {
-            /** Agreement Ratio */
-            agreement_ratio?: number | null;
-            by_label?: components["schemas"]["RegimeGmmShadowByLabel"] | null;
-            /** N Total */
-            n_total?: number | null;
-            /** N With Gmm */
-            n_with_gmm?: number | null;
-            promotion_gates?: components["schemas"]["RegimeGmmShadowPromotionGates"] | null;
-            /** Ready To Promote */
-            ready_to_promote?: boolean | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /** RegimeGmmShadowByLabel */
-        RegimeGmmShadowByLabel: {
-            calm?: components["schemas"]["RegimeGmmShadowByLabelCalm"] | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /** RegimeGmmShadowByLabelCalm */
-        RegimeGmmShadowByLabelCalm: {
-            /** Pre Event */
-            pre_event?: number | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /** RegimeGmmShadowPromotionGates */
-        RegimeGmmShadowPromotionGates: {
-            /** Agreement Ratio Ok */
-            agreement_ratio_ok?: boolean | null;
-            /** Agreement Ratio Required */
-            agreement_ratio_required?: number | null;
-            /** Manual Check Needed */
-            manual_check_needed?: string | null;
-            /** N Required */
-            n_required?: number | null;
-            /** N With Gmm Ok */
-            n_with_gmm_ok?: boolean | null;
-        } & {
-            [key: string]: unknown;
-        };
         /** RegimeResponse */
         RegimeResponse: {
             /** Bootstrap */
@@ -5581,12 +5500,6 @@ export interface components {
             method?: string | null;
             /** Next Event Type */
             next_event_type?: string | null;
-            /** P Calm */
-            p_calm?: number | null;
-            /** P Pre Event */
-            p_pre_event?: number | null;
-            /** P Stressed */
-            p_stressed?: number | null;
             /** Term Slope Pct */
             term_slope_pct?: number | null;
             /**
@@ -5622,10 +5535,6 @@ export interface components {
             next_event_high?: components["schemas"]["NextEventOut"] | null;
             /** Next Event Type */
             next_event_type?: string | null;
-            /** Probabilities */
-            probabilities?: {
-                [key: string]: number;
-            } | null;
             /** Symbol */
             symbol: string;
             /**
@@ -9913,47 +9822,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Rate limited (per client IP; login also locks a username after repeated failures). See `Retry-After`. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    gmm_shadow_diagnostic_api_v1_regime_gmm_shadow_get: {
-        parameters: {
-            query?: {
-                symbol?: string;
-                n?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegimeGmmShadow"];
                 };
             };
             /** @description Validation Error */

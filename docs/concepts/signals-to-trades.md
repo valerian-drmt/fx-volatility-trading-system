@@ -63,7 +63,7 @@ code read: changing them changed nothing. They were removed
 
 ## Regime gate and sizing
 
-The GMM regime modulates the raw signal before it sizes a trade
+The regime label modulates the raw signal before it sizes a trade
 (see [vol-modeling/regime.md](regime.md)); its multipliers
 and the event horizon are constants of the regime engine, not settings.
 

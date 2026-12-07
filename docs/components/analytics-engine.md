@@ -5,20 +5,20 @@
 ## What it does
 
 It runs the work that is heavy and not urgent, so the engines on the trading
-path never wait for it. Hourly: a snapshot of the surface for the PCA, the
-fit of the regime model, the history of the third PCA mode. Every five
+path never wait for it. Hourly: a snapshot of the surface for the PCA and
+the history of the third PCA mode. Every five
 minutes: the portfolio rollups the desk reads (daily P&L, P&L attribution).
 
-![The analytics-engine reads the surface from Redis and history from Postgres, and produces the PCA snapshot, the regime model and the portfolio rollups](../diagrams/component-analytics-engine.svg)
+![The analytics-engine reads the surface from Redis and history from Postgres, and produces the PCA snapshot, the PC3 history and the portfolio rollups](../diagrams/component-analytics-engine.svg)
 
 ## What it talks to
 
 | Neighbour | How | Why |
 |---|---|---|
 | [redis](redis.md) | reads `latest_vol_surface` | the surface to snapshot |
-| [postgres](postgres.md) | reads feature and account history | 90 days of features for the regime model; account history for the rollups |
+| [postgres](postgres.md) | reads the PCA snapshots and the account history | the last 200 snapshots for the PC3 history; account history for the rollups |
 | [db-writer](db-writer.md) | publishes `db_events` | the hourly PCA surface snapshot |
-| [redis](redis.md) | stores the fitted regime model | the [vol-engine](vol-engine.md) applies it to live data |
+| [redis](redis.md) | stores the PC3 history (`analytics:pc3_history`) | the [vol-engine](vol-engine.md) z-scores the live surface against it |
 | [postgres](postgres.md) | writes `portfolio_daily`, `pnl_attribution_latest` | the api serves them instead of computing per request |
 
 It has no broker session. Why it exists as a separate engine:
@@ -35,7 +35,6 @@ It has no broker session. Why it exists as a separate engine:
 | What you see | Why | Where to go |
 |---|---|---|
 | The P&L attribution or the daily P&L is behind | the rollup loop is failing | the engine's logs; alert `EngineCycleStalled` |
-| The regime shown does not change | the hourly fit failed; the vol-engine keeps the last model | the engine's logs |
 
 Each step is isolated: one that fails does not stop the others.
 
