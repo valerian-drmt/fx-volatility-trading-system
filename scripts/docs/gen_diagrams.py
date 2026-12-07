@@ -131,7 +131,7 @@ DIAGRAMS.append(io_diagram(
     [
         (("data", "latest_spot:EURUSD", ("Redis key",)), "spot"),
         (("third", "ib-gateway", ("EUR/USD option chain",)), "quotes"),
-        (("data", "analytics:regime_model", ("Redis key",)), "regime model"),
+        (("data", "analytics:pc3_history", ("Redis key",)), "PC3 history"),
     ],
     [
         (("data", "latest_vol_surface", ("Redis key, lives 10 min",)), "surface"),
@@ -161,12 +161,12 @@ DIAGRAMS.append(io_diagram(
     ("engine", "analytics-engine", ("no IB session", "hourly + every 5 min")),
     [
         (("data", "latest_vol_surface", ("Redis key",)), "surface"),
-        (("data", "feature_history", ("Postgres table",)), "read"),
+        (("data", "pca_surface_snapshot_history", ("Postgres table",)), "read"),
         (("data", "account_history", ("Postgres table",)), "read"),
     ],
     [
         (("data", "db_events", ("Redis channel → db-writer",)), "PCA snapshot"),
-        (("data", "analytics:regime_model", ("Redis key",)), "hourly fit"),
+        (("data", "analytics:pc3_history", ("Redis key",)), "hourly"),
         (("data", "portfolio_daily", ("Postgres table",)), "every 5 min"),
     ],
 ))

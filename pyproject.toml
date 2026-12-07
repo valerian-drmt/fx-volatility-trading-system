@@ -61,14 +61,13 @@ ib = [
     "tzdata>=2024.1",
 ]
 
-# vol-engine — IB + GARCH + DB read-side for Step 1 regime gating.
+# vol-engine + analytics-engine — IB + GARCH + DB read-side for the regime label.
 quant = [
     "fxvol[ib]",
     "arch>=9.0.0,<10",
-    # Step 1 §3 zone 2 — GMM 3-component over (vol_level, vol_of_vol,
-    # term_slope) → P(regime=calm/stressed/pre_event). Replaces the
-    # threshold heuristic once feature_history has accumulated enough obs.
-    "scikit-learn>=1.9.1,<1.10",
+    # The analytics engine caps its BLAS threads with it (capacity dial,
+    # #371). It used to come in through scikit-learn, removed with the GMM.
+    "threadpoolctl>=3.5,<4",
 ]
 
 # db-writer — never imports ib_async (smaller image + smaller attack surface).

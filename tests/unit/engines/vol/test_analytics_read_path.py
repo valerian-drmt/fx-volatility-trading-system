@@ -1,18 +1,15 @@
-"""VolEngine analytics-read path: the vol-engine serves
-the GMM regime model + PC3 history PUBLISHED by the analytics engine instead of
-computing them inline — train centrally, infer at the edge. The cheap per-cycle
-inference/z-score still runs here.
+"""VolEngine analytics-read path: the vol-engine serves the PC3 history
+PUBLISHED by the analytics engine instead of computing it inline. The cheap
+per-cycle z-score still runs here.
 """
 from __future__ import annotations
 
 import json
 from typing import Any
 
-import numpy as np
 import pytest
 
 import engines.vol.engine as vol_engine_mod
-from core.vol.gmm_regime import fit_gmm, serialize_gmm
 from engines.vol.engine import VolEngine
 
 pytestmark = pytest.mark.unit
@@ -47,34 +44,6 @@ def _engine(store: dict[str, Any]) -> VolEngine:
 def analytics_mode():
     """The analytics-read path is the only path since #334 (the inline flag is gone)."""
     assert not hasattr(vol_engine_mod, "_INLINE_ANALYTICS")
-
-
-def _published_model() -> str:
-    rng = np.random.default_rng(0)
-    X = np.vstack([
-        rng.normal((5.0, 1.0), 0.6, size=(60, 2)),
-        rng.normal((10.0, 2.0), 0.6, size=(60, 2)),
-        rng.normal((16.0, 5.0), 0.6, size=(60, 2)),
-    ])
-    gmm, fit = fit_gmm(X)
-    assert gmm is not None and fit is not None
-    return json.dumps(serialize_gmm(gmm, fit))
-
-
-async def test_get_gmm_model_reads_published_model(analytics_mode):
-    store = {"analytics:regime_model:EURUSD": _published_model()}
-    eng = _engine(store)
-    # feature_history is ignored in analytics mode — no inline fit.
-    gmm, fit = await eng._get_gmm_model([])
-    assert gmm is not None and fit is not None and fit.converged
-    proba = gmm.predict_proba(np.array([[16.0, 5.0]]))
-    assert proba.shape == (1, 3)
-    assert proba.sum() == pytest.approx(1.0, abs=1e-6)
-
-
-async def test_get_gmm_model_absent_returns_none(analytics_mode):
-    eng = _engine({})  # nothing published yet (cold start)
-    assert await eng._get_gmm_model([]) == (None, None)
 
 
 async def test_read_pc3_history_from_analytics(analytics_mode):

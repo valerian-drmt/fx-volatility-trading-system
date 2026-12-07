@@ -73,7 +73,6 @@ def compute_regime_snapshot(
     next_event: dict[str, Any] | None,
     vrp_lookup: dict[tuple[str, str], float],
     now_utc_iso: str,
-    gmm_probabilities: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Build the ``_regime`` payload + the row to persist.
 
@@ -117,22 +116,6 @@ def compute_regime_snapshot(
         [r["term_slope"] for r in feature_history_rows if r.get("term_slope") is not None],
     )
 
-    # ──────────────────────────────────────────────────────────────────
-    # Shadow-mode GMM (Step 1 §13).
-    #
-    # The active label + method are ALWAYS driven by detect_regime (the
-    # threshold heuristic). The GMM may have produced ``gmm_probabilities``
-    # — we persist them in regime_snapshots.p_calm/p_stressed/p_pre_event
-    # for offline backtest comparison BUT we do NOT expose them in the
-    # _regime payload yet (probabilities stays None → frontend zone 2 stays
-    # grayed-out as the spec requires until ≥ N obs spanning ≥ 1 traversed
-    # event).
-    #
-    # Why: with a calm-only training window, GMM components don't
-    # correspond to real {calm, stressed, pre_event} regimes — the label
-    # mapping is mathematically defined but semantically meaningless.
-    # See diag run output: 100/0/0 probas are extrapolation artefacts.
-    # ──────────────────────────────────────────────────────────────────
     label = detect_regime(
         vol_level_pct=vol_level_pct, vol_of_vol_pct=vov_pct, term_slope_pct=term_slope_pct,
     )
@@ -155,10 +138,6 @@ def compute_regime_snapshot(
     payload = {
         "label": label,
         "method": method,
-        # Spec-compliant: null until GMM is promoted out of shadow mode
-        # (cf. STEP1 §13). The shadow values are still persisted in
-        # regime_snapshots for J+30 backtest comparison.
-        "probabilities": None,
         "timestamp": now_utc_iso,
         "features": {
             "vol_level": {
@@ -194,9 +173,6 @@ def compute_regime_snapshot(
         "vol_level_z": z_level,
         "vol_of_vol_z": z_vov,
         "term_slope_z": z_slope,
-        "p_calm": gmm_probabilities.get("calm") if gmm_probabilities else None,
-        "p_stressed": gmm_probabilities.get("stressed") if gmm_probabilities else None,
-        "p_pre_event": gmm_probabilities.get("pre_event") if gmm_probabilities else None,
         "event_dampener": dampener,
         "days_to_next_event": days,
         "next_event_type": event_type,

@@ -35,10 +35,10 @@ def _cfg(**capacity: Any) -> VolTradingConfig:
 async def test_analytics_apply_config_moves_every_knob_the_cycle_reads() -> None:
     eng = AnalyticsEngine(_Redis(), sessionmaker=object())  # type: ignore[arg-type]
     assert eng.interval_s == 3600 and eng.capacity.preset == "balanced"
-    eng.apply_config(_cfg(analytics_interval_min=15, rollup_interval_s=45, training_window_days=30,
+    eng.apply_config(_cfg(analytics_interval_min=15, rollup_interval_s=45,
                           pca_snapshot_interval_min=5, thread_cap=2), version=7)
     assert eng.interval_s == 900 and eng.rollup_interval_s == 45.0
-    assert eng.capacity.training_window_days == 30 and eng.capacity.pca_snapshot_interval_min == 5
+    assert eng.capacity.pca_snapshot_interval_min == 5
     assert eng.capacity.thread_cap == 2 and eng.config_version == 7
     eng.apply_config(VolTradingConfig.model_validate({"capacity": {"preset": "eco"}}), version=8)
     assert eng.interval_s == 180 * 60 and eng.capacity.strikes_per_side == 12
@@ -65,7 +65,6 @@ async def test_analytics_thread_cap_wraps_the_cycle(monkeypatch: pytest.MonkeyPa
     async def _noop() -> None: ...
 
     monkeypatch.setattr(eng, "_collect_snapshot", _noop)
-    monkeypatch.setattr(eng, "_refit_gmm", _noop)
     monkeypatch.setattr(eng, "_recompute_pc3_history", _noop)
     eng.apply_config(_cfg(thread_cap=3))
     await eng.run_cycle()

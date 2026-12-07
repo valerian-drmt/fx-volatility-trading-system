@@ -59,12 +59,11 @@ SKIP_BACKOFF_S = 5.0   # short sleep when a cycle skipped (no spot / no surface)
 HISTORY_RETENTION_DAYS = 90
 _PROGRESS_KEY = keys.CYCLE_PROGRESS.format(engine_name=keys.ENGINE_VOL)
 
-# The heavy hourly batch (GMM regime refit, PCA surface snapshot, PC3 rolling
-# history) lives in the ``analytics`` engine, cpu-capped off the real-time
-# path (#365, hot/cold T1). This engine READS its published results and runs
-# only the cheap per-cycle ``infer_proba`` on the live obs: train centrally,
-# serve at the edge. The legacy inline path and its VOL_INLINE_ANALYTICS flag
-# were removed in #334.
+# The heavy hourly batch (PCA surface snapshot, PC3 rolling history) lives in
+# the ``analytics`` engine, cpu-capped off the real-time path (#365, hot/cold
+# T1). This engine READS its published results and runs only the cheap
+# per-cycle z-score on the live obs. The legacy inline path and its
+# VOL_INLINE_ANALYTICS flag were removed in #334.
 # Year fraction per tenor label, from THE tenor map (``core.vol.tenors``,
 # ACT/365 on the nominal days). It was a private copy with 1M = 1/12 where
 # the map says 30/365 (audit 06, A6-03). 9M and 1Y stay in: without a T the
@@ -411,20 +410,6 @@ def _ohlc_signature(ohlc: Any) -> tuple[Any, int]:
     return (last_date, n)
 
 
-def _atm_pct_helper(surface: dict[str, Any], tenor: str) -> float | None:
-    """Re-implementation of regime_engine._atm_pct (avoid private import)."""
-    node = surface.get(tenor)
-    if not isinstance(node, dict):
-        return None
-    atm = node.get("atm")
-    if not isinstance(atm, dict):
-        return None
-    iv = atm.get("iv")
-    if not isinstance(iv, (int, float)):
-        return None
-    return round(float(iv) * 100.0, 4)
-
-
 def _any_butterfly_violation(surface: dict[str, Any]) -> bool:
     svi = surface.get("_svi") or {}
     for tenor_node in svi.values():
@@ -502,9 +487,6 @@ class VolEngine:
         self.config: VolTradingConfig = VolTradingConfig()
         self.config_version: int = -1
         self.capacity: CapacityConfig = self.config.capacity
-        # GMM regime fit memoization. feature_history moves ≤ hourly, so the GMM
-        # is refit only when a new feature row lands; keyed on the latest
-        # feature_history timestamp (+ training-row count for safety).
         # PC3 rolling skew/convex history memoization (200 snapshot rows).
         # Keyed on the latest snapshot timestamp — recomputed only on a new snap.
 
@@ -1125,19 +1107,6 @@ class VolEngine:
             await self._publish_progress("regime_features", "bucket_signal")
             from core.vol.regime_engine import compute_regime_snapshot
 
-            # GMM proba inference (Step 1 §3 zone 2). Fits on 2 features
-            # (vol_level, vol_of_vol) using the entire feature_history we
-            # already pulled. Returns None if < MIN_OBS or features missing.
-            # P3 : feature_history moves ≤ hourly, so the GMM fit is memoized on
-            # the latest feature-row signature and refit only when a new row
-            # lands ; the fit itself runs off-loop via asyncio.to_thread.
-            gmm_probas = await self._fit_and_infer_gmm(
-                feature_history_rows=feature_history_rows,
-                vol_level_pct=_atm_pct_helper(surface, "3M"),
-                vov_pct_live=None,  # computed inside compute_regime_snapshot
-                iv_3m_history_pct=iv_3m_history,
-            )
-
             result = compute_regime_snapshot(
                 surface=surface,
                 iv_3m_history_pct=iv_3m_history,
@@ -1145,7 +1114,6 @@ class VolEngine:
                 next_event=next_event,
                 vrp_lookup=vrp_lookup,
                 now_utc_iso=now.isoformat().replace("+00:00", "Z"),
-                gmm_probabilities=gmm_probas,
             )
             # E3 enrichment : load last-hour regime_snapshots z-scores per
             # feature for the OLS slope, then stamp bucket/pct/signal/Δz on
@@ -1177,7 +1145,7 @@ class VolEngine:
                 "regime_cycle symbol=%s label=%s method=%s event_dampener=%s "
                 "next_event_type=%s days_to_event=%s "
                 "vol_level=%s vol_of_vol=%s term_slope=%s "
-                "gmm_active=%s n_feature_history=%d "
+                "n_feature_history=%d "
                 "gate_authorized=%s gate_reason=%s gate_size_mult=%.2f",
                 self.symbol,
                 payload.get("label"),
@@ -1188,7 +1156,6 @@ class VolEngine:
                 (payload.get("features") or {}).get("vol_level", {}).get("value"),
                 (payload.get("features") or {}).get("vol_of_vol", {}).get("value"),
                 (payload.get("features") or {}).get("term_slope", {}).get("value"),
-                gmm_probas is not None,
                 len(feature_history_rows),
                 gate.authorized, gate.reason, gate.size_mult,
             )
@@ -1196,71 +1163,6 @@ class VolEngine:
         except Exception:
             logger.exception("compute_regime_failed")
             return None
-
-    async def _fit_and_infer_gmm(
-        self, *,
-        feature_history_rows: list[dict[str, float | None]],
-        vol_level_pct: float | None,
-        vov_pct_live: float | None,
-        iv_3m_history_pct: list[float],
-    ) -> dict[str, float] | None:
-        """Fit a 3-component GMM on (vol_level, vol_of_vol) historical pairs
-        and project the live observation. Returns ``{calm, stressed, pre_event}``
-        probas, or None if insufficient data.
-
-        We only use 2 of the 3 features because :term_slope is mostly NULL
-        in feature_history during bootstrap (single-tenor IV index from the
-        IB historical backfill). The 2D model still cleanly separates calm
-        (low vol+low vov) from stressed (high vol+high vov), with pre_event
-        falling in the middle of the vol_level distribution.
-
-        The heavy FIT is the analytics engine's; this reads its published
-        model. The cheap per-cycle ``infer_proba`` on the live obs stays
-        here — train centrally, serve at the edge.
-        """
-        try:
-            import numpy as np
-
-            from core.vol.gmm_regime import infer_proba
-
-            # Live obs : need a vov estimate. If not passed, compute on the fly.
-            if vov_pct_live is None and len(iv_3m_history_pct) >= 20:
-                arr = np.asarray(iv_3m_history_pct, dtype=float)
-                vov_pct_live = float(arr.std(ddof=1))
-            if vol_level_pct is None or vov_pct_live is None:
-                return None
-
-            gmm, fit = await self._get_gmm_model(feature_history_rows)
-            if gmm is None or fit is None or not fit.converged:
-                return None
-
-            x = np.asarray([vol_level_pct, vov_pct_live], dtype=float)
-            res = infer_proba(gmm, x, fit)
-            return {
-                "calm": res.p_calm,
-                "stressed": res.p_stressed,
-                "pre_event": res.p_pre_event,
-            }
-        except Exception:
-            logger.exception("gmm_inference_failed")
-            return None
-
-    async def _get_gmm_model(
-        self, feature_history_rows: list[dict[str, float | None]],
-    ) -> tuple[Any, Any]:
-        """Return the fitted ``(gmm, fit)`` regime model the analytics engine
-        published to Redis, or ``(None, None)``. No fit on this hot path: train
-        centrally, serve at the edge (#365; the inline fit left in #334)."""
-        from core.vol.gmm_regime import deserialize_gmm
-
-        del feature_history_rows  # the training set is the analytics engine's business
-        raw = await self.redis.get(
-            keys.LATEST_REGIME_MODEL.format(symbol=self.symbol)
-        )
-        if raw is None:
-            return None, None
-        payload = json.loads(raw) if isinstance(raw, (str, bytes)) else raw
-        return deserialize_gmm(payload)
 
     async def _read_pc3_history_from_analytics(self) -> tuple[list[float], list[float]]:
         """Read the analytics engine's published PC3 skew/convex rolling arrays

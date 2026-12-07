@@ -28,11 +28,10 @@ Any missing cell returns `None` and the cycle is skipped — PCA needs a complet
 grid. The pillars match `core.vol.tenors.DISPLAY_PILLARS`, so the vector aligns
 with the [display surface](volatility-surface.md).
 
-## 2. Fitting the factor model (SVD, not sklearn)
+## 2. Fitting the factor model (SVD)
 
 `fit_pca_svd(X, n_components=6)` fits PCA on a standardised `(T, 30)` matrix via
-`numpy.linalg.svd` — deterministic, and keeps `sklearn` out of the vol-engine
-image. Columns are z-standardised first (`ddof=1`, constant columns guarded),
+`numpy.linalg.svd` — deterministic, no extra dependency. Columns are z-standardised first (`ddof=1`, constant columns guarded),
 then truncated SVD gives loadings, eigenvalues and the variance ratio:
 
 ```python

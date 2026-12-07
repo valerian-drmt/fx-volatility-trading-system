@@ -98,9 +98,6 @@ class RegimeSnapshotRow(_Open):
     event_dampener: bool | None = None
     days_to_next_event: float | None = None
     next_event_type: str | None = None
-    p_calm: float | None = None
-    p_stressed: float | None = None
-    p_pre_event: float | None = None
 
 
 class PcaSignalRow(_Open):

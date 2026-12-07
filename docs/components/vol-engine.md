@@ -9,7 +9,7 @@ desk trades on: a volatility surface (6 tenors by 5 strikes), a fair
 volatility to compare it with, and the signals that say where the surface is
 rich or cheap.
 
-![The vol-engine reads the spot and the regime model from Redis and the option chain from the IB gateway, and writes the surface to Redis and its history through the db-writer](../diagrams/component-vol-engine.svg)
+![The vol-engine reads the spot and the PC3 history from Redis and the option chain from the IB gateway, and writes the surface to Redis and its history through the db-writer](../diagrams/component-vol-engine.svg)
 
 ## What it talks to
 
@@ -17,7 +17,7 @@ rich or cheap.
 |---|---|---|
 | [redis](redis.md) | reads `latest_spot` | no spot, no cycle |
 | [ib-gateway](ib-gateway.md) | IB client 2 | the EUR/USD option chain and the price history |
-| [analytics-engine](analytics-engine.md) | reads the regime model from Redis | the model is fitted hourly there and applied here |
+| [analytics-engine](analytics-engine.md) | reads the PC3 history from Redis | computed hourly there, the live surface is z-scored against it here |
 | [redis](redis.md) | sets `latest_vol_surface` (10 min life), publishes `vol_update` | the risk engine and the api read it |
 | [db-writer](db-writer.md) | publishes `db_events` | four history tables: surface, features, regime, signals |
 

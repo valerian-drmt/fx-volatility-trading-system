@@ -38,7 +38,7 @@ An optional **9-container observability stack** starts under `--profile obs` (pr
 | `vol-engine` * | chains → SVI/SSVI/GARCH/HAR surface (clientID 2) | `src/engines/vol/` |
 | `risk-engine` * | greeks + delta hedge (clientID 3) | `src/engines/risk/` |
 | `db-writer` * | Redis → Postgres async sink | `src/engines/db_writer/` |
-| `analytics-engine` * | hourly GMM / PCA / PC3 batch + daily rollups, no IB | `src/engines/analytics/` |
+| `analytics-engine` * | hourly PCA / PC3 batch + daily rollups, no IB | `src/engines/analytics/` |
 | `execution-engine` * | order submission (clientID 5, :8001) | `src/engines/execution/` |
 
 ![System containers: api, 6 engines, redis, postgres, nginx, frontend, ib-gateway, obs](../diagrams/system-containers.svg)

@@ -13,7 +13,7 @@
 
   <!-- cold rows -->
   <text x="40" y="78" fill="#3b6ea8" font-size="11" font-weight="bold">COLD</text>
-  <text x="40" y="103" fill="#1d2430">analytics: PCA + GMM fit, 2 threads</text>
+  <text x="40" y="103" fill="#1d2430">analytics: PCA + PC3 batch, 2 threads</text>
   <rect x="260" y="90" width="333" height="18" fill="#dbe6f4" stroke="#3b6ea8"/>
   <text x="426" y="103" text-anchor="middle" fill="#1d2430" font-size="11">holds both cores for ~25 s</text>
   <text x="40" y="133" fill="#1d2430">vol: chain scan, 74 lines (IB Gateway busy too)</text>

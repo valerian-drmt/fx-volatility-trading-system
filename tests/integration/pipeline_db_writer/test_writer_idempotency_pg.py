@@ -27,7 +27,7 @@ def _batch(label: str = "calm") -> list[tuple[str, dict[str, Any]]]:
     return [
         ("vol_surface_history", {"timestamp": TS, "underlying": TAG, "spot": 1.1, "forward": 1.1,
                                  "surface_data": {"k": 1}}),
-        ("regime_snapshot_history", {"timestamp": TS, "symbol": TAG, "label": label, "method": "gmm"}),
+        ("regime_snapshot_history", {"timestamp": TS, "symbol": TAG, "label": label, "method": "threshold_heuristic"}),
         ("feature_history", {"timestamp": TS, "symbol": TAG, "iv_atm_1m_pct": 7.5}),
     ]
 

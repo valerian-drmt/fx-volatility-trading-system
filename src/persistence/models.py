@@ -320,10 +320,6 @@ class RegimeSnapshot(Base):
     vol_of_vol_z: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
     term_slope_z: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
 
-    p_calm: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
-    p_stressed: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
-    p_pre_event: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
-
     event_dampener: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     days_to_next_event: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
     next_event_type: Mapped[str | None] = mapped_column(String(40))
@@ -1458,7 +1454,7 @@ TABLE_COMMENTS: dict[str, str] = {
         "deltas). The PCA fit input. Append-only.",
     "regime_snapshot_history":
         "One row per vol-engine cycle — regime label, the features that drove "
-        "the classification, GMM probas, event_dampener. Append-only.",
+        "the classification, event_dampener. Append-only.",
     "runtime_ib_session":
         "Singleton row tracking the IB session state — heartbeat, account "
         "type (paper/live), cash + margin. UPDATE-in-place every ~10 s.",

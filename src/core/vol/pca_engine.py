@@ -1,8 +1,7 @@
 """Step 2 — PCA factor model helpers.
 
-Pure functions only : numpy in / numpy out. No DB / Redis / sklearn — we
-do PCA via ``numpy.linalg.svd`` to avoid pulling sklearn into the
-vol-engine image.
+Pure functions only : numpy in / numpy out. No DB / Redis. The PCA is a
+plain ``numpy.linalg.svd``: deterministic, no extra dependency.
 
 Pipeline (cf. STEP2_SIGNAL_DETECTION.md §7) :
 

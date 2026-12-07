@@ -67,7 +67,7 @@ or channel string anywhere else in `src/`. Payload fixtures:
 | `contract_marks:{symbol}`, `option_marks:…`, `unrealized_pnl:…` (hashes) | execution, per position sync | field = open position id, value = mark / premium / P&L; fields pruned to the open set each sync | 600 s |
 | `heartbeat:{engine}` | every engine | bare ISO stamp; the compose healthchecks compute `now - ts` | 300 s |
 | `cycle_progress:vol_engine` (hash) | vol-engine | `stage`, `task`, `completed`, `cycle_started_at` | 600 s |
-| `analytics:regime_model:{symbol}`, `analytics:pc3_history:…` | analytics-engine | serialised GMM / PC3 arrays | 2 h |
+| `analytics:pc3_history:{symbol}` | analytics-engine | the PC3 skew / convexity arrays | 2 h |
 | `bars:{symbol}:{tf}` | market-data | JSON list of `{t, o, h, l, c}` | 6 h |
 | `trading:halted` | api (kill switch) | mirror of the DB flag | none |
 | `db_events` (channel) | vol / analytics engines | `{"table", "payload"}`, natural keys per `persistence.writer.IDEMPOTENT_TABLES` | pub/sub |

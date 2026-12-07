@@ -9,7 +9,7 @@
 
   <!-- legend -->
   <rect x="20" y="590" width="14" height="14" fill="#fbe3d6" stroke="#d9480f"/><text x="40" y="601" fill="#1d2430">hot path: orders, fills, positions, account, spot</text>
-  <rect x="330" y="590" width="14" height="14" fill="#dbe6f4" stroke="#3b6ea8"/><text x="350" y="601" fill="#1d2430">cold path: surface, PCA, GMM, rollups, history</text>
+  <rect x="330" y="590" width="14" height="14" fill="#dbe6f4" stroke="#3b6ea8"/><text x="350" y="601" fill="#1d2430">cold path: surface, PCA, rollups, history</text>
   <rect x="640" y="590" width="14" height="14" fill="#fff3cd" stroke="#b7791f"/><text x="660" y="601" fill="#1d2430">shared by both paths with no priority rule</text>
 
   <!-- IB -->
@@ -36,7 +36,7 @@
 
   <rect x="250" y="410" width="180" height="56" rx="4" fill="#dbe6f4" stroke="#3b6ea8"/>
   <text x="340" y="433" text-anchor="middle" font-weight="bold" fill="#1d2430">analytics (no IB)</text>
-  <text x="340" y="451" text-anchor="middle" fill="#5b6676" font-size="11">PCA · GMM · PC3 hourly</text>
+  <text x="340" y="451" text-anchor="middle" fill="#5b6676" font-size="11">PCA · PC3 hourly</text>
 
   <rect x="250" y="490" width="180" height="56" rx="4" fill="#dbe6f4" stroke="#3b6ea8"/>
   <text x="340" y="513" text-anchor="middle" font-weight="bold" fill="#1d2430">db-writer (no IB)</text>
@@ -76,7 +76,7 @@
   <line x1="430" y1="372" x2="540" y2="445" stroke="#3b6ea8" stroke-width="1.5" marker-end="url(#ac)"/>
   <line x1="430" y1="438" x2="540" y2="470" stroke="#3b6ea8" stroke-width="1.5" marker-end="url(#ac)"/>
   <line x1="430" y1="518" x2="540" y2="500" stroke="#3b6ea8" stroke-width="1.5" marker-end="url(#ac)"/>
-  <text x="440" y="560" fill="#5b6676" font-size="10">open_position, account_history, open_position_history, surface, pca/gmm, streamed payloads</text>
+  <text x="440" y="560" fill="#5b6676" font-size="10">open_position, account_history, open_position_history, surface, pca, streamed payloads</text>
 
   <!-- redis -> db-writer -->
   <polyline points="620,230 620,300 480,300 480,470" fill="none" stroke="#3b6ea8" stroke-width="1.2" stroke-dasharray="5 3"/>

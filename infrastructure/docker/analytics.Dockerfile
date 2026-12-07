@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# Analytics-engine service — installs the [quant] extra (scikit-learn for the
-# GMM regime refit + numpy). No IB : this engine reads Redis/Postgres only.
+# Analytics-engine service — installs the [quant] extra (numpy, threadpoolctl
+# for the thread cap). No IB : this engine reads Redis/Postgres only.
 
 # Base images pinned by tag AND digest (#305, audit 10#6); Dependabot's
 # docker ecosystem refreshes both together. uv installs from uv.lock (#303).
@@ -23,7 +23,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# scikit-learn ships manylinux wheels for 3.11 ; build-essential is a belt.
+# Every dependency ships manylinux wheels for 3.11 ; build-essential is a belt.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl build-essential \
     && rm -rf /var/lib/apt/lists/*

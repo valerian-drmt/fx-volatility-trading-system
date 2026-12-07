@@ -26,13 +26,9 @@ LATEST_SPOT: str = "latest_spot:{symbol}"
 LATEST_VOL_SURFACE: str = "latest_vol_surface:{symbol}"
 LATEST_SIGNALS: str = "latest_signals:{symbol}"
 
-# Analytics engine → Vol Engine (model serving : train centrally, infer at edge)
-# LATEST_REGIME_MODEL : serialized GMM (means/covariances/weights/precisions_
-#   cholesky + component→label) the vol-engine deserializes to run infer_proba
-#   per cycle on the live obs (shadow probas).
+# Analytics engine → Vol Engine
 # LATEST_PC3_HISTORY  : the PC3 skew/convex rolling arrays (≤200 each) the
 #   vol-engine z-scores the live snapshot against.
-LATEST_REGIME_MODEL: str = "analytics:regime_model:{symbol}"
 LATEST_PC3_HISTORY: str = "analytics:pc3_history:{symbol}"
 
 # Portfolio-level aggregates (Risk Engine → FastAPI)

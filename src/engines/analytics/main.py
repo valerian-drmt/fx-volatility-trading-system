@@ -1,6 +1,6 @@
 """Entrypoint for the analytics container.
 
-Runs the hourly batch analytics (PCA snapshot, GMM regime refit, PC3 history)
+Runs the hourly batch analytics (PCA snapshot, PC3 history)
 on its own decoupled loop — no IB. Graceful SIGTERM/SIGINT stops the compute
 loop and the background heartbeat, then exits.
 """

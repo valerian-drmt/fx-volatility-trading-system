@@ -48,7 +48,7 @@ trade; each `trade_order` is a leg; `trade_fill` is one execution event.
 
 | Class | Table | Role |
 |---|---|---|
-| `RegimeSnapshot` | `regime_snapshot_history` | per-cycle regime label + probabilities |
+| `RegimeSnapshot` | `regime_snapshot_history` | per-cycle regime label, its features and the event dampener |
 | `SurfaceSnapshotHourly` | `pca_surface_snapshot_history` | 30-dim snapshot (6 tenors × 5 deltas) for the PCA fit |
 | `PcaModel` | `pca_model` | versioned PCA (means/stds/loadings/eigenvalues as JSONB) |
 | `PcaSignal` | `pca_signal_history` | one row per PC per cycle (raw/z score, label, actionable) |

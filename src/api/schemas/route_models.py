@@ -881,31 +881,6 @@ class RegimeTransitions(_Open):
     window_days: Lenient[int | float | None] = None
 
 
-class RegimeGmmShadow(_Open):
-    agreement_ratio: Lenient[float | None] = None
-    by_label: Lenient[RegimeGmmShadowByLabel | None] = None
-    n_total: Lenient[int | float | None] = None
-    n_with_gmm: Lenient[int | float | None] = None
-    promotion_gates: Lenient[RegimeGmmShadowPromotionGates | None] = None
-    ready_to_promote: Lenient[bool | None] = None
-
-
-class RegimeGmmShadowByLabel(_Open):
-    calm: Lenient[RegimeGmmShadowByLabelCalm | None] = None
-
-
-class RegimeGmmShadowByLabelCalm(_Open):
-    pre_event: Lenient[int | float | None] = None
-
-
-class RegimeGmmShadowPromotionGates(_Open):
-    agreement_ratio_ok: Lenient[bool | None] = None
-    agreement_ratio_required: Lenient[float | None] = None
-    manual_check_needed: Lenient[str | None] = None
-    n_required: Lenient[int | float | None] = None
-    n_with_gmm_ok: Lenient[bool | None] = None
-
-
 class SignalsPcaState(_Open):
     coherence: Lenient[SignalsPcaStateCoherence | None] = None
     fit_timestamp: Lenient[str | None] = None

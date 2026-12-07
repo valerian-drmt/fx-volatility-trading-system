@@ -105,7 +105,7 @@ TABLE_COMMENTS: dict[str, str] = {
         "rv_yz, vol_of_vol, term_slope, z-scores). Append-only.",
     "regime_snapshot_history":
         "One row per vol-engine cycle — regime label, the features that drove "
-        "the classification, GMM probas, event_dampener. Append-only.",
+        "the classification, event_dampener. Append-only.",
 
     # ─── Config (compile-time + ops tunables) ───
     "config_exit_rules":

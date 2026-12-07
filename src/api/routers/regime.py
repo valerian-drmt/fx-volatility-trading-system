@@ -59,7 +59,6 @@ class RegimeStateOut(BaseModel):
     next_event_any: NextEventOut | None = None
     features: dict[str, dict[str, Any]]
     gate: GateOut
-    probabilities: dict[str, float] | None = None
 
 
 class EventIn(BaseModel):
@@ -74,7 +73,7 @@ class EventIn(BaseModel):
 async def state(
     db: DbDep, symbol: str = Query("EURUSD", min_length=3, max_length=20),
 ) -> RegimeStateOut:
-    """Current volatility regime (calm / stressed / pre-event) with its probabilities and the trade gate it implies, from the latest snapshots."""
+    """Current volatility regime (calm / stressed / pre-event) and the trade gate it implies, from the latest snapshots."""
     rows = (await db.execute(
         select(RegimeSnapshot)
         .where(RegimeSnapshot.symbol == symbol)
@@ -109,20 +108,6 @@ async def state(
         ),
         next_event_any=next_any,
         next_event_high=next_high,
-        # Always expose the shadow-computed probas when the DB has them.
-        # Frontend uses ``method`` to decide whether they are actionable
-        # (gmm_v1 → use them) or shadow-only informational (threshold_
-        # heuristic → display + "non pertinent" banner). Cf. ``docs/concepts/regime.md``.
-        probabilities=(
-            {
-                "calm": float(latest.p_calm),
-                "stressed": float(latest.p_stressed),
-                "pre_event": float(latest.p_pre_event),
-            }
-            if latest.p_calm is not None and latest.p_stressed is not None
-            and latest.p_pre_event is not None
-            else None
-        ),
     )
 
 
@@ -199,11 +184,6 @@ async def history(
             "term_slope_pct": _f(r.term_slope_pct), "event_dampener": r.event_dampener,
             "days_to_next_event": _f(r.days_to_next_event),
             "next_event_type": r.next_event_type,
-            # GMM shadow probas (NULL as long as GMM has not fitted this cycle).
-            # Step 2 will consume this history to calibrate the sizing.
-            "p_calm": _f(r.p_calm),
-            "p_stressed": _f(r.p_stressed),
-            "p_pre_event": _f(r.p_pre_event),
         } for r in rows
     ]
 
@@ -277,82 +257,6 @@ async def transitions(
             "(enter 0.4, exit 0.35) or a dynamic threshold μ + 1.5σ"
             if avg_per_day > 5 else "OK"
         ),
-    }
-
-
-@router.get("/gmm/shadow", response_model=rm.RegimeGmmShadow, response_model_exclude_unset=True)
-async def gmm_shadow_diagnostic(
-    db: DbDep,
-    symbol: str = Query("EURUSD", min_length=3, max_length=20),
-    n: int = Query(500, ge=10, le=10000),
-) -> dict[str, Any]:
-    """Compare the shadow GMM outputs vs the active heuristic over the last N
-    snapshots. Used to decide when the GMM is good enough to take over the
-    label (``docs/concepts/regime.md``, switch criteria).
-
-    Returns :
-      - n_with_gmm : number of snapshots where GMM fitted (probabilities not null)
-      - agreement_ratio : fraction where argmax(p_*) == heuristic label
-      - cluster_sep_vol_of_vol : (μ_max - μ_min) of components on the vov axis,
-        a proxy for how distinct the 3 clusters are. Spec §13 requires
-        > 2 × max(σ_intra) before promoting GMM. We don't have σ_intra
-        from snapshots ; this number alone is informative on its own.
-      - by_label : breakdown {heuristic_label: {gmm_argmax: count}}
-      - ready_to_promote : boolean threshold check
-    """
-    rows = (await db.execute(
-        select(RegimeSnapshot)
-        .where(RegimeSnapshot.symbol == symbol)
-        .order_by(desc(RegimeSnapshot.timestamp))
-        .limit(n)
-    )).scalars().all()
-
-    n_total = len(rows)
-    with_gmm = [
-        r for r in rows
-        if r.p_calm is not None and r.p_stressed is not None and r.p_pre_event is not None
-    ]
-    if not with_gmm:
-        return {
-            "n_total": n_total, "n_with_gmm": 0,
-            "agreement_ratio": None, "ready_to_promote": False,
-            "reason": "no_snapshot_with_gmm_probas",
-        }
-
-    by_label: dict[str, dict[str, int]] = {}
-    agree = 0
-    for r in with_gmm:
-        probas = {"calm": float(r.p_calm), "stressed": float(r.p_stressed), "pre_event": float(r.p_pre_event)}
-        gmm_argmax = max(probas, key=probas.get)
-        bucket = by_label.setdefault(r.label, {})
-        bucket[gmm_argmax] = bucket.get(gmm_argmax, 0) + 1
-        if gmm_argmax == r.label:
-            agree += 1
-    agreement_ratio = agree / len(with_gmm)
-
-    # Promotion gates from §13 :
-    #  (1) ≥ 30 days of shadow data — for an MVP we use n_with_gmm ≥ 1000
-    #      (~6 hours at 30s cycle, but vol-engine cycle is 180s so it's ~50h)
-    #  (2) agreement_ratio ≥ 0.70
-    #  (3) training set spans ≥ 1 traversed high-impact event — checked manually
-    n_required = 1000
-    ready = (
-        len(with_gmm) >= n_required and agreement_ratio >= 0.70
-    )
-
-    return {
-        "n_total": n_total,
-        "n_with_gmm": len(with_gmm),
-        "agreement_ratio": round(agreement_ratio, 4),
-        "by_label": by_label,
-        "ready_to_promote": ready,
-        "promotion_gates": {
-            "n_required": n_required,
-            "n_with_gmm_ok": len(with_gmm) >= n_required,
-            "agreement_ratio_required": 0.70,
-            "agreement_ratio_ok": agreement_ratio >= 0.70,
-            "manual_check_needed": "training set must span ≥ 1 traversed high-impact event",
-        },
     }
 
 

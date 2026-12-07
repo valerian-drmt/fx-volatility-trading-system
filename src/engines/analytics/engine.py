@@ -1,7 +1,7 @@
 """Async AnalyticsEngine — standalone 6th engine (no IB).
 
 Extracts the vol-engine's heavy hourly batch analytics into a dedicated
-service that can be cpu-capped on its own. Each cycle (default hourly) runs 3
+service that can be cpu-capped on its own. Each cycle (default hourly) runs 2
 best-effort steps — reading Redis / Postgres and publishing results back so
 the vol-engine can serve them at the edge:
 
@@ -9,10 +9,7 @@ the vol-engine can serve them at the edge:
    latest vol surface in Redis, gated on the last ``SurfaceSnapshotHourly``
    timestamp, and fan it to the db-writer via ``db_events`` →
    ``pca_surface_snapshot_history``.
-2. ``_refit_gmm``          — fit the 3-component GMM regime model on 90d of
-   feature history, serialize it to Redis for the vol-engine to
-   ``infer_proba`` on the live obs (train centrally, infer at the edge).
-3. ``_recompute_pc3_history`` — recompute the PC3 skew/convex rolling arrays
+2. ``_recompute_pc3_history`` — recompute the PC3 skew/convex rolling arrays
    from the latest ≤200 surface snapshots and publish them to Redis.
 
 A second, faster loop (``ROLLUP_INTERVAL_S``, default 5 min) materialises the
@@ -43,7 +40,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from bus import keys, publisher
 from bus.spot_cache import parse_spot, spot_fallbacks
 from core.config import CapacityConfig, VolTradingConfig
-from core.vol.gmm_regime import MIN_OBS_GMM, fit_gmm, serialize_gmm
 from core.vol.pca_engine import (
     DELTAS,
     TENORS,
@@ -51,7 +47,7 @@ from core.vol.pca_engine import (
     pc3_sub_metrics,
 )
 from persistence.db import get_sessionmaker
-from persistence.models import FeatureHistory, SurfaceSnapshotHourly
+from persistence.models import SurfaceSnapshotHourly
 from persistence.rollups import refresh_attribution, refresh_portfolio_daily
 from shared.db_events import publish_db_event
 from shared.tasks import spawn_supervised
@@ -64,8 +60,6 @@ HEARTBEAT_INTERVAL_S: float = 60.0
 # Default compute interval when none is injected (main derives it from
 # ANALYTICS_INTERVAL_MIN).
 DEFAULT_INTERVAL_S: int = 3600
-# Feature-history window for the GMM training matrix.
-FEATURE_HISTORY_WINDOW_DAYS: int = 90
 # PC3 rolling window : latest N snapshots (z-score window, not the fit window).
 PC3_SNAPSHOT_LIMIT: int = 200
 # Portfolio rollups cadence (#368). 5 min keeps the daily close and the 24 h
@@ -88,8 +82,8 @@ def _any_butterfly_violation(surface: dict[str, Any]) -> bool:
 
 @contextmanager
 def _thread_cap(limit: int) -> Iterator[None]:
-    """Cap BLAS / OpenMP / scikit-learn worker threads for the block
-    (``threadpoolctl`` ships with scikit-learn); a no-op where it is absent."""
+    """Cap BLAS / OpenMP worker threads for the block (``threadpoolctl``, a
+    direct dependency of the ``quant`` extra); a no-op where it is absent."""
     try:
         from threadpoolctl import threadpool_limits
     except Exception:  # pragma: no cover - threadpoolctl missing in a slim env
@@ -133,7 +127,7 @@ class AnalyticsEngine:
         self._stop.set()
 
     def apply_config(self, config: VolTradingConfig, version: int = -1) -> None:
-        """Hot-reload the capacity dial (#371, #329): cadence, training window,
+        """Hot-reload the capacity dial (#371, #329): cadence,
         PCA snapshot gap, rollup cadence and the thread cap all take effect on
         the next loop iteration, no restart."""
         cap = config.capacity
@@ -146,7 +140,7 @@ class AnalyticsEngine:
             "analytics_config_reloaded",
             extra={
                 "version": version, "preset": cap.preset, "interval_s": self.interval_s,
-                "training_window_days": cap.training_window_days, "thread_cap": cap.thread_cap,
+                "thread_cap": cap.thread_cap,
                 "rollup_interval_s": self.rollup_interval_s, "changed": changed,
             },
         )
@@ -184,7 +178,7 @@ class AnalyticsEngine:
 
     async def _rollup_loop(self) -> None:
         """Materialise the portfolio rollups every ``rollup_interval_s`` (#368).
-        Runs on its own cadence so a slow GMM fit never delays the daily close
+        Runs on its own cadence so a slow analytics batch never delays the daily close
         the Portfolio tab reads; counted as an engine cycle so the stall alert
         covers it."""
         from shared.observability import observed_cycle
@@ -238,14 +232,13 @@ class AnalyticsEngine:
                 continue
 
     async def run_cycle(self) -> None:
-        """Run the 3 analytics steps best-effort — one failure never blocks the
-        others, and the cycle always returns without raising. The BLAS /
-        scikit-learn thread pools are capped to ``capacity.thread_cap`` for the
+        """Run the 2 analytics steps best-effort — one failure never blocks the
+        other, and the cycle always returns without raising. The BLAS
+        thread pools are capped to ``capacity.thread_cap`` for the
         whole cycle (#371): the dial decides how wide the burst is."""
         with _thread_cap(self.capacity.thread_cap):
             for step in (
                 self._collect_snapshot,
-                self._refit_gmm,
                 self._recompute_pc3_history,
             ):
                 try:
@@ -317,64 +310,6 @@ class AnalyticsEngine:
         logger.info("analytics_snapshot_published", extra={"symbol": self.symbol})
 
     # ------------------------------------------------------------------ step 2
-    async def _refit_gmm(self) -> None:
-        """Fit the 3-component GMM regime model on 90d of feature history and
-        serialize it to Redis for the vol-engine to ``infer_proba`` at the edge.
-
-        The training matrix is 2-column ``(vol_level, vol_of_vol)`` — this
-        MATCHES the vol-engine's edge inference exactly (it feeds a 2-D live
-        obs ``[vol_level_pct, vov_pct_live]``). ``term_slope`` is mostly NULL
-        during bootstrap and is intentionally excluded; fitting 3 columns here
-        would make ``predict_proba`` reject the 2-D obs at the edge.
-        """
-        now = datetime.now(UTC)
-        cutoff = now - timedelta(days=self.capacity.training_window_days)  # the dial (#371)
-        async with self._sessionmaker() as session:
-            rows = (await session.execute(
-                select(
-                    FeatureHistory.iv_atm_3m_pct,
-                    FeatureHistory.vol_of_vol_30d_pct,
-                    FeatureHistory.term_slope_pct,
-                )
-                .where(FeatureHistory.symbol == self.symbol)
-                .where(FeatureHistory.timestamp > cutoff)
-                .order_by(FeatureHistory.timestamp)
-            )).all()
-        feature_rows = [
-            {
-                "vol_level": float(r[0]) if r[0] is not None else None,
-                "vol_of_vol": float(r[1]) if r[1] is not None else None,
-                "term_slope": float(r[2]) if r[2] is not None else None,
-            }
-            for r in rows
-        ]
-        # Training matrix : rows with both features present (2 columns).
-        train = [
-            (r["vol_level"], r["vol_of_vol"])
-            for r in feature_rows
-            if r["vol_level"] is not None and r["vol_of_vol"] is not None
-        ]
-        if len(train) < MIN_OBS_GMM:
-            logger.debug(
-                "analytics_gmm_skipped_insufficient_obs", extra={"n": len(train)}
-            )
-            return
-        X = np.asarray(train, dtype=float)
-        gmm, fit = await asyncio.to_thread(fit_gmm, X)
-        if gmm is None or fit is None:
-            logger.warning("analytics_gmm_fit_returned_none")
-            return
-        await self.redis.set(
-            keys.LATEST_REGIME_MODEL.format(symbol=self.symbol),
-            json.dumps(serialize_gmm(gmm, fit)),
-            ex=keys.TTL_ANALYTICS,
-        )
-        logger.info(
-            "analytics_gmm_refit",
-            extra={"n_obs": fit.n_obs, "converged": fit.converged},
-        )
-
-    # ------------------------------------------------------------------ step 3
     async def _recompute_pc3_history(self) -> None:
         """Recompute the PC3 skew/convex rolling arrays from the latest ≤200
         surface snapshots and publish them to Redis for the vol-engine to

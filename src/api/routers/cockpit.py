@@ -72,7 +72,7 @@ async def regime(
         vol_of_vol_pct=None,
         term_slope_pct=slope,
     )
-    # Simple one-hot probabilities until the GMM lands — honest rather than faked.
+    # One-hot probabilities: the label is a threshold rule, not a mixture.
     probs = {"calm": 0.0, "stressed": 0.0, "pre_event": 0.0}
     probs[regime_label] = 1.0
     return RegimeResponse(
@@ -85,7 +85,7 @@ async def regime(
         },
         vrp_by_tenor=VRP_DEFAULTS_VOL_PTS.get(regime_label, VRP_DEFAULTS_VOL_PTS["calm"]),
         event_dampener=False,
-        bootstrap=True,   # GMM calibration not live yet
+        bootstrap=True,
     )
 
 

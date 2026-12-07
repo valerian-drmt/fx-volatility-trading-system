@@ -4143,39 +4143,6 @@
      "default": null,
      "fk": false,
      "indexed": false,
-     "name": "p_calm",
-     "nullable": true,
-     "pk": false,
-     "type": "NUMERIC(6, 4)",
-     "unique": false
-    },
-    {
-     "comment": null,
-     "default": null,
-     "fk": false,
-     "indexed": false,
-     "name": "p_stressed",
-     "nullable": true,
-     "pk": false,
-     "type": "NUMERIC(6, 4)",
-     "unique": false
-    },
-    {
-     "comment": null,
-     "default": null,
-     "fk": false,
-     "indexed": false,
-     "name": "p_pre_event",
-     "nullable": true,
-     "pk": false,
-     "type": "NUMERIC(6, 4)",
-     "unique": false
-    },
-    {
-     "comment": null,
-     "default": null,
-     "fk": false,
-     "indexed": false,
      "name": "event_dampener",
      "nullable": false,
      "pk": false,
@@ -4337,7 +4304,7 @@
      "unique": false
     }
    ],
-   "comment": "One row per vol-engine cycle \u2014 regime label, the features that drove the classification, GMM probas, event_dampener. Append-only.",
+   "comment": "One row per vol-engine cycle \u2014 regime label, the features that drove the classification, event_dampener. Append-only.",
    "composite_unique": [
     {
      "columns": [
@@ -4347,7 +4314,7 @@
      "name": "uq_regime_snapshot_symbol_ts"
     }
    ],
-   "n_columns": 29,
+   "n_columns": 26,
    "name": "regime_snapshot_history"
   },
   {

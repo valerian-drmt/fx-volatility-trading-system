@@ -21,7 +21,7 @@ Companion notes: [data-flow.md](../flows/data-flow.md) (the live path end to end
 | `execution` | 5 | event-driven + 1 s position sync | orders to IB, fills, `open_position` rows, account snapshots, `orders:*` events | hot |
 | `risk` | 3 | 2 s / 30 s | book greeks + P&L curve to Redis every 2 s; `open_position_history` rows every 30 s | hot read, cold write |
 | `vol` | 2 | ~3 min | option chain (74 live lines), SVI/SSVI surface, fair vol, to Redis + Postgres | cold |
-| `analytics` | none | 60 min | PCA snapshot, GMM regime refit, PC3 history, to Postgres | cold |
+| `analytics` | none | 60 min | PCA snapshot, PC3 history, to Postgres | cold |
 | `db-writer` | none | batched | streamed Redis payloads (`db_events`) into Postgres | cold |
 
 **Hot** means an operator is waiting on the output within seconds. **Cold**
@@ -136,7 +136,7 @@ when the analytics batch and a trader's click compete, the click wins 8:1.
 | 128 | analytics-engine (also `cpus: 0.5`), prometheus, cadvisor, loki, alloy, tempo, otel-collector, grafana | the cold path and observability: everything that can wait |
 
 Alongside the weights the vol engine stopped running the hourly batch itself:
-`VOL_INLINE_ANALYTICS` defaults to `0`, so GMM refit, PCA surface snapshot and
+`VOL_INLINE_ANALYTICS` defaults to `0`, so the PCA surface snapshot and
 PC3 history are computed once, on the analytics container, and read back from
 Redis. One `pca_surface_snapshot` row per hour, not two.
 
@@ -163,7 +163,7 @@ cores. Step 1 is the manual brake, applied by the kernel.
 
 ## 5. Where a runtime capacity dial fits
 
-A Settings dial for the analytics engine (cadence, training window, thread
+A Settings dial for the analytics engine (cadence, thread
 count, hot-reloaded over `config:changed` like `VolConfig`) is a good operator
 tool once steps 1 to 3 are in: it then changes how long a chart takes to
 refresh and nothing else. Without the structural rules, the dial would be the
