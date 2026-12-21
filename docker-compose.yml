@@ -514,7 +514,7 @@ services:
     # IBC dies "version X not installed". Bump this pin deliberately + refresh
     # the volume install (infrastructure/ib-gateway/README.md). Prod pins the
     # same tag via remote-deploy.sh's IB_GATEWAY_IMAGE.
-    image: ${IB_GATEWAY_IMAGE:-ghcr.io/gnzsnz/ib-gateway:10.53.1a@sha256:3a2fe376a1bb8c77026e41246ec5655f766d58e33404a5df28ba31964198963d}
+    image: ${IB_GATEWAY_IMAGE:-ghcr.io/gnzsnz/ib-gateway:10.54.1b@sha256:f06d8f2d2ae13b869fe3797fbecb4b79aa0f628969e1480e406da5d4f4484cc5}
     container_name: fxvol-ib-gateway
     mem_limit: 1500m
     cpu_shares: 1024
@@ -590,7 +590,7 @@ services:
       start_period: 90s
 
   nginx:
-    image: nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+    image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     container_name: fxvol-nginx
     mem_limit: 64m
     cpu_shares: 1024
@@ -643,7 +643,7 @@ services:
   # the t3.medium has the RAM headroom, so traces stay part of `./all/up`.
 
   prometheus:
-    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     container_name: fxvol-prometheus
     profiles: ["obs", "metrics"]
     # Measured ~91 MB with a 17-container local stack (2026-07; the file
@@ -756,7 +756,7 @@ services:
       start_period: 20s
 
   loki:
-    image: grafana/loki:3.7.10@sha256:b43c257ccfc925d4a50b8717cac61a3b51df8c48d01847936057e5c4075a24a7
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
     container_name: fxvol-loki
     profiles: ["obs"]
     # Memory cap (#293). 2026-11-02 : the obs profile ran uncapped on the
@@ -783,7 +783,7 @@ services:
   # successor (promtail is end-of-life upstream). Same pipeline, converted
   # with `alloy convert`; see obs/alloy.alloy.
   alloy:
-    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+    image: grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
     container_name: fxvol-alloy
     profiles: ["obs"]
     mem_limit: 128m   # #415: ~40 MB idle with the obs set; same cap as otel-collector
@@ -812,7 +812,7 @@ services:
       - fxvol-internal
 
   tempo:
-    image: grafana/tempo:2.10.10@sha256:12b0820f13ffa10ce956b6e9acc3b03f3cffded99109be6cc09d106fe56e5d38
+    image: grafana/tempo:2.10.11@sha256:e9b87299373f864bcab2ec24e7c65a02569128587f7db375fd2f6d7a0cd2a745
     container_name: fxvol-tempo
     profiles: ["obs"]
     # Memory cap (#293). 2026-11-02 : the obs profile ran uncapped on the
@@ -837,7 +837,7 @@ services:
     # signal; nothing waits on this service being healthy.
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
+    image: otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
     container_name: fxvol-otel-collector
     profiles: ["obs"]
     mem_limit: 128m   # #293 ; memory_limiter processor at 96 MiB in obs/otel-collector.yml
